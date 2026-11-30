@@ -30,5 +30,6 @@
 #include "../../Runtime/Scene/GpuData/WavelengthBins.cs.hlsl"
 #include "../../Runtime/Scene/GpuData/UvMapping.cs.hlsl"
 #include "../../Runtime/Scene/GpuData/AlbedoTextures.cs.hlsl"
+#include "../../Runtime/Spectra/Upsampling.cs.hlsl"
 
 #endif

@@ -77,7 +77,7 @@ namespace SpectralPathTracer
          * <param name="value">The value.</param>
          * <returns>The literal, with an f suffix.</returns>
          */
-        private static string Literal(float value)
+        internal static string Literal(float value)
         {
             // invariant, so a comma locale can't turn the decimal point into a separator
             string literal = value.ToString("R", CultureInfo.InvariantCulture);

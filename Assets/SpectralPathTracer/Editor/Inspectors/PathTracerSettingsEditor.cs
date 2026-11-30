@@ -78,6 +78,10 @@ namespace SpectralPathTracer
             if (!drawsSpectral || !settings.LockWavelength)
                 hidden.Add("<LockedWavelength>k__BackingField");
 
+            // RGB mode never turns a color into a spectrum
+            if (!drawsSpectral)
+                hidden.Add("<Upsampling>k__BackingField");
+
             // no spectral image, or a locked wavelength, never draws from the distribution
             if (!drawsSpectral || settings.LockWavelength)
             {

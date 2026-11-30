@@ -69,6 +69,9 @@ namespace SpectralPathTracer
         [field: Tooltip("Spread each pixel's wavelength draws evenly over its samples instead of drawing them independently.")]
         [field: SerializeField] public bool StratifyWavelengths { get; private set; } = true;
 
+        [field: Tooltip("How colors picked in RGB (albedos, textures, color lights, the sky) become spectra in spectral mode.")]
+        [field: SerializeField] public Upsampling Upsampling { get; private set; } = Upsampling.Sigmoid;
+
         [field: Tooltip("Stop accumulating after this many samples per pixel; 0 keeps going forever.")]
         [field: Min(0)]
         [field: SerializeField] public int TargetSamples { get; private set; } = 1024;

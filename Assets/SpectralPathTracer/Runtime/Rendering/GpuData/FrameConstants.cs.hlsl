@@ -32,6 +32,10 @@ CBUFFER_START(FrameConstants)
     uint _SplitScreen;
     float _LockedWavelength;
     uint _StratifyWavelengths;
+    uint _Upsampling;
+    uint _Padding2;
+    uint _Padding3;
+    uint _Padding4;
 CBUFFER_END
 
 

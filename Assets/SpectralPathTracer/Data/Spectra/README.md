@@ -13,6 +13,11 @@ From CSV (select the CSV first).
 | `Lines/Laser532.asset` | A 532 nm laser line, 0.1 nm wide | the common frequency-doubled Nd:YAG wavelength; the width is chosen, since a real laser line is far narrower | ours | 2026-11-13 |
 | `ColorChecker/ColorChecker.csv`, `ColorChecker/ColorChecker01DarkSkin.asset` to `ColorChecker24Black.asset` | Reflectance of the 24 X-Rite ColorChecker Classic patches, averaged over many charts, 380 to 730 nm every 10 nm | BabelColor's averages (Danny Pascale, "ColorChecker RGB and spectra", www.babelcolor.com), as published in the colour-science library at `colour/characterisation/datasets/colour_checkers/sds.py` (`DATA_BABELCOLOR_AVERAGE`), https://github.com/colour-science/colour | BabelColor data Copyright (C) 2004-2012 Danny Pascale, used by permission as stated in colour-science; colour-science is BSD-3-Clause | 2026-11-30 |
 
+Smits' seven reflectance basis spectra (cp-33) are compiled into `Runtime/Spectra/SmitsSpectra.cs`, taken from pbrt-v3's
+`src/core/spectrum.cpp` (`RGBRefl2Spect*`, 32 samples from 380 to 720 nm; Copyright 1998-2016 Matt Pharr, Greg Humphreys
+and Wenzel Jakob, BSD license, https://github.com/mmp/pbrt-v3, fetched 2026-11-30), after Smits, "An RGB-to-Spectrum
+Conversion for Reflectances", Journal of Graphics Tools 4(4), 1999.
+
 The CIE 1931 matching functions and the D65 illuminant are not in this folder. They are compiled into
 `Runtime/Spectra/CieTables.cs`, from CVRL's `ciexyz31_1.csv` (http://cvrl.ioo.ucl.ac.uk) and pbrt-v4's `CIE_Illum_D6500`
 (https://github.com/mmp/pbrt-v4, Apache 2.0).

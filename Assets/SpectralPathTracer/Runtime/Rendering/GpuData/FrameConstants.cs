@@ -49,6 +49,11 @@ namespace SpectralPathTracer
         public float _LockedWavelength; // 232, nm, or 0 while spectral paths draw random wavelengths
         public uint _StratifyWavelengths; // 236, 1 to spread each pixel's wavelength draws evenly over its samples
 
-        // size = 240, a multiple of 16
+        public uint _Upsampling; // 240, Upsampling: how linear sRGB colors become spectra
+        public uint _Padding2; // 244
+        public uint _Padding3; // 248
+        public uint _Padding4; // 252
+
+        // size = 256, a multiple of 16
     }
 }

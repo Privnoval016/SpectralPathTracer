@@ -12,6 +12,7 @@
 #include "SigmoidSpectrum.hlsl"
 #include "TabulatedSpectrum.hlsl"
 #include "LineSpectrum.hlsl"
+#include "RgbSpectrum.hlsl"
 
 SamplerState linear_repeat_sampler; // Unity builds this sampler from its name
 
@@ -39,7 +40,8 @@ SampledSpectrum TexturedReflectance(uint slice, float2 uv, float4 lambda)
         int2 wrapped = (corner + offset) & (ALBEDOTEXTURES_SIZE - 1); // repeats, since the size is a power of two
         float weight = (offset.x == 1 ? blend.x : 1.0f - blend.x) * (offset.y == 1 ? blend.y : 1.0f - blend.y);
 
-        reflectance += weight * EvaluateSigmoid(_AlbedoCoefficients.Load(int4(wrapped, slice, 0)), lambda);
+        float3 color = _AlbedoColors.Load(int4(wrapped, slice, 0)).rgb;
+        reflectance += weight * UpsampledSpectrum(color, _AlbedoCoefficients.Load(int4(wrapped, slice, 0)), lambda);
     }
 
 
@@ -63,7 +65,7 @@ SampledSpectrum ReflectanceSpectrum(GpuMaterial material, float2 uv, SampledWave
         ? TexturedReflectance((uint)material.AlbedoTexture, uv, wavelengths.Lambda)
         : material.ReflectanceTable >= 0
             ? TabulatedSpectrum((uint)material.ReflectanceTable, wavelengths.Lambda)
-            : EvaluateSigmoid(material.AlbedoSpectrum, wavelengths.Lambda);
+            : UpsampledSpectrum(material.Albedo, material.AlbedoSpectrum, wavelengths.Lambda);
 #else
     // linear colors average correctly, so the hardware filter is fine here
     SampledSpectrum reflectance = material.AlbedoTexture >= 0
@@ -90,7 +92,7 @@ SampledSpectrum EmissionSpectrum(GpuMaterial material, SampledWavelengths wavele
         ? LineSpectrum((uint)material.LineStart, (uint)material.LineCount, wavelengths.Lambda)
         : material.EmissionTable >= 0
             ? TabulatedSpectrum((uint)material.EmissionTable, wavelengths.Lambda)
-            : EvaluateSigmoid(material.EmissionSpectrum, wavelengths.Lambda) * D65Spectrum(wavelengths.Lambda);
+            : UpsampledSpectrum(material.Emission, material.EmissionSpectrum, wavelengths.Lambda) * D65Spectrum(wavelengths.Lambda);
 #else
     SampledSpectrum emission = float4(material.Emission, 0.0f);
 #endif
