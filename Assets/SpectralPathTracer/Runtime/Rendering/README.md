@@ -71,11 +71,12 @@ flowchart TD
   displayed frame, or ask `AccumulationCapture` for each pixel's mean radiance as floats. Movie mode and the furnace
   check in `Tools/` are built on these.
 - **Spectrum.** A path carries a `SampledSpectrum`, four lanes in a `float4`: (r, g, b, 0) in RGB mode, wavelengths
-  in spectral mode, where only lane 0 is live until hero wavelengths (cp-34). Its `SampledWavelengths` are drawn once in
+  in spectral mode, where all four are live: a hero wavelength and three rotated a quarter of the wavelength CDF from it
+  (cp-34), or lane 0 alone while the wavelength is locked. Its `SampledWavelengths` are drawn once in
   Generate and only read afterwards, and the lane bits in its flags mark which lanes still carry light; Resolve divides
   by their average so terminated lanes are made up for. Generate, Shade and Resolve compile an RGB and a `SPECTRAL`
   variant, and each pass sets the keyword both ways on its own command buffer. In spectral mode Shade evaluates every
-  material, light and the sky at the path's wavelength, Resolve accumulates XYZ, and Display converts the average to
+  material, light and the sky at the path's four wavelengths, Resolve accumulates XYZ, and Display converts the average to
   sRGB. `Runtime/Spectra/README.md` diagrams the whole color pipeline.
 - **Split screen.** Every wave runs twice on the same random numbers, once per color mode, into two accumulation
   buffers; `FrameContext.InMode` tells each pass which keyword to set. Display shows RGB left of the divider and spectral

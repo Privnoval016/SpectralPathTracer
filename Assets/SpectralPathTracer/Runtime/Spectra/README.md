@@ -45,7 +45,7 @@ flowchart TD
     end
 
     subgraph GPU_SPEC["GPU, spectral mode"]
-        lambda["Generate<br/>pick lambda from the wavelength CDF,<br/>stratified per pixel, p = the bin's probability"]
+        lambda["Generate<br/>a hero lambda from the wavelength CDF, stratified per pixel,<br/>and three more at u + i / 4, p = each bin's probability"]
         evaluate["Shade<br/>reflectance: table or S(c0 l^2 + c1 l + c2)<br/>emission and sky: times D65(l)"]
         estimate["Resolve<br/>XYZ = L(l) cmf(l) / p / (4 integral of y-bar)"]
         xyzsum["Sums of XYZ"]
@@ -138,4 +138,4 @@ HLSL include. Both read the C# tables in `Cie`, so the CPU and the GPU use the s
   Generate CIE Shader Table after changing it, and rebuild the sigmoid table with Build Sigmoid Table after changing
   the fit.
 
-The checkpoint devlogs cp-25, cp-26, cp-29, cp-30, cp-31, cp-32 and cp-33 in `Docs/Checkpoints` explain the math step by step.
+The checkpoint devlogs cp-25, cp-26, cp-29, cp-30, cp-31, cp-32, cp-33 and cp-34 in `Docs/Checkpoints` explain the math step by step.
