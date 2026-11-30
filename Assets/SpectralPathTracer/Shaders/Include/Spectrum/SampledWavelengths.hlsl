@@ -63,11 +63,21 @@ SampledWavelengths SampleWavelengths(float u)
     SampledWavelengths wavelengths;
 
 #ifdef SPECTRAL
-    // one wavelength, drawn from the scene's wavelength distribution (other lanes later)
-    float pdf = 1.0f; // unused while locked
-    float lambda = _LockedWavelength > 0.0f ? _LockedWavelength : SampleWavelengthCdf(u, pdf); // a locked wavelength replaces the draw
-    wavelengths.Lambda = float4(lambda, 0.0f, 0.0f, 0.0f);
-    wavelengths.Pdf = float4(pdf, 1.0f, 1.0f, 1.0f); // the masked lanes never divide by zero
+    // the hero wavelength and three more a quarter of the distribution apart, so each path covers the whole spectrum
+    float4 lambda = 0.0f;
+    float4 pdf = 1.0f; // stays 1 in lanes that never divide, so they can't divide by zero
+    for (uint lane = 0u; lane < 4u; lane++)
+        lambda[lane] = SampleWavelengthCdf(frac(u + 0.25f * lane), pdf[lane]); // rotated in the CDF so every lane keeps the scene's distribution
+
+    // a locked wavelength replaces the draw in the hero lane, and the other lanes are masked off
+    if (_LockedWavelength > 0.0f)
+    {
+        lambda = float4(_LockedWavelength, 0.0f, 0.0f, 0.0f);
+        pdf = 1.0f;
+    }
+
+    wavelengths.Lambda = lambda;
+    wavelengths.Pdf = pdf;
 #else
     wavelengths.Lambda = 0.0f;
     wavelengths.Pdf = 1.0f;

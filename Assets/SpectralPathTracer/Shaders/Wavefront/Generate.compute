@@ -60,9 +60,9 @@ void Generate(uint3 id : SV_DispatchThreadID)
 
     // nothing gathered yet
     GpuPathState path = (GpuPathState)0; // every reserved field starts at zero
-    path.Throughput = LaneMask(ALL_LANES); // full strength in every lane in use
+    path.Throughput = LaneMask(StartingLanes()); // full strength in every lane in use
     path.PixelIndex = pixelIndex;
-    path.Flags = PATHFLAGS_ACTIVE | ALL_LANES;
+    path.Flags = PATHFLAGS_ACTIVE | StartingLanes();
     path.SampleIndex = _SampleIndex;
 
     // stratified draws spread each pixel's wavelengths evenly over its samples

@@ -14,7 +14,7 @@
 #ifdef SPECTRAL // render in spectral mode
 
 #define ACTIVE_LANES 4
-#define ALL_LANES (PATHFLAGS_LANE0) // one wavelength for now
+#define ALL_LANES (PATHFLAGS_LANE0 | PATHFLAGS_LANE1 | PATHFLAGS_LANE2 | PATHFLAGS_LANE3) // the hero wavelength and three rotations of it
 
 #else // render in RGB mode
 
@@ -50,6 +50,22 @@ float3 SpectrumToColor(SampledSpectrum spectrum, SampledWavelengths wavelengths)
     return color;
 }
 
+
+/**
+ * <summary>
+ * The lanes a new path starts with.
+ * </summary>
+ * <returns>The lane flags.</returns>
+ */
+uint StartingLanes()
+{
+#ifdef SPECTRAL
+    // a locked wavelength is a single wavelength, so only the hero lane carries it
+    return _LockedWavelength > 0.0f ? PATHFLAGS_LANE0 : ALL_LANES;
+#else
+    return ALL_LANES;
+#endif
+}
 
 /**
  * <summary>
