@@ -32,6 +32,8 @@ namespace SpectralPathTracer
 
         private static readonly Matrix4x4 SrgbToXyz = XyzToSrgb.inverse; // the way back, so there is no second table to get wrong
 
+        private static float _d65Scale; // 0 until first asked for
+
         #endregion
 
         /**
@@ -81,12 +83,17 @@ namespace SpectralPathTracer
          */
         public static float D65Scale()
         {
+            if (_d65Scale > 0f)
+                return _d65Scale;
+
             float d65Y = 0f;
             for (int lambda = FirstWavelength; lambda <= LastWavelength; lambda++)
                 d65Y += D65At(lambda) * MatchingFunctions(lambda).y; // 1 nm steps, like the spectrum check
 
+            _d65Scale = YIntegral / d65Y;
 
-            return YIntegral / d65Y;
+
+            return _d65Scale;
         }
 
         /**

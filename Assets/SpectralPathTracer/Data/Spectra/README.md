@@ -1,0 +1,18 @@
+# Spectral data sources
+
+Every measured or tabulated spectrum in this folder, where it came from, and on what terms. Raw files sit next to the
+assets made from them, and the assets are rebuilt from the raw files with Tools > Spectral Path Tracer > Import Spectra
+From CSV (select the CSV first).
+
+| Files | What they are | Source | License | Fetched |
+|---|---|---|---|---|
+| `CornellBox/CornellBoxWalls.csv`, `CornellBoxWalls{White,Green,Red}.asset` | Reflectance of the Cornell box's three wall paints, 400 to 700 nm every 4 nm | Cornell University Program of Computer Graphics, Cornell Box Data, https://bowers.cornell.edu/computer-graphics/data (formerly graphics.cornell.edu/online/box/data.html) | none stated, credited | 2026-11-12 |
+| `CornellBox/CornellBoxLight.csv`, `CornellBoxLightEmission.asset` | Relative emission of the Cornell box's lamp at 400, 500, 600 and 700 nm, no units | same as above | none stated, credited | 2026-11-12 |
+| `Lines/Sodium.asset` | The sodium D lines at 588.995 and 589.592 nm, strengths 2 to 1, 0.3 nm wide | wavelengths from the NIST Atomic Spectra Database, https://physics.nist.gov/asd; widths chosen for a low-pressure lamp | US government data, public domain | 2026-11-13 |
+| `Lines/Mercury.asset` | Mercury's visible lines at 404.66, 435.83, 546.07, 576.96 and 579.07 nm | wavelengths from the NIST Atomic Spectra Database; the strengths are approximate visual weights, not a measurement | US government data, public domain | 2026-11-13 |
+| `Lines/Laser532.asset` | A 532 nm laser line, 0.1 nm wide | the common frequency-doubled Nd:YAG wavelength; the width is chosen, since a real laser line is far narrower | ours | 2026-11-13 |
+| `ColorChecker/ColorChecker.csv`, `ColorChecker/ColorChecker01DarkSkin.asset` to `ColorChecker24Black.asset` | Reflectance of the 24 X-Rite ColorChecker Classic patches, averaged over many charts, 380 to 730 nm every 10 nm | BabelColor's averages (Danny Pascale, "ColorChecker RGB and spectra", www.babelcolor.com), as published in the colour-science library at `colour/characterisation/datasets/colour_checkers/sds.py` (`DATA_BABELCOLOR_AVERAGE`), https://github.com/colour-science/colour | BabelColor data Copyright (C) 2004-2012 Danny Pascale, used by permission as stated in colour-science; colour-science is BSD-3-Clause | 2026-11-30 |
+
+The CIE 1931 matching functions and the D65 illuminant are not in this folder. They are compiled into
+`Runtime/Spectra/CieTables.cs`, from CVRL's `ciexyz31_1.csv` (http://cvrl.ioo.ucl.ac.uk) and pbrt-v4's `CIE_Illum_D6500`
+(https://github.com/mmp/pbrt-v4, Apache 2.0).
