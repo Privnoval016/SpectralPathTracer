@@ -18,7 +18,7 @@ flowchart LR
         skyp["SceneSky<br/>picks the one enabled sky,<br/>refits its spectra when its colors change"]
         changes["SceneChanges<br/>Version, any transform or<br/>any EmitterState changed?"]
         build["SceneCompiler.Rebuild<br/>one record per shape"]
-        mattab["MaterialTable<br/>deduplicates materials, an emitter<br/>gets its own entry, resamples spectra"]
+        mattab["MaterialTable<br/>deduplicates materials, an emitter<br/>gets its own entry, resamples spectra,<br/>bakes albedo textures (TextureTable)"]
         wave["WavelengthTable<br/>eye weights mixed with the scene's light<br/>by Light Share, as a CDF"]
     end
 
@@ -27,6 +27,7 @@ flowchart LR
         mtab["materials<br/>sigmoid coefficients, Albedo, Emission, Type,<br/>measured table indices"]
         stab["spectra<br/>measured and blackbody spectra,<br/>95 values each"]
         lines["lines<br/>Gaussian lines, (center, sigma, peak, 0)"]
+        tex["albedo texture arrays<br/>linear colors and sigmoid coefficients,<br/>1024 by 1024 per slice"]
         cdf["wavelength CDF<br/>23,501 values from 0 to 1"]
     end
 
@@ -43,6 +44,8 @@ flowchart LR
     mattab --> mtab
     mattab -- "resampled to 5 nm" --> stab
     mattab -- "an emitter's lines" --> lines
+    mattab -- "baked once per texture version" --> tex
+    tex -- "SceneBuffers.Bind" --> kernels
     lines -- "SceneBuffers.Bind" --> kernels
     mattab -- "emission at each nm" --> wave
     skyp -- "radiance at each nm" --> wave
@@ -64,6 +67,8 @@ flowchart LR
 | `TracedQuad` | Divides by its `Size` after `worldToLocal`, so the GPU always tests the unit square. |
 | `Emitter` | Replaces its shape's material emission with a blackbody at a temperature, a measured spectrum, a `LineSpectrum`'s lines or a color, all at luminance $Y$ = Strength. A component, so Timeline can animate it. |
 | `EmitterState` | Every value an emitter's light depends on, as an equatable struct. Timeline writes fields without `OnValidate`, so the compiler compares these every frame, like transforms. |
+| `UvMapping` | How each shape turns a hit into texture coordinates (the quad's unit square, a sphere's longitude and latitude, a plane repeating once per unit), stored on its GPU object since spheres and planes are both quadrics there. |
+| `TextureTable` | Bakes each readable albedo texture once per version into two `Texture2DArray` slices (linear colors, sigmoid coefficients) at the generated `AlbedoTextures.Size`; an unreadable texture warns once and renders untextured. |
 | `TracedRegistry` | Static, data only. Moving a transform doesn't bump `Version`, which is why the compiler also compares matrices. |
 | `SceneCompiler` | Runs the parts below in order each frame, builds one object record per shape, and imports every table for the render graph. |
 | `SceneChanges` | Remembers the last build's version, transforms and emitter states, compared exactly, so a slow animation never skips a rebuild. |
