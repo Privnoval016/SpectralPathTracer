@@ -65,7 +65,7 @@ flowchart LR
 | `TracedShape` | Base component. Registers itself, holds the material, and answers `WorldQuadric` and `WorldToShape`, so the compiler never checks shape types. |
 | `TracedQuadric` | Spheres and planes. Turns a local $Q$ into world space with $M^{-\top} Q M^{-1}$. |
 | `TracedQuad` | Divides by its `Size` after `worldToLocal`, so the GPU always tests the unit square. |
-| `Emitter` | Replaces its shape's material emission with a blackbody at a temperature, a measured spectrum, a `LineSpectrum`'s lines or a color, all at luminance $Y$ = Strength. A component, so Timeline can animate it. |
+| `Emitter` | Replaces its shape's material emission with a blackbody at a temperature, a measured spectrum, a `LineSpectrum`'s lines or a color, all at luminance $Y$ = Strength. A component, so Timeline can animate it. `SetLight` swaps the whole light at once, which the `LightSwitcher` tool uses. |
 | `EmitterState` | Every value an emitter's light depends on, as an equatable struct. Timeline writes fields without `OnValidate`, so the compiler compares these every frame, like transforms. |
 | `UvMapping` | How each shape turns a hit into texture coordinates (the quad's unit square, a sphere's longitude and latitude, a plane repeating once per unit), stored on its GPU object since spheres and planes are both quadrics there. |
 | `TextureTable` | Bakes each readable albedo texture once per version into two `Texture2DArray` slices (linear colors, sigmoid coefficients) at the generated `AlbedoTextures.Size`; an unreadable texture warns once and renders untextured. |
