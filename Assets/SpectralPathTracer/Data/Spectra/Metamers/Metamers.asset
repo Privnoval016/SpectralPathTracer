@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 82dc8af5ec541429a9a3471d1454f263, type: 3}
+  m_Name: Metamers
+  m_EditorClassIdentifier: SpectralPathTracer.Editor::SpectralPathTracer.MetamerRecipe
+  <Lamp>k__BackingField: {fileID: 11400000, guid: 0d031d864f8424a708d9ecf37822acb5, type: 2}
+  <Originals>k__BackingField:
+  - {fileID: 11400000, guid: d982e7541687c4f0cad0b75958799549, type: 2}
+  - {fileID: 11400000, guid: 7308597d698b545a489a3a549a35f746, type: 2}
+  - {fileID: 11400000, guid: 3457f7dec34774aa8bae5ba37e8d67ea, type: 2}
+  <Smoothing>k__BackingField: 20
