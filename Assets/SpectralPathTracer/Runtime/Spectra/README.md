@@ -98,6 +98,7 @@ HLSL include. Both read the C# tables in `Cie`, so the CPU and the GPU use the s
 | Reflectance under D65 | $\mathrm{XYZ} = \int s\, D65\, \bar{\mathbf x}\, d\lambda \,/\, \int D65\, \bar y\, d\lambda$ | `MeasuredSpectrum.ReflectanceRgb`, `SigmoidFit` |
 | Sigmoid spectrum | $s(\lambda) = \frac{1}{2} + \frac{x}{2\sqrt{1 + x^2}},\ x = c_0\lambda^2 + c_1\lambda + c_2$ | `EvaluateSigmoid`, `SigmoidSpectrum.Evaluate` |
 | Textured albedo | each texel's sigmoid evaluated at $\lambda$, then blended, $\sum w_{ab}\,S(c_{ab}(\lambda))$, since $S$ of blended coefficients isn't the blended spectrum | `TextureTable` (bake), `TexturedReflectance` |
+| Upsampling method | Sigmoid (default), Smits $0.94\,[\min\,W + (\text{mid} - \min)\,\text{CMY} + (\max - \text{mid})\,\text{RGB}]$, or Box (one block per channel, clamped at 0), chosen by the Upsampling setting | `UpsampledSpectrum`, `RgbSpectrum.At`, `SmitsSpectra` |
 | Color to coefficients | trilinear lookup by largest channel, its value and the two ratios | `SigmoidTable.Lookup` |
 | Light shape | coefficients of $\text{rgb} / 2\max$, times the scale $2\max$, times $D65(\lambda) \cdot \texttt{CIE\_D65\_SCALE}$ | `SigmoidTable.Unbounded`, `EmissionSpectrum` |
 | Line | peak $\frac{s_i}{S}\frac{k}{\sigma\sqrt{2\pi}}$, $\sigma = 0.4247\,\text{FWHM}$; its share of a bin $[a, b]$ is $A\,[\Phi(\frac{b-c}{\sigma}) - \Phi(\frac{a-c}{\sigma})]$ | `LineSpectrum.GpuLines`, `LinesAt`, `WavelengthDistribution.LightWeights` |
@@ -124,6 +125,9 @@ HLSL include. Both read the C# tables in `Cie`, so the CPU and the GPU use the s
 - The wavelength pdf may have any shape as long as it is positive wherever light can be seen, which the eye's half
   and the 1% floor guarantee, and every sample divides by the probability of the bin it was drawn from. Changing Light
   Share or stratification changes the noise, never the converged image.
+- The Upsampling setting changes how every RGB color (albedos, textures, color lights, the sky) becomes a spectrum.
+  Smits and box spectra are computed from linear RGB on the GPU, the sigmoid from its baked coefficients; lights stay
+  shape times D65, so white is D65 under every method.
 - A textured albedo is baked once per texture version: linear colors for RGB mode (filtered by the hardware, since
   linear RGB averages correctly) and sigmoid coefficients for spectral mode (point-loaded and blended after evaluation).
   A texture wins over a measured reflectance, which wins over the fitted picker color.
@@ -134,4 +138,4 @@ HLSL include. Both read the C# tables in `Cie`, so the CPU and the GPU use the s
   Generate CIE Shader Table after changing it, and rebuild the sigmoid table with Build Sigmoid Table after changing
   the fit.
 
-The checkpoint devlogs cp-25, cp-26, cp-29, cp-30, cp-31 and cp-32 in `Docs/Checkpoints` explain the math step by step.
+The checkpoint devlogs cp-25, cp-26, cp-29, cp-30, cp-31, cp-32 and cp-33 in `Docs/Checkpoints` explain the math step by step.
