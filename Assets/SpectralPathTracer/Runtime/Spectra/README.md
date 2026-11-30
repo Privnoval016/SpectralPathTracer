@@ -104,6 +104,7 @@ HLSL include. Both read the C# tables in `Cie`, so the CPU and the GPU use the s
 | Line | peak $\frac{s_i}{S}\frac{k}{\sigma\sqrt{2\pi}}$, $\sigma = 0.4247\,\text{FWHM}$; its share of a bin $[a, b]$ is $A\,[\Phi(\frac{b-c}{\sigma}) - \Phi(\frac{a-c}{\sigma})]$ | `LineSpectrum.GpuLines`, `LinesAt`, `WavelengthDistribution.LightWeights` |
 | Blackbody | $B(\lambda, T) = \frac{2hc^2}{\lambda^5}\,\frac{1}{e^{hc/\lambda k T} - 1}$, peaking at $2.898 \times 10^6 / T$ nm | `Blackbody.Radiance` |
 | Light at a luminance | scale by $\text{Strength}\cdot\int\bar y \,/\, \int B\,\bar y$, so $Y = \text{Strength}$ at every temperature | `Blackbody.Resample`, `Blackbody.Rgb` |
+| Metameric black | $b = p - A^\top (AA^\top)^{-1} A p$ with $A$ the $3 \times 81$ matrix of each 5 nm sample's share of $D65\,\bar{\mathbf x}$, so $\rho + kb$ keeps $\rho$'s D65 color for any $k$ | `Metamers.Build` (Editor) |
 | XYZ to CIELAB | $L^* = 116 f(Y/Y_w) - 16$, $a^* = 500\,(f(X/X_w) - f(Y/Y_w))$, $b^* = 200\,(f(Y/Y_w) - f(Z/Z_w))$, $f$ a cube root | `SigmoidFit.Lab` |
 
 ## Things that must stay true
@@ -133,6 +134,8 @@ HLSL include. Both read the C# tables in `Cie`, so the CPU and the GPU use the s
   A texture wins over a measured reflectance, which wins over the fitted picker color.
 - Every spectral inspector draws its spectrum through the same code the renderer uses (`ResolvedEmission.At`,
   `MaterialTable.EmitterEmission`), and the measured datasets' sources are listed in `Data/Spectra/README.md`.
+- Metamers match their originals under D65 because RGB mode bakes every measured material under D65, so the RGB
+  renderer can never separate them. Rebuild them from their `MetamerRecipe` after changing the originals or the lamp.
 - AOVs are data, not light. Resolve accumulates them as they are, and Display skips the XYZ conversion for them.
 - `Cie` (C#) is the single source of the CIE data. Regenerate `CieTables.hlsl` with Tools > Spectral Path Tracer >
   Generate CIE Shader Table after changing it, and rebuild the sigmoid table with Build Sigmoid Table after changing
