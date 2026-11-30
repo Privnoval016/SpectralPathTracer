@@ -1345,6 +1345,7 @@ GameObject:
   - component: {fileID: 1366054838}
   - component: {fileID: 1366054837}
   - component: {fileID: 1366054836}
+  - component: {fileID: 1366054839}
   m_Layer: 0
   m_Name: Light
   m_TagString: Untagged
@@ -1399,6 +1400,92 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1366054839
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1366054835}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35181eaee2feb465eba9898886d774e1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SpectralPathTracer.Tools::SpectralPathTracer.LightSwitcher
+  <Lamps>k__BackingField:
+  - Name: Daylight (D65)
+    Kind: 0
+    Color: {r: 1, g: 1, b: 1, a: 1}
+    Spectrum: {fileID: 0}
+    Lines: {fileID: 0}
+    Temperature: 6504
+  - Name: Incandescent (2700 K)
+    Kind: 2
+    Color: {r: 1, g: 1, b: 1, a: 1}
+    Spectrum: {fileID: 0}
+    Lines: {fileID: 0}
+    Temperature: 2700
+  - Name: Cool white fluorescent (F2)
+    Kind: 1
+    Color: {r: 1, g: 1, b: 1, a: 1}
+    Spectrum: {fileID: 11400000, guid: 9f48ac66731cf4fd9818dae231d6d77a, type: 2}
+    Lines: {fileID: 0}
+    Temperature: 6504
+  - Name: Broadband fluorescent (F7)
+    Kind: 1
+    Color: {r: 1, g: 1, b: 1, a: 1}
+    Spectrum: {fileID: 11400000, guid: fa0f38ea864a5457bb20937705a3c73e, type: 2}
+    Lines: {fileID: 0}
+    Temperature: 6504
+  - Name: Tri-band fluorescent (F11)
+    Kind: 1
+    Color: {r: 1, g: 1, b: 1, a: 1}
+    Spectrum: {fileID: 11400000, guid: 0d031d864f8424a708d9ecf37822acb5, type: 2}
+    Lines: {fileID: 0}
+    Temperature: 6504
+  - Name: Phosphor LED (LED-B3)
+    Kind: 1
+    Color: {r: 1, g: 1, b: 1, a: 1}
+    Spectrum: {fileID: 11400000, guid: ae338e45cb2b44652aa0beb8b4bb8c69, type: 2}
+    Lines: {fileID: 0}
+    Temperature: 6504
+  - Name: RGB LED (LED-RGB1)
+    Kind: 1
+    Color: {r: 1, g: 1, b: 1, a: 1}
+    Spectrum: {fileID: 11400000, guid: 85d3813f1e418402e815aac6e117cfd9, type: 2}
+    Lines: {fileID: 0}
+    Temperature: 6504
+  - Name: Sodium
+    Kind: 3
+    Color: {r: 1, g: 1, b: 1, a: 1}
+    Spectrum: {fileID: 0}
+    Lines: {fileID: 11400000, guid: 200b71bd09498490f8f27c8ee3cba4a6, type: 2}
+    Temperature: 6504
+  - Name: Mercury
+    Kind: 3
+    Color: {r: 1, g: 1, b: 1, a: 1}
+    Spectrum: {fileID: 0}
+    Lines: {fileID: 11400000, guid: b76fe4069fa644fdeab259faa0a71746, type: 2}
+    Temperature: 6504
+  <Index>k__BackingField: 0
+  <Next>k__BackingField:
+    m_Name: Next
+    m_Type: 1
+    m_ExpectedControlType: 
+    m_Id: 59b38e7c-df89-46a7-b118-611fad45fa37
+    m_Processors: 
+    m_Interactions: 
+    m_SingletonActionBindings:
+    - m_Name: 
+      m_Id: 366ad0d6-f009-4754-9388-e39567c3531f
+      m_Path: <Keyboard>/l
+      m_Interactions: 
+      m_Processors: 
+      m_Groups: 
+      m_Action: Next
+      m_Flags: 0
+    m_Flags: 0
+  <ShowLabel>k__BackingField: 1
 --- !u!1 &1501925317
 GameObject:
   m_ObjectHideFlags: 0

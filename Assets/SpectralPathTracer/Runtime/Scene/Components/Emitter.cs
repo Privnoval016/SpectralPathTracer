@@ -46,6 +46,25 @@ namespace SpectralPathTracer
 
         #endregion
 
+        /**
+         * <summary>
+         * Switches the emitter to another light at the same strength, as a light switcher does.
+         * </summary>
+         * <param name="kind">Where the light's spectrum comes from.</param>
+         * <param name="color">The light's color, for the Color kind.</param>
+         * <param name="spectrum">The measured emission, for the Measured kind.</param>
+         * <param name="lines">The lamp's lines, for the Lines kind.</param>
+         * <param name="temperature">The temperature in kelvin, for the Blackbody kind.</param>
+         */
+        public void SetLight(EmissionKind kind, Color color, MeasuredSpectrum spectrum, LineSpectrum lines, float temperature)
+        {
+            Kind = kind;
+            Color = color;
+            Spectrum = spectrum;
+            Lines = lines;
+            Temperature = temperature;
+        }
+
         private void OnEnable()
         {
             TracedRegistry.MarkChanged();
