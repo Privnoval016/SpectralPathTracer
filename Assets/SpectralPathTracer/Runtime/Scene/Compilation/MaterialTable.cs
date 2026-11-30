@@ -29,6 +29,7 @@ namespace SpectralPathTracer
         private readonly GrowableBuffer<GpuMaterial> _materials = new GrowableBuffer<GpuMaterial>("PathTracerMaterials");
         private readonly GrowableBuffer<float> _spectrumTables = new GrowableBuffer<float>("PathTracerSpectra");
         private readonly GrowableBuffer<Vector4> _lines = new GrowableBuffer<Vector4>("PathTracerLines");
+        private readonly TextureTable _textures;
 
         private readonly SigmoidTable _sigmoidTable; // null when no table is assigned which leaves every spectrum black
 
@@ -43,6 +44,7 @@ namespace SpectralPathTracer
         public MaterialTable(SigmoidTable spectra)
         {
             _sigmoidTable = spectra;
+            _textures = new TextureTable(spectra);
         }
 
         /**
@@ -55,6 +57,7 @@ namespace SpectralPathTracer
             _materialData.Clear();
             _spectrumData.Clear();
             _lineData.Clear();
+            _textures.Clear();
             _materialIndices.Clear();
             _defaultMaterialIndex = -1;
         }
@@ -128,6 +131,7 @@ namespace SpectralPathTracer
             _materials.Upload(_materialData);
             _spectrumTables.Upload(_spectrumData);
             _lines.Upload(_lineData);
+            _textures.Upload();
         }
 
         public BufferHandle ImportMaterials(RenderGraph renderGraph)
@@ -145,11 +149,22 @@ namespace SpectralPathTracer
             return _lines.Import(renderGraph);
         }
 
+        public TextureHandle ImportTextureColors(RenderGraph renderGraph)
+        {
+            return _textures.ImportColors(renderGraph);
+        }
+
+        public TextureHandle ImportTextureCoefficients(RenderGraph renderGraph)
+        {
+            return _textures.ImportCoefficients(renderGraph);
+        }
+
         public void Dispose()
         {
             _materials.Dispose();
             _spectrumTables.Dispose();
             _lines.Dispose();
+            _textures.Dispose();
         }
 
         /**
@@ -212,14 +227,14 @@ namespace SpectralPathTracer
             if (material == null)
             {
                 if (_defaultMaterialIndex < 0)
-                    _defaultMaterialIndex = AddMaterial(SpectralMaterial.DefaultAlbedo, null, ResolvedEmission.None);
+                    _defaultMaterialIndex = AddMaterial(SpectralMaterial.DefaultAlbedo, null, null, ResolvedEmission.None);
 
                 return _defaultMaterialIndex;
             }
 
             if (!_materialIndices.TryGetValue(material, out int index))
             {
-                index = AddMaterial(material.Albedo, material.ReflectanceSpectrum, MaterialEmission(material));
+                index = AddMaterial(material.Albedo, material.ReflectanceSpectrum, material.AlbedoTexture, MaterialEmission(material));
                 _materialIndices.Add(material, index);
             }
 
@@ -240,8 +255,8 @@ namespace SpectralPathTracer
 
 
             return material != null
-                ? AddMaterial(material.Albedo, material.ReflectanceSpectrum, emission)
-                : AddMaterial(SpectralMaterial.DefaultAlbedo, null, emission);
+                ? AddMaterial(material.Albedo, material.ReflectanceSpectrum, material.AlbedoTexture, emission)
+                : AddMaterial(SpectralMaterial.DefaultAlbedo, null, null, emission);
         }
 
         /**
@@ -250,10 +265,11 @@ namespace SpectralPathTracer
          * </summary>
          * <param name="albedo">The picker albedo, used when there is no measured reflectance.</param>
          * <param name="reflectance">A measured reflectance, or null.</param>
+         * <param name="albedoTexture">An albedo texture, or null.</param>
          * <param name="emission">The emission's color, and its table or lines if it has them.</param>
          * <returns>The entry's index.</returns>
          */
-        private int AddMaterial(Color albedo, MeasuredSpectrum reflectance, ResolvedEmission emission)
+        private int AddMaterial(Color albedo, MeasuredSpectrum reflectance, Texture2D albedoTexture, ResolvedEmission emission)
         {
             Color linearAlbedo = albedo.linear;
             var albedoRgb = new Vector3(linearAlbedo.r, linearAlbedo.g, linearAlbedo.b);
@@ -274,7 +290,8 @@ namespace SpectralPathTracer
                 ReflectanceTable = reflectance != null ? AddSpectrumTable(reflectance.Resample()) : -1,
                 EmissionTable = emission.Table != null ? AddSpectrumTable(emission.Table) : -1,
                 LineStart = _lineData.Count,
-                LineCount = AddLines(emission.Lines)
+                LineCount = AddLines(emission.Lines),
+                AlbedoTexture = _textures.SliceOf(albedoTexture)
             });
             return _materialData.Count - 1;
         }

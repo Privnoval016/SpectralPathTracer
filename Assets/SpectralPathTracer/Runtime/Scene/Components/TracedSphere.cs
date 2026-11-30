@@ -26,6 +26,8 @@ namespace SpectralPathTracer
          * The sphere as a quadric in its own local space: x^2 + y^2 + z^2 - r^2 = 0.
          * </summary>
          */
+        public override UvMapping Uv => UvMapping.Sphere;
+
         public override Matrix4x4 LocalQuadric
         {
             get

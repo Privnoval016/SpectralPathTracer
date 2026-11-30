@@ -8,6 +8,7 @@
 #define SPT_SCENE_DATA_INCLUDED
 
 #include "GpuData.hlsl"
+#include "Common.hlsl"
 #include "Shapes/Quadric.hlsl"
 #include "Shapes/Quad.hlsl"
 
@@ -16,7 +17,9 @@ StructuredBuffer<GpuObject> _Objects;
 StructuredBuffer<GpuMaterial> _Materials;
 StructuredBuffer<float> _Spectra; // measured spectra, SPECTRUMTABLES_COUNT values each
 StructuredBuffer<float4> _Lines; // spectral lines: center nm, sigma nm, peak, unused
-StructuredBuffer<float> _WavelengthCdf; // the wavelength distribution's CDF, WAVELENGTH_BINS + 1 values from 0 to 1
+StructuredBuffer<float> _WavelengthCdf;
+Texture2DArray<float4> _AlbedoColors; // linear albedo per texel, one slice per texture
+Texture2DArray<float4> _AlbedoCoefficients; // the same texels as sigmoid coefficients // the wavelength distribution's CDF, WAVELENGTH_BINS + 1 values from 0 to 1
 uint _ObjectCount;
 
 /**
@@ -92,6 +95,31 @@ float3 ObjectNormal(GpuObject obj, float3 position)
     }
 
     return normal;
+}
+
+/**
+ * <summary>
+ * Computes the texture coordinates of a point on an object, in the way its shape maps them.
+ * </summary>
+ * <param name="obj">The object the point lies on.</param>
+ * <param name="position">The point in world space.</param>
+ * <returns>The texture coordinates, from 0 to 1 within one repeat.</returns>
+ */
+float2 ObjectUv(GpuObject obj, float3 position)
+{
+    float3 local = mul(obj.WorldToLocal, float4(position, 1.0f)).xyz;
+
+    float2 uv = local.xy + 0.5f; // the quad's unit square runs from -0.5 to 0.5
+    if (obj.UvMapping == UVMAPPING_SPHERE)
+    {
+        float3 direction = normalize(local);
+        uv = float2(atan2(direction.x, -direction.z) / (2.0f * PI) + 0.5f, asin(clamp(direction.y, -1.0f, 1.0f)) / PI + 0.5f);
+    }
+    else if (obj.UvMapping == UVMAPPING_PLANE)
+        uv = frac(local.xz); // one repeat per unit of the plane
+
+
+    return uv;
 }
 
 #endif

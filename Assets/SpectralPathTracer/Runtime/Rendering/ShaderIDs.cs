@@ -28,6 +28,8 @@ namespace SpectralPathTracer
         public static readonly int MaterialsID = Shader.PropertyToID("_Materials");
         public static readonly int SpectraID = Shader.PropertyToID("_Spectra");
         public static readonly int LinesID = Shader.PropertyToID("_Lines");
+        public static readonly int AlbedoColorsID = Shader.PropertyToID("_AlbedoColors");
+        public static readonly int AlbedoCoefficientsID = Shader.PropertyToID("_AlbedoCoefficients");
         public static readonly int WavelengthCdfID = Shader.PropertyToID("_WavelengthCdf");
         public static readonly int SpectralAccumulationID = Shader.PropertyToID("_SpectralAccumulation");
         public static readonly int ObjectCountID = Shader.PropertyToID("_ObjectCount");

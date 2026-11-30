@@ -18,5 +18,6 @@ namespace SpectralPathTracer
         public int EmissionTable; // the same for emission, already scaled to the material's strength
         public int LineStart; // the lamp's first line in the line buffer
         public int LineCount; // how many lines it has, 0 for a smooth spectrum
+        public int AlbedoTexture; // the albedo's slice in the texture arrays, or -1 for none
     }
 }

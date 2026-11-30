@@ -79,7 +79,7 @@ namespace SpectralPathTracer
          */
         public SceneBuffers Import(RenderGraph renderGraph)
         {
-            return new SceneBuffers(_objects.Import(renderGraph), _materials.ImportMaterials(renderGraph), _materials.ImportSpectra(renderGraph), _materials.ImportLines(renderGraph), _wavelengths.Import(renderGraph), ObjectCount);
+            return new SceneBuffers(_objects.Import(renderGraph), _materials.ImportMaterials(renderGraph), _materials.ImportSpectra(renderGraph), _materials.ImportLines(renderGraph), _wavelengths.Import(renderGraph), _materials.ImportTextureColors(renderGraph), _materials.ImportTextureCoefficients(renderGraph), ObjectCount);
         }
 
 
@@ -111,7 +111,8 @@ namespace SpectralPathTracer
                     MaterialIndex = _materials.IndexFor(shape),
                     LightId = -1, // no light table yet
                     MediumIn = -1,
-                    MediumOut = -1
+                    MediumOut = -1,
+                    UvMapping = (int)shape.Uv
                 };
                 _objectData.Add(gpuObject);
             }

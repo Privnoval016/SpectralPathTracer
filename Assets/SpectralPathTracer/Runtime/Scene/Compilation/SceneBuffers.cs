@@ -18,17 +18,21 @@ namespace SpectralPathTracer
         public BufferHandle Spectra { get; }
         public BufferHandle Lines { get; }
         public BufferHandle WavelengthCdf { get; }
+        public TextureHandle AlbedoColors { get; }
+        public TextureHandle AlbedoCoefficients { get; }
         public int ObjectCount { get; }
 
         #endregion
 
-        public SceneBuffers(BufferHandle objects, BufferHandle materials, BufferHandle spectra, BufferHandle lines, BufferHandle wavelengthCdf, int objectCount)
+        public SceneBuffers(BufferHandle objects, BufferHandle materials, BufferHandle spectra, BufferHandle lines, BufferHandle wavelengthCdf, TextureHandle albedoColors, TextureHandle albedoCoefficients, int objectCount)
         {
             Objects = objects;
             Materials = materials;
             Spectra = spectra;
             Lines = lines;
             WavelengthCdf = wavelengthCdf;
+            AlbedoColors = albedoColors;
+            AlbedoCoefficients = albedoCoefficients;
             ObjectCount = objectCount;
         }
 
@@ -45,6 +49,8 @@ namespace SpectralPathTracer
             builder.UseBuffer(Spectra, AccessFlags.Read);
             builder.UseBuffer(Lines, AccessFlags.Read);
             builder.UseBuffer(WavelengthCdf, AccessFlags.Read);
+            builder.UseTexture(AlbedoColors, AccessFlags.Read);
+            builder.UseTexture(AlbedoCoefficients, AccessFlags.Read);
         }
 
         /**
@@ -62,6 +68,8 @@ namespace SpectralPathTracer
             cmd.SetComputeBufferParam(shader, kernel, ShaderIDs.SpectraID, Spectra);
             cmd.SetComputeBufferParam(shader, kernel, ShaderIDs.LinesID, Lines);
             cmd.SetComputeBufferParam(shader, kernel, ShaderIDs.WavelengthCdfID, WavelengthCdf);
+            cmd.SetComputeTextureParam(shader, kernel, ShaderIDs.AlbedoColorsID, AlbedoColors);
+            cmd.SetComputeTextureParam(shader, kernel, ShaderIDs.AlbedoCoefficientsID, AlbedoCoefficients);
             cmd.SetComputeIntParam(shader, ShaderIDs.ObjectCountID, ObjectCount);
         }
     }

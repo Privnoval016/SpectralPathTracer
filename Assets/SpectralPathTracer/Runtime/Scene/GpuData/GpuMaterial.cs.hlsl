@@ -17,6 +17,7 @@ struct GpuMaterial
     int EmissionTable;
     int LineStart;
     int LineCount;
+    int AlbedoTexture;
 };
 
 

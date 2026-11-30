@@ -22,6 +22,7 @@ namespace SpectralPathTracer
         #region Properties
 
         public override ShapeType Type => ShapeType.Quad;
+        public override UvMapping Uv => UvMapping.Quad;
 
         public override Matrix4x4 WorldToShape
         {

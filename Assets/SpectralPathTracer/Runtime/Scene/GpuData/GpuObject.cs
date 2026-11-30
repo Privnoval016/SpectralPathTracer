@@ -15,5 +15,6 @@ namespace SpectralPathTracer
         public int LightId; // -1 when the object isn't a light
         public int MediumIn; // -1 for vacuum
         public int MediumOut; // -1 for vacuum
+        public int UvMapping; // UvMapping
     }
 }

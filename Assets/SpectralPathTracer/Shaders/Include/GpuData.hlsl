@@ -28,5 +28,7 @@
 #include "../../Runtime/Scene/GpuData/GpuMaterial.cs.hlsl"
 #include "../../Runtime/Scene/GpuData/SpectrumTables.cs.hlsl"
 #include "../../Runtime/Scene/GpuData/WavelengthBins.cs.hlsl"
+#include "../../Runtime/Scene/GpuData/UvMapping.cs.hlsl"
+#include "../../Runtime/Scene/GpuData/AlbedoTextures.cs.hlsl"
 
 #endif

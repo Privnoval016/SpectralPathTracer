@@ -15,6 +15,7 @@ struct GpuObject
     int LightId;
     int MediumIn;
     int MediumOut;
+    int UvMapping;
 };
 
 

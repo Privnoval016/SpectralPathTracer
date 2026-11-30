@@ -19,6 +19,7 @@ namespace SpectralPathTracer
         #region Properties
 
         public abstract ShapeType Type { get; }
+        public abstract UvMapping Uv { get; }
 
         /**
          * <summary>

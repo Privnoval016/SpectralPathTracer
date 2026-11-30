@@ -14,6 +14,9 @@ namespace SpectralPathTracer
         [field: Tooltip("A measured reflectance that replaces the albedo color in both modes.")]
         [field: SerializeField] public MeasuredSpectrum ReflectanceSpectrum { get; private set; }
 
+        [field: Tooltip("An sRGB texture that replaces the albedo in both modes; it needs Read/Write turned on.")]
+        [field: SerializeField] public Texture2D AlbedoTexture { get; private set; }
+
         [field: Header("Emission")]
 
         [field: Tooltip("Hue of the emitted light.")]

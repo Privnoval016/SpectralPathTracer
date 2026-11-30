@@ -18,6 +18,8 @@ namespace SpectralPathTracer
          * The plane y = 0 as a quadric: x^T Q x = y.
          * </summary>
          */
+        public override UvMapping Uv => UvMapping.Plane;
+
         public override Matrix4x4 LocalQuadric
         {
             get

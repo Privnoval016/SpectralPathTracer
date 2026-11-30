@@ -16,6 +16,7 @@ struct SurfaceHit
     float3 Normal;
     float3 Facing; // the normal on the side the ray arrived from
     bool FrontFace;
+    float2 Uv; // where a texture is read
     GpuMaterial Material;
 };
 
@@ -71,6 +72,7 @@ SurfaceHit BuildSurfaceHit(GpuRay ray, GpuHit hit)
         surface.FrontFace = dot(surface.Normal, ray.Direction) < 0.0f;
         surface.Facing = surface.FrontFace ? surface.Normal : -surface.Normal;
         surface.Material = LoadMaterial(_Materials, hitObject.MaterialIndex);
+        surface.Uv = ObjectUv(hitObject, surface.Position);
     }
 
     return surface;
