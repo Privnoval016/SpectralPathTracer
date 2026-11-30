@@ -23,7 +23,7 @@ bool IsActive(GpuPathState path)
 
 /**
  * <summary>
- * Marks a path finished; later stages skip it.
+ * Marks a path finished so later stages skip it.
  * </summary>
  * <param name="path">The path's state, changed in place.</param>
  */

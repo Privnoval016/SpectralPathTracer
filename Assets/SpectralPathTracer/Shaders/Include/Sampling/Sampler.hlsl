@@ -17,7 +17,7 @@ static const uint DIMENSION_PIXEL_JITTER_Y = 1u;
 static const uint DIMENSION_BOUNCE_BASE = 2u; // each bounce uses 2 dimensions (u, v)
 static const uint DIMENSIONS_PER_BOUNCE = 16u;
 
-// the top 8 bits of a dimension are reserved for a stream id; the camera path is stream 0
+// the top 8 bits of a dimension are reserved for a stream id where the camera path is stream 0
 static const uint DIMENSION_STREAM_SHIFT = 24u;
 
 // mapping slots so each of these get its own dimension in the hash function, so the dimensions are consistent across bounces and kernels

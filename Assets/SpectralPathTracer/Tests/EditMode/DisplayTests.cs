@@ -9,8 +9,8 @@ namespace SpectralPathTracer
 {
     /**
      * <summary>
-     * Checks the Display kernel: dividing the sums by the sample count, exposure in stops, the clamp to [0, 1], AOVs
-     * skipping exposure, and the gray ramp.
+     * Checks that the Display kernel divides the sums by the sample count, applies exposure in stops, clamps to [0, 1],
+     * lets AOVs skip exposure and draws the gray ramp.
      * </summary>
      */
     public class DisplayTests

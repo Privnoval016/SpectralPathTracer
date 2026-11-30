@@ -61,7 +61,7 @@ namespace SpectralPathTracer
 
         /**
          * <summary>
-         * The material entry a shape renders with: its own entry if it has an emitter, otherwise its material's shared one.
+         * The material entry a shape renders with which is its own entry if it has an emitter and otherwise its material's shared one.
          * </summary>
          * <param name="shape">The shape.</param>
          * <returns>The entry's index.</returns>

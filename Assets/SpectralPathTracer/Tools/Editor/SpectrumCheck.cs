@@ -53,7 +53,7 @@ namespace SpectralPathTracer
             ReportMeasured("Green");
 
 
-            // Planck's law: the color near D65's temperature, Wien's peak, and the luminance every temperature is held at
+            // Planck's law checked at the color near D65's temperature, Wien's peak and the luminance every temperature is held at
             Vector3 warmWhite = Blackbody.Rgb(6504f);
             Report("6504 K red at Y = 1", warmWhite.x, 1.043f, 2e-3f);
             Report("6504 K green at Y = 1", warmWhite.y, 0.984f, 2e-3f);

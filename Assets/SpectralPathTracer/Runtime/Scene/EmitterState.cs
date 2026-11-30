@@ -50,7 +50,7 @@ namespace SpectralPathTracer
 
         public override int GetHashCode()
         {
-            // a hash may skip fields; equal states still match
+            // a hash may skip fields since equal states still match
             return HashCode.Combine(Kind, Temperature, Strength);
         }
     }

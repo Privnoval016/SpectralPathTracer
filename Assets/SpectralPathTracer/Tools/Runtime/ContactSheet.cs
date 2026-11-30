@@ -174,7 +174,7 @@ namespace SpectralPathTracer
             {
                 for (int x = 0; x < _tileSize.x; x++)
                 {
-                    // a box filter: the plain average of the block, which keeps the tile's brightness honest
+                    // a box filter takes the plain average of the block which keeps the tile's brightness honest
                     int r = 0, g = 0, b = 0;
                     for (int by = 0; by < blockY; by++)
                     {

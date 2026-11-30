@@ -57,7 +57,7 @@ namespace SpectralPathTracer
         
         /**
          * <summary>
-         * The queue a bounce reads: A on even depths, B on odd ones.
+         * The queue a bounce reads which is A on even depths and B on odd ones.
          * </summary>
          * <param name="depth">The bounce depth.</param>
          * <returns>The queue of live paths at that depth.</returns>
@@ -66,7 +66,7 @@ namespace SpectralPathTracer
 
         /**
          * <summary>
-         * The queue a bounce appends to: B on even depths, A on odd ones.
+         * The queue a bounce appends to which is B on even depths and A on odd ones.
          * </summary>
          * <param name="depth">The bounce depth.</param>
          * <returns>The queue for the next depth.</returns>

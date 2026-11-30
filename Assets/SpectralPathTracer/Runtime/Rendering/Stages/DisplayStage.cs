@@ -32,7 +32,7 @@ namespace SpectralPathTracer
 
         /**
          * <summary>
-         * Records the pass that turns linear radiance into displayable values: exposure, then a clamp to [0, 1].
+         * Records the pass that turns linear radiance into displayable values with exposure and then a clamp to [0, 1].
          * </summary>
          * <param name="renderGraph">The render graph recording this frame.</param>
          * <param name="frame">This frame's context.</param>

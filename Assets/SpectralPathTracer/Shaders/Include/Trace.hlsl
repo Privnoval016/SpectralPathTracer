@@ -33,7 +33,7 @@ GpuHit ClosestHit(GpuRay ray)
     hit.Hit = 0u;
     hit.ObjectIndex = -1;
 
-    // keep the nearest hit across every object; with no objects the loop never runs and the ray misses
+    // keep the nearest hit across every object and with no objects the ray misses
     for (uint i = 0; i < _ObjectCount; i++)
     {
         float t;

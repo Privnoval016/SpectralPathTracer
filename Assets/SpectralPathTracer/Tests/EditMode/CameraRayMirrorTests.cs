@@ -65,7 +65,7 @@ namespace SpectralPathTracer
                 int x = i % Width;
                 int y = i / Width;
 
-                // back into image coordinates: divide by the depth along the camera's axis, then undo the FOV and aspect scale
+                // back into image coordinates by dividing by the depth along the camera's axis and then undoing the FOV and aspect scale
                 Vector3 d = worldToCamera.MultiplyVector(rays[i].Direction);
                 float pixelX = ((d.x / d.z) / (camera.TanHalfFov * camera.AspectRatio) * 0.5f + 0.5f) * Width;
                 float pixelY = ((d.y / d.z) / camera.TanHalfFov * 0.5f + 0.5f) * Height;

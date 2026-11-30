@@ -10,7 +10,7 @@ RWStructuredBuffer<float3> _Directions;
 
 /**
  * <summary>
- * Writes one warped direction around _Normal per grid cell: cosine-weighted when _Warp is 0, uniform when it is 1.
+ * Writes one warped direction around _Normal per grid cell which is cosine-weighted when _Warp is 0 and uniform when it is 1.
  * </summary>
  */
 [numthreads(8, 8, 1)]

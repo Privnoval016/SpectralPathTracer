@@ -97,7 +97,7 @@ namespace SpectralPathTracer
 
         public override int GetHashCode()
         {
-            // a hash may skip fields; equal params still match
+            // a hash may skip fields since equal params still match
             return HashCode.Combine(Camera.CameraToWorld, RenderSize, MaxBounces, Aov);
         }
     }

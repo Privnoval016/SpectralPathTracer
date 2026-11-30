@@ -27,7 +27,7 @@ typedef float4 SampledSpectrum; // typedef to preserve float4s built in operator
 
 /**
  * <summary>
- * Converts a sampled spectrum to the color the accumulation buffer holds: XYZ in spectral mode, linear sRGB in RGB mode.
+ * Converts a sampled spectrum to the color the accumulation buffer holds which is XYZ in spectral mode and linear sRGB in RGB mode.
  * </summary>
  * <param name="spectrum">The sampled spectrum.</param>
  * <param name="wavelengths">The sampled wavelengths.</param>

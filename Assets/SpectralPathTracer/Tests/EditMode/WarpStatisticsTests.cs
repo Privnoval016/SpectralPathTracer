@@ -9,8 +9,8 @@ namespace SpectralPathTracer
 {
     /**
      * <summary>
-     * Checks the hemisphere warps on the GPU: directions are unit length and on the normal's side, and their angles
-     * follow the cosine-weighted or uniform distribution, around normals that break naive tangent frames.
+     * Checks that the hemisphere warps on the GPU give unit directions on the normal's side whose angles follow the
+     * cosine-weighted or uniform distribution, around normals that break naive tangent frames.
      * </summary>
      */
     public class WarpStatisticsTests
@@ -152,8 +152,8 @@ namespace SpectralPathTracer
 
         /**
          * <summary>
-         * Checks the average direction against its expected value; every component of a unit vector has variance at
-         * most 1, so 5 / sqrt(N) bounds each component's error.
+         * Checks the average direction against its expected value, where 5 / sqrt(N) bounds each component's error since
+         * every component of a unit vector has variance at most 1.
          * </summary>
          * <param name="directions">The sampled directions.</param>
          * <param name="expected">The expected average.</param>

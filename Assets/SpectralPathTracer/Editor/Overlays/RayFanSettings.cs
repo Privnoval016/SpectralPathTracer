@@ -48,7 +48,7 @@ namespace SpectralPathTracer
 
         /**
          * <summary>
-         * Draw the image plane: the rectangle 1 unit in front of the camera that the rays pass through.
+         * Draw the image plane as the rectangle 1 unit in front of the camera that the rays pass through.
          * </summary>
          */
         [field: SerializeField] public bool ShowImagePlane { get; set; } = true;

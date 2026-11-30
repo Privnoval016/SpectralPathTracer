@@ -54,7 +54,7 @@ bool IntersectQuadric(float4x4 q, float3 origin, float3 direction, float tMin, o
 
     if (abs(a) < QUADRIC_EPSILON)
     {
-        // Linear case: the ray is tangent to the quadric or parallel to it
+        // the linear case when the ray is tangent to the quadric or parallel to it
         if (abs(h) >= QUADRIC_EPSILON)
         {
             t = -c / (2.0f * h);

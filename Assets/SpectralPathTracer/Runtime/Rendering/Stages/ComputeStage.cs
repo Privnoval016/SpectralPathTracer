@@ -6,7 +6,7 @@ namespace SpectralPathTracer
 {
     /**
      * <summary>
-     * A path tracer stage that runs one compute kernel. Holds what every such stage needs: the shader, its
+     * A path tracer stage that runs one compute kernel. Holds what every such stage needs like the shader, its
      * kernel index and its thread group size.
      * </summary>
      */

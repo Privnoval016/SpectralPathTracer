@@ -13,7 +13,7 @@ namespace SpectralPathTracer
     [StructLayout(LayoutKind.Sequential)]
     public struct GpuPathState
     {
-        public Vector4 Radiance; // per lane; RGB mode uses (r, g, b, 0)
+        public Vector4 Radiance; // per lane with RGB mode using (r, g, b, 0)
         public Vector4 Throughput; // beta per lane
         public Vector4 Wavelengths; // nm per lane
         public Vector4 WavelengthPdfs; // pdf of each lane's wavelength

@@ -4,7 +4,7 @@ namespace SpectralPathTracer
 {
     /**
      * <summary>
-     * Arbitrary output variables: what the image shows instead of the rendered result.
+     * Arbitrary output variables which the image shows instead of the rendered result.
      * </summary>
      */
     [GenerateHLSL]

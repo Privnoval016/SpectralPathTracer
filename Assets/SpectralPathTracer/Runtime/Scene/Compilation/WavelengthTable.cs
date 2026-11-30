@@ -6,7 +6,7 @@ namespace SpectralPathTracer
 {
     /**
      * <summary>
-     * The scene's wavelength distribution: the eye's weights mixed with the scene's light, uploaded as a CDF.
+     * The scene's wavelength distribution with the eye's weights mixed with the scene's light and uploaded as a CDF.
      * </summary>
      */
     public class WavelengthTable

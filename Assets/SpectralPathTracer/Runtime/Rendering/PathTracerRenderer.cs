@@ -162,7 +162,7 @@ namespace SpectralPathTracer
 
         /**
          * <summary>
-         * Restarts the running sums when anything upstream of them changed: the scene, the camera, the render size
+         * Restarts the running sums when anything upstream of them changed such as the scene, the camera, the render size
          * or any setting that changes the rendered image. Exposure applies after the average.
          * </summary>
          * <param name="renderParams">This frame's parameters.</param>
@@ -275,7 +275,7 @@ namespace SpectralPathTracer
 
         /**
          * <summary>
-         * Records one wave: generate camera rays, intersect and shade once per bounce, then resolve into the sums.
+         * Records one wave that generates camera rays, intersects and shades once per bounce and then resolves into the sums.
          * </summary>
          * <param name="renderGraph">The render graph recording this frame.</param>
          * <param name="frame">This frame's context.</param>

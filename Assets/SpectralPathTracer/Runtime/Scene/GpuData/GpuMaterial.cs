@@ -12,7 +12,7 @@ namespace SpectralPathTracer
         public Vector4 EmissionSpectrum; // sigmoid coefficients in xyz and the scale in w
 
         public Vector3 Albedo; // linear
-        public Vector3 Emission; // linear radiance: color times strength
+        public Vector3 Emission; // linear radiance as the color times its strength
         public int Type; // MaterialType
         public int ReflectanceTable; // which measured spectrum in the spectrum buffer, or -1 for the sigmoid
         public int EmissionTable; // the same for emission, already scaled to the material's strength
