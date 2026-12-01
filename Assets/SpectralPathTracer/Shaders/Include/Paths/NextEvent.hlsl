@@ -1,6 +1,6 @@
 /**
  * <summary>
- * Next-event estimation, which aims a shadow ray from a surface at a point on a light.
+ * Next-event estimation which aims a shadow ray from a surface at a point on a light.
  * </summary>
  */
 

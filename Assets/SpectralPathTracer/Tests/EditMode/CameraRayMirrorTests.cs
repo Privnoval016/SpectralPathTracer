@@ -101,7 +101,7 @@ namespace SpectralPathTracer
             using var counters = new GraphicsBuffer(GraphicsBuffer.Target.Raw, 2, sizeof(uint));
             using var args = new GraphicsBuffer(GraphicsBuffer.Target.IndirectArguments | GraphicsBuffer.Target.Raw, 3, sizeof(uint));
 
-            // Generate also starts each path, so every buffer it writes must be bound or the dispatch may do nothing
+            // Generate also starts each path so every buffer it writes must be bound or the dispatch may do nothing
             shader.SetBuffer(kernel, ShaderIDs.RaysID, rays);
             shader.SetBuffer(kernel, ShaderIDs.PathsID, paths);
             shader.SetBuffer(kernel, ShaderIDs.QueueOutID, queue);

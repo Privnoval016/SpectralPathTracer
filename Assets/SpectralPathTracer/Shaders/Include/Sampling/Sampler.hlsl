@@ -20,11 +20,11 @@ static const uint DIMENSIONS_PER_BOUNCE = 16u;
 // the top 8 bits of a dimension are reserved for a stream id where the camera path is stream 0
 static const uint DIMENSION_STREAM_SHIFT = 24u;
 
-// mapping slots so each of these get its own dimension in the hash function, so the dimensions are consistent across bounces and kernels
+// mapping slots so each of these get its own dimension in the hash function so the dimensions are consistent across bounces and kernels
 static const uint SLOT_BSDF_U = 0u;
 static const uint SLOT_BSDF_V = 1u;
 static const uint SLOT_RUSSIAN_ROULETTE = 2u;
-static const uint SLOT_WAVELENGTH = 3u; // drawn once per sample, so only depth 0 uses it
+static const uint SLOT_WAVELENGTH = 3u; // drawn once per sample so only depth 0 uses it
 static const uint SLOT_LIGHT_PICK = 4u; // which light next-event estimation aims at
 static const uint SLOT_LIGHT_U = 5u; // where on that light
 static const uint SLOT_LIGHT_V = 6u;
@@ -85,7 +85,7 @@ float3 SampleLight3D(uint2 outputPixel, uint sampleIndex, uint depth)
  * </summary>
  * <param name="outputPixel">The pixel coordinates in the output buffer.</param>
  * <param name="sampleIndex">The path's sample index.</param>
- * <param name="dimension">The decision's dimension, which picks the starting point.</param>
+ * <param name="dimension">The decision's dimension which picks the starting point.</param>
  * <returns>A uniform number in [0, 1), stratified across the pixel's samples.</returns>
  */
 float SampleStratified(uint2 outputPixel, uint sampleIndex, uint dimension)

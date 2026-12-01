@@ -79,7 +79,7 @@ namespace SpectralPathTracer
          */
         internal static string Literal(float value)
         {
-            // invariant, so a comma locale can't turn the decimal point into a separator
+            // invariant so a comma locale can't turn the decimal point into a separator
             string literal = value.ToString("R", CultureInfo.InvariantCulture);
 
             // hlsl needs a decimal point or an exponent before the f

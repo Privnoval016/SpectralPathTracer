@@ -12,7 +12,7 @@ namespace SpectralPathTracer
         public static int Samples { get; private set; }
         public static int TargetSamples { get; private set; }
         public static bool IsAccumulating { get; private set; }
-        public static int Reports { get; private set; } // counts every report, so a reader can tell a fresh one from an old one
+        public static int Reports { get; private set; } // counts every report so a reader can tell a fresh one from an old one
 
         #endregion
 

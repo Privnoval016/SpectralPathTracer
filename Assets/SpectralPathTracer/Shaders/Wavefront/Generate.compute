@@ -80,7 +80,7 @@ void Generate(uint3 id : SV_DispatchThreadID)
     if (IsProbed(path))
         StartProbe(path, ray.Origin);
 
-    // every slot starts alive, so queue A holds the whole wave
+    // every slot starts alive so queue A holds the whole wave
     _QueueOut[id.x] = id.x;
     if (id.x == 0u)
     {

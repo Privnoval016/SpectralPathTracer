@@ -11,7 +11,7 @@ namespace SpectralPathTracer
         public const int LastWavelength = 830; // the longest, in nm
         public const int SampleCount = LastWavelength - FirstWavelength + 1; // one row per nm, 471 in all
 
-        public const float YIntegral = 106.856895f; // the area under y-bar, so a flat spectrum of 1 gets Y = 1
+        public const float YIntegral = 106.856895f; // the area under y-bar so a flat spectrum of 1 gets Y = 1
 
 
         public const int D65First = 300; // D65's table starts lower, in nm
@@ -31,7 +31,7 @@ namespace SpectralPathTracer
             m33 = 1f
         };
 
-        private static readonly Matrix4x4 SrgbToXyz = XyzToSrgb.inverse; // the way back, so there is no second table to get wrong
+        private static readonly Matrix4x4 SrgbToXyz = XyzToSrgb.inverse; // the way back so there is no second table to get wrong
 
         private static float _d65Scale; // 0 until first asked for
 
@@ -102,7 +102,7 @@ namespace SpectralPathTracer
          * Converts CIE XYZ to linear sRGB, whose white (1, 1, 1) is D65 at Y = 1.
          * </summary>
          * <param name="xyz">The color in XYZ.</param>
-         * <returns>The linear sRGB color, which can be negative outside the sRGB gamut.</returns>
+         * <returns>The linear sRGB color which can be negative outside the sRGB gamut.</returns>
          */
         public static Vector3 XyzToLinearSrgb(Vector3 xyz)
         {

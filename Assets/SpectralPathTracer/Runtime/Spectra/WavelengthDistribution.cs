@@ -20,6 +20,7 @@ namespace SpectralPathTracer
          * <summary>
          * The weights of each wavelength bin for the visual spectrum.
          * </summary>
+         * <returns>One weight per bin.</returns>
          */
         public static float[] VisualWeights()
         {
@@ -80,7 +81,7 @@ namespace SpectralPathTracer
             double visualSum = Sum(visual);
             double lightSum = Sum(light);
 
-            // a scene without light has nothing to follow, so the eye takes the whole distribution
+            // a scene without light has nothing to follow so the eye takes the whole distribution
             if (lightSum <= 0.0)
                 return visual;
 
@@ -158,7 +159,7 @@ namespace SpectralPathTracer
                     high = middle;
             }
 
-            int bin = low - 1; // cdf[0] = 0 <= u, so low is at least 1
+            int bin = low - 1; // cdf[0] = 0 <= u so low is at least 1
             float width = cdf[bin + 1] - cdf[bin];
             pdf = width / BinWidth; // the bin's probability per nm
 
@@ -167,7 +168,7 @@ namespace SpectralPathTracer
 
         #region Helpers
 
-        // in double, so 23,500 small additions don't drift
+        // in double so 23,500 small additions don't drift
         private static double Sum(float[] weights)
         {
             double sum = 0.0;

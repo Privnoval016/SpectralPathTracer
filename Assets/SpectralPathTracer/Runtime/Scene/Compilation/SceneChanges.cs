@@ -31,7 +31,7 @@ namespace SpectralPathTracer
             if (_builtVersion != TracedRegistry.Version)
                 return true;
 
-            // a moved object changes no version, so compare every transform against the last build
+            // a moved object changes no version so compare every transform against the last build
             IReadOnlyList<TracedShape> shapes = TracedRegistry.Shapes;
             if (shapes.Count != _transforms.Count)
                 return true;

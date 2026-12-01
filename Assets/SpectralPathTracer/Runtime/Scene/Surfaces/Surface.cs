@@ -4,7 +4,7 @@ namespace SpectralPathTracer
 {
     /**
      * <summary>
-     * How a material scatters light, which writes its own part of the material's GPU entry.
+     * How a material scatters light which writes its own part of the material's GPU entry.
      * </summary>
      */
     [Serializable]

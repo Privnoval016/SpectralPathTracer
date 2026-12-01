@@ -46,13 +46,13 @@ namespace SpectralPathTracer
                     if (cells.Length <= column)
                         continue;
 
-                    // invariant, so a comma locale can't misread the decimal point
+                    // invariant so a comma locale can't misread the decimal point
                     float lambda = float.Parse(cells[0], CultureInfo.InvariantCulture);
                     float value = float.Parse(cells[column], CultureInfo.InvariantCulture);
                     curve.AddKey(lambda, value);
                 }
 
-                // straight lines between measurements, since the data says nothing about the curve between them
+                // straight lines between measurements since the data says nothing about the curve between them
                 for (int key = 0; key < curve.length; key++)
                 {
                     AnimationUtility.SetKeyLeftTangentMode(curve, key, AnimationUtility.TangentMode.Linear);
@@ -72,7 +72,7 @@ namespace SpectralPathTracer
         {
             string assetPath = $"{Path.GetDirectoryName(csvPath)}/{Path.GetFileNameWithoutExtension(csvPath)}{column}.asset";
 
-            // update an existing asset in place, so materials keep their reference after a reimport
+            // update an existing asset in place so materials keep their reference after a reimport
             var spectrum = AssetDatabase.LoadAssetAtPath<MeasuredSpectrum>(assetPath);
             if (spectrum == null)
             {

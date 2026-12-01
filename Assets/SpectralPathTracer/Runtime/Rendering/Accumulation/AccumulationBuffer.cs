@@ -21,7 +21,7 @@ namespace SpectralPathTracer
          * Makes sure there is one sum per pixel, reallocating when the render size changes.
          * </summary>
          * <param name="renderSize">The size to render at this frame.</param>
-         * <returns>True if the buffer was reallocated, so its contents are undefined.</returns>
+         * <returns>True if the buffer was reallocated so its contents are undefined.</returns>
          */
         public bool Ensure(Vector2Int renderSize)
         {

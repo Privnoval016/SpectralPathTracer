@@ -5,7 +5,7 @@ using Object = UnityEngine.Object;
 
 namespace SpectralPathTracer
 {
-    // in a uniform sky of 1 every lossless material reads exactly 1 at any sample count, so after a change
+    // in a uniform sky of 1 every lossless material reads exactly 1 at any sample count so after a change
     // anything else in the furnace means a weight, a pdf or a leak is wrong
     public static class FurnaceCheck
     {
@@ -19,7 +19,7 @@ namespace SpectralPathTracer
         {
             AccumulationCapture.Request(Report);
 
-            // a converged image stops repainting, so draw one more frame to take the request
+            // a converged image stops repainting so draw one more frame to take the request
             GameViews.Repaint();
         }
 
@@ -34,7 +34,7 @@ namespace SpectralPathTracer
 
             foreach (Color mean in means)
             {
-                // spectral mode accumulates XYZ, so compare in the same linear sRGB as RGB mode
+                // spectral mode accumulates XYZ so compare in the same linear sRGB as RGB mode
                 Vector4 color = mean;
                 if (spectral && !locked)
                 {
@@ -62,7 +62,7 @@ namespace SpectralPathTracer
                 return;
             }
 
-            // a locked image is radiance at one wavelength, so white light reads D65 there rather than 1
+            // a locked image is radiance at one wavelength so white light reads D65 there rather than 1
             float expected = locked ? expectation.Expected * D65Radiance(lockedWavelength) : expectation.Expected;
 
             // one random wavelength per sample leaves single pixels noisy, but a locked wavelength is exact again

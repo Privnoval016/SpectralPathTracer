@@ -53,7 +53,7 @@ float SmitsAt(float3 rgb, float lambda)
  */
 float BoxAt(float3 rgb, float lambda)
 {
-    // a color outside sRGB has a negative channel, which no surface can reflect
+    // a color outside sRGB has a negative channel which no surface can reflect
     return max(0.0f, lambda < BOX_BLUE_GREEN_EDGE ? rgb.b : lambda < BOX_GREEN_RED_EDGE ? rgb.g : rgb.r);
 }
 

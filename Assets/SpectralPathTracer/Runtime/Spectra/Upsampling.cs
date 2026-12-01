@@ -40,7 +40,7 @@ namespace SpectralPathTracer
             if (method == Upsampling.Smits)
                 return SmitsSpectra.At(rgb, lambda);
 
-            // a color outside sRGB has a negative channel, which no surface can reflect
+            // a color outside sRGB has a negative channel which no surface can reflect
             if (method == Upsampling.Box)
                 return Mathf.Max(0f, lambda < BlueGreenEdge ? rgb.z : lambda < GreenRedEdge ? rgb.y : rgb.x);
 

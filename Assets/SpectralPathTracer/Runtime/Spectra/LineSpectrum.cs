@@ -56,7 +56,7 @@ namespace SpectralPathTracer
             {
                 float sigma = Lines[i].Width * WidthToSigma;
 
-                // a Gaussian of peak 1 has area sigma sqrt(2 pi), so this peak gives the line its share of the power
+                // a Gaussian of peak 1 has area sigma sqrt(2 pi) so this peak gives the line its share of the power
                 float peak = Lines[i].Strength / total / (sigma * Mathf.Sqrt(2f * Mathf.PI)) * scale;
                 lines[i] = new Vector4(Lines[i].Center, sigma, peak, 0f);
             }
@@ -79,7 +79,7 @@ namespace SpectralPathTracer
 
         /**
          * <summary>
-         * The factor that normalizes the lines to Y = 1, so the lamp's total power is 1.
+         * The factor that normalizes the lines to Y = 1 so the lamp's total power is 1.
          * </summary>
          * <returns>The integral of y-bar over the integral of the lines times y-bar.</returns>
          */

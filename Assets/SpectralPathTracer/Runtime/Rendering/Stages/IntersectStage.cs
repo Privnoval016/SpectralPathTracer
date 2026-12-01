@@ -38,7 +38,7 @@ namespace SpectralPathTracer
          * <param name="frame">This frame's context.</param>
          * <param name="paths">The wave's rays and queues.</param>
          * <param name="scene">The scene's buffers, imported this frame.</param>
-         * <param name="depth">The bounce depth, which picks the queue to read.</param>
+         * <param name="depth">The bounce depth which picks the queue to read.</param>
          */
         public void Record(RenderGraph renderGraph, in FrameContext frame, in PathBuffers paths, in SceneBuffers scene, int depth)
         {

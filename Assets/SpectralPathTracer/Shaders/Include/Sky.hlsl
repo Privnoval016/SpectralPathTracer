@@ -38,12 +38,12 @@ float3 SkyRadiance(float3 direction)
 SampledSpectrum SkySpectrum(float3 direction, SampledWavelengths wavelengths)
 {
 #ifdef SPECTRAL
-    // the same blend as SkyRadiance, done on the spectra, which converts to the same blend of colors
+    // the same blend as SkyRadiance, done on the spectra which converts to the same blend of colors
     float4 shape = direction.y < 0.0f
         ? UpsampledSpectrum(_SkyGroundColor.rgb, _SkyGroundSpectrum, wavelengths.Lambda)
         : lerp(UpsampledSpectrum(_SkyHorizonColor.rgb, _SkyHorizonSpectrum, wavelengths.Lambda), UpsampledSpectrum(_SkyZenithColor.rgb, _SkyZenithSpectrum, wavelengths.Lambda),
                asin(saturate(direction.y)) / (PI / 2.0f));
-    SampledSpectrum radiance = shape * D65Spectrum(wavelengths.Lambda); // the sky is a light, so its white is D65
+    SampledSpectrum radiance = shape * D65Spectrum(wavelengths.Lambda); // the sky is a light so its white is D65
 #else
     SampledSpectrum radiance = float4(SkyRadiance(direction), 0.0f);
 #endif

@@ -5,7 +5,7 @@ namespace SpectralPathTracer
 {
     /**
      * <summary>
-     * Every value an emitter's light depends on, so the compiler can tell when Timeline changed one.
+     * Every value an emitter's light depends on so the compiler can tell when Timeline changed one.
      * </summary>
      */
     public readonly struct EmitterState : IEquatable<EmitterState>

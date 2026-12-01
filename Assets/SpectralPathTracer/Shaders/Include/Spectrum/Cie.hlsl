@@ -9,10 +9,10 @@
 
 #include "CieTables.hlsl"
 
-static const float CIE_Y_INTEGRAL = 106.856895f; // the area under y-bar, so a flat spectrum of 1 gets Y = 1
+static const float CIE_Y_INTEGRAL = 106.856895f; // the area under y-bar so a flat spectrum of 1 gets Y = 1
 
 
-// the same rows as Cie.cs, since float3x3 fills row by row
+// the same rows as Cie.cs since float3x3 fills row by row
 static const float3x3 XYZ_TO_SRGB = float3x3(
      3.2404542f, -1.5371385f, -0.4985314f,
     -0.9692660f,  1.8760108f,  0.0415560f,

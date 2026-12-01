@@ -33,7 +33,7 @@ namespace SpectralPathTracer
             EditorGUILayout.LabelField("Samples", $"{AccumulationProgress.Samples} / {target}");
             EditorGUILayout.LabelField("Frame", $"{RenderStats.FrameMs:F1} ms, {RenderStats.WavesPerFrame} waves");
 
-            // split screen runs every wave twice, so the counts cover both images
+            // split screen runs every wave twice so the counts cover both images
             string heading = ((PathTracerSettings)this.target).SplitScreen ? "Live paths per depth (both images)" : "Live paths per depth";
             _showLivePaths = EditorGUILayout.Foldout(_showLivePaths, heading, true);
             if (_showLivePaths)
@@ -49,7 +49,7 @@ namespace SpectralPathTracer
 
         /**
          * <summary>
-         * The fields that don't apply with the current settings, so the inspector leaves them out.
+         * The fields that don't apply with the current settings so the inspector leaves them out.
          * </summary>
          * <returns>The serialized names to skip, including the script field drawn above.</returns>
          */
@@ -64,13 +64,13 @@ namespace SpectralPathTracer
             if (!settings.IsEnabledFor(true))
                 hidden.Add("playModeScale");
 
-            // split screen renders both modes, so the single-mode switch does nothing
+            // split screen renders both modes so the single-mode switch does nothing
             if (settings.SplitScreen)
                 hidden.Add("<Spectral>k__BackingField");
             else
                 hidden.Add("<SplitPosition>k__BackingField");
 
-            // the lock only affects spectral paths, so it's hidden while no spectral image is drawn
+            // the lock only affects spectral paths so it's hidden while no spectral image is drawn
             bool drawsSpectral = settings.Spectral || settings.SplitScreen;
             if (!drawsSpectral)
                 hidden.Add("<LockWavelength>k__BackingField");

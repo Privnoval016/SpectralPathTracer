@@ -5,7 +5,7 @@ using UnityEditor;
 
 namespace SpectralPathTracer
 {
-    // writes Smits' basis spectra into an HLSL include, so SmitsSpectra stays the only copy of the data
+    // writes Smits' basis spectra into an HLSL include so SmitsSpectra stays the only copy of the data
     public static class SmitsShaderTables
     {
         #region Constants

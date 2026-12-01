@@ -14,7 +14,7 @@ namespace SpectralPathTracer
         #region Private Fields
 
         private const string MapName = "Fly";
-        private const float MaxPitch = 89f; // at 90 the view would flip, since forward lines up with world up
+        private const float MaxPitch = 89f; // at 90 the view would flip since forward lines up with world up
         private const float SpeedStep = 1.1f;
 
         private InputActionMap _map;

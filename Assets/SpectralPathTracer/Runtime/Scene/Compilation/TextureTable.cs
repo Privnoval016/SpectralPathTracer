@@ -70,7 +70,7 @@ namespace SpectralPathTracer
             if (texture == null)
                 return -1;
 
-            // the bake reads texels on the CPU, which an unreadable texture doesn't allow
+            // the bake reads texels on the CPU which an unreadable texture doesn't allow
             if (!texture.isReadable)
             {
                 if (_warned.Add(texture))
@@ -180,7 +180,7 @@ namespace SpectralPathTracer
             _colorsHandle = null;
             _coefficientsHandle = null;
 
-            // the arrays are runtime objects, so they're destroyed by hand
+            // the arrays are runtime objects so they're destroyed by hand
             if (_colors != null)
                 Object.DestroyImmediate(_colors);
 

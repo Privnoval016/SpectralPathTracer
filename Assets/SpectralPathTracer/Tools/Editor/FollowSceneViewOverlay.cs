@@ -7,7 +7,7 @@ namespace SpectralPathTracer
 {
     /**
      * <summary>
-     * Scene view overlay that makes the Main Camera follow the Scene view in Edit Mode, so shots are framed with the
+     * Scene view overlay that makes the Main Camera follow the Scene view in Edit Mode so shots are framed with the
      * Scene view's own navigation.
      * </summary>
      */
@@ -53,7 +53,7 @@ namespace SpectralPathTracer
             if (gameCamera.transform.position == view.position && gameCamera.transform.rotation == view.rotation && gameCamera.fieldOfView == sceneView.camera.fieldOfView)
                 return;
 
-            // only writes when something changed, so a still Scene view doesn't restart accumulation every repaint
+            // only writes when something changed so a still Scene view doesn't restart accumulation every repaint
             gameCamera.transform.SetPositionAndRotation(view.position, view.rotation);
             gameCamera.fieldOfView = sceneView.camera.fieldOfView;
         }

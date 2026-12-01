@@ -10,7 +10,7 @@ namespace SpectralPathTracer
          * </summary>
          * <param name="shader">The shader to bind them to.</param>
          * <param name="constants">The constants to upload.</param>
-         * <returns>The constant buffer, which the caller releases.</returns>
+         * <returns>The constant buffer which the caller releases.</returns>
          */
         public static GraphicsBuffer Bind(ComputeShader shader, FrameConstants constants)
         {

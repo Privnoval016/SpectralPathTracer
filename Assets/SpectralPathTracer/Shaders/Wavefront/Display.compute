@@ -26,7 +26,7 @@ float3 SpectrumStrip(uint column)
     float lambda = lerp(380.0f, 780.0f, (column + 0.5f) / _Resolution.x); // the visible range across the image
     float3 rgb = XyzToLinearSrgb(MatchingFunctions(lambda));
 
-    // pure wavelengths lie outside sRGB, so add white until no channel is negative
+    // pure wavelengths lie outside sRGB so add white until no channel is negative
     rgb -= min(0.0f, min(rgb.r, min(rgb.g, rgb.b)));
 
 
@@ -58,9 +58,9 @@ void Display(uint3 id : SV_DispatchThreadID)
         spectralSide = true;
     }
 
-    float3 color = sum.w > 0.0f ? sum.rgb / sum.w : float3(0.0f, 0.0f, 0.0f); // the buffer holds sums, so divide by the count
+    float3 color = sum.w > 0.0f ? sum.rgb / sum.w : float3(0.0f, 0.0f, 0.0f); // the buffer holds sums so divide by the count
 
-    // spectral mode sums XYZ, which becomes screen color only after averaging
+    // spectral mode sums XYZ which becomes screen color only after averaging
     if (xyz)
         color = XyzToLinearSrgb(color);
 

@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 
 namespace SpectralPathTracer
 {
-    // how far the open scene's image is from a high-sample render of the same scene, so a sampling change can be
+    // how far the open scene's image is from a high-sample render of the same scene so a sampling change can be
     // measured in numbers instead of judged by eye
     public static class NoiseCheck
     {
@@ -42,7 +42,7 @@ namespace SpectralPathTracer
 
         private static void Capture(Action<Vector3[], Vector2Int, int> onCaptured)
         {
-            // split screen captures only the RGB half's buffer, which isn't the image being measured
+            // split screen captures only the RGB half's buffer which isn't the image being measured
             PathTracerSettings settings = FurnaceCheck.LoadSettings();
             if (settings != null && settings.SplitScreen && !PathTracerOverrides.Spectral.HasValue)
             {
@@ -52,13 +52,13 @@ namespace SpectralPathTracer
 
             AccumulationCapture.Request((means, size) => onCaptured(LinearSrgb(means), size, (int)means[0].a));
 
-            // a converged image stops repainting, so draw one more frame to take the request
+            // a converged image stops repainting so draw one more frame to take the request
             GameViews.Repaint();
         }
 
         /**
          * <summary>
-         * Turns captured means into linear sRGB, so RGB and spectral images are measured in the same units.
+         * Turns captured means into linear sRGB so RGB and spectral images are measured in the same units.
          * </summary>
          * <param name="means">Each pixel's mean, XYZ in spectral mode.</param>
          * <returns>Each pixel's linear sRGB color.</returns>
@@ -102,7 +102,7 @@ namespace SpectralPathTracer
             if (!TryLoad(size, out Vector3[] reference, out int referenceSamples))
                 return;
 
-            // squared differences summed per channel in double, since half a million floats would drift
+            // squared differences summed per channel in double since half a million floats would drift
             double r = 0, g = 0, b = 0, relative = 0;
             for (int i = 0; i < colors.Length; i++)
             {
@@ -116,7 +116,7 @@ namespace SpectralPathTracer
             int n = colors.Length;
             double rmse = Math.Sqrt((r + g + b) / (3.0 * n));
 
-            // relative MSE weighs every pixel by its own brightness, so a bright lamp can't drown out the walls
+            // relative MSE weighs every pixel by its own brightness so a bright lamp can't drown out the walls
             Debug.Log($"Noise check: relMSE {relative / (3.0 * n):F5}, RMSE {rmse:F5}, per channel ({Math.Sqrt(r / n):F5}, {Math.Sqrt(g / n):F5}, {Math.Sqrt(b / n):F5}), " +
                       $"at {samples} samples against a {referenceSamples} sample reference");
         }

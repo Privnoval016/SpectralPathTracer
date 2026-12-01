@@ -67,7 +67,7 @@ namespace SpectralPathTracer
                 _changes.Remember();
             }
 
-            // the distribution follows the lights and the sky, so it's rebuilt when either changes, or the share does
+            // the distribution follows the lights and the sky so it's rebuilt when either changes, or the share does
             bool distributionChanged = _wavelengths.Update(sceneChanged || skyChanged, lightShare, _objectData, _materials, Sky);
 
             changed = skyChanged || sceneChanged || distributionChanged;
@@ -109,10 +109,10 @@ namespace SpectralPathTracer
             for (int i = 0; i < shapes.Count; i++)
             {
                 TracedShape shape = shapes[i];
-                int materialIndex = _materials.IndexFor(shape); // once, since a shape with an emitter adds its own entry
+                int materialIndex = _materials.IndexFor(shape); // once since a shape with an emitter adds its own entry
                 int planeStart = _planes.Add(shape, out int planeCount);
 
-                // each shape supplies its own matrices, so every record is filled the same way
+                // each shape supplies its own matrices so every record is filled the same way
                 var gpuObject = new GpuObject
                 {
                     Quadric = shape.WorldQuadric,

@@ -42,7 +42,7 @@ RWStructuredBuffer<uint> _ShadowQueue;
 [numthreads(QUEUESIZES_GROUP_SIZE, 1, 1)]
 void Shade(uint3 id : SV_DispatchThreadID)
 {
-    // the dispatch rounds up to whole groups, so extra threads exit
+    // the dispatch rounds up to whole groups so extra threads exit
     if (id.x >= QueueCount(_Counters, _QueueInOffset))
         return;
 

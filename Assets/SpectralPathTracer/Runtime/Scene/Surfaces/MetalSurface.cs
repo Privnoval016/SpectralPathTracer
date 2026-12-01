@@ -23,7 +23,7 @@ namespace SpectralPathTracer
 
         public override void Pack(ref GpuMaterial material, SpectrumPool spectra)
         {
-            // without both tables there is no index, so it stays a plain gray mirror
+            // without both tables there is no index so it stays a plain gray mirror
             if (N == null || K == null)
             {
                 Debug.LogWarning("A metal surface is missing its n or k spectrum so it renders as a gray mirror.");

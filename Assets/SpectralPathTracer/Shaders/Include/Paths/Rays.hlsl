@@ -7,7 +7,7 @@
 #ifndef SPT_RAYS_INCLUDED
 #define SPT_RAYS_INCLUDED
 
-// kernels only touch the ray and hit buffers through the accessors below, so the layout can change later without touching any kernel
+// kernels only touch the ray and hit buffers through the accessors below so the layout can change later without touching any kernel
 
 #include "../GpuData.hlsl"
 

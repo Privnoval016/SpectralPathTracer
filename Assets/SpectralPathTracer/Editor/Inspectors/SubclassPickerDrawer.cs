@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace SpectralPathTracer
 {
-    // a dropdown of the field type's subclasses, since Unity can store a [SerializeReference] field but can't create one
+    // a dropdown of the field type's subclasses since Unity can store a [SerializeReference] field but can't create one
     [CustomPropertyDrawer(typeof(SubclassPickerAttribute))]
     public class SubclassPickerDrawer : PropertyDrawer
     {
@@ -30,7 +30,7 @@ namespace SpectralPathTracer
 
             EditorGUI.PropertyField(position, property, label, true);
 
-            // drawn last over where the value would be, so it stays on top and the field's children still fold out below
+            // drawn last over where the value would be so it stays on top and the field's children still fold out below
             var popup = new Rect(position.x + EditorGUIUtility.labelWidth, position.y, position.width - EditorGUIUtility.labelWidth, EditorGUIUtility.singleLineHeight);
             int picked = EditorGUI.Popup(popup, current, names);
             if (picked != current)

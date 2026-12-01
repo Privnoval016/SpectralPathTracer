@@ -49,7 +49,7 @@ namespace SpectralPathTracer
          * <param name="frame">This frame's context.</param>
          * <param name="paths">The rays and path states, where each path's state is updated by this stage.</param>
          * <param name="scene">The scene's object and material buffers, imported this frame.</param>
-         * <param name="depth">Which hit along the path this is; 0 is the camera ray's.</param>
+         * <param name="depth">Which hit along the path this is with 0 the camera ray's.</param>
          * <param name="probe">The path inspector's records.</param>
          */
         public void Record(RenderGraph renderGraph, in FrameContext frame, in PathBuffers paths, in SceneBuffers scene, int depth, in ProbeBuffers probe)

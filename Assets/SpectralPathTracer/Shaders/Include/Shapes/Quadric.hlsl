@@ -66,7 +66,7 @@ bool IntersectQuadric(float4x4 q, float3 origin, float3 direction, float tMin, o
         float discriminant = h * h - a * c;
         if (discriminant >= 0.0f)
         {
-            // dividing by negative will flip the order of the roots, so we need to take the minimum of the two roots
+            // dividing by negative will flip the order of the roots so we need to take the minimum of the two roots
             float sqrtDiscriminant = sqrt(discriminant);
             float t0 = min((-h - sqrtDiscriminant) / a, (-h + sqrtDiscriminant) / a);
             float t1 = max((-h - sqrtDiscriminant) / a, (-h + sqrtDiscriminant) / a);

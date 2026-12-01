@@ -84,7 +84,7 @@ namespace SpectralPathTracer
 
         private void OnSceneGui(SceneView sceneView)
         {
-            // every Scene view gets its own overlay instance, so only draw into ours, and only when repainting
+            // every Scene view gets its own overlay instance so only draw into ours, and only when repainting
             if (!displayed || sceneView != containerWindow || Event.current.type != EventType.Repaint)
                 return;
 
@@ -113,7 +113,7 @@ namespace SpectralPathTracer
             {
                 for (int x = 0; x < settings.Columns; x++)
                 {
-                    // same pixel-center mapping as the kernel, so Columns x Rows = output size gives the kernel's exact rays
+                    // same pixel-center mapping as the kernel so Columns x Rows = output size gives the kernel's exact rays
                     Vector2 ndc = new Vector2(
                         (x + 0.5f) / settings.Columns * 2f - 1f,
                         (y + 0.5f) / settings.Rows * 2f - 1f);

@@ -11,7 +11,7 @@
 #include "../SceneData.hlsl"
 #include "Cie.hlsl"
 
-static const uint WAVELENGTH_BINS = WAVELENGTHBINS_COUNT; // from the WavelengthBins enum, so the CPU and the GPU can't disagree
+static const uint WAVELENGTH_BINS = WAVELENGTHBINS_COUNT; // from the WavelengthBins enum so the CPU and the GPU can't disagree
 static const float WAVELENGTH_BIN_WIDTH = 1.0f / WAVELENGTHBINS_PER_NM; // nm
 
 struct SampledWavelengths
@@ -42,7 +42,7 @@ float SampleWavelengthCdf(float u, out float pdf)
             high = middle;
     }
 
-    uint bin = low - 1u; // cdf[0] = 0 <= u, so low is at least 1
+    uint bin = low - 1u; // cdf[0] = 0 <= u so low is at least 1
     float start = _WavelengthCdf[bin];
     float width = _WavelengthCdf[bin + 1u] - start;
     pdf = width / WAVELENGTH_BIN_WIDTH; // the bin's probability per nm
@@ -63,9 +63,9 @@ SampledWavelengths SampleWavelengths(float u)
     SampledWavelengths wavelengths;
 
 #ifdef SPECTRAL
-    // the hero wavelength and three more a quarter of the distribution apart, so each path covers the whole spectrum
+    // the hero wavelength and three more a quarter of the distribution apart so each path covers the whole spectrum
     float4 lambda = 0.0f;
-    float4 pdf = 1.0f; // stays 1 in lanes that never divide, so they can't divide by zero
+    float4 pdf = 1.0f; // stays 1 in lanes that never divide so they can't divide by zero
     [unroll]
     for (uint lane = 0u; lane < 4u; lane++)
         lambda[lane] = SampleWavelengthCdf(frac(u + 0.25f * lane), pdf[lane]); // rotated in the CDF so every lane keeps the scene's distribution
