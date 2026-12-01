@@ -18,4 +18,5 @@ MonoBehaviour:
   <Shadow>k__BackingField: {fileID: 7200000, guid: 4b7d78b9ab3c24a85beb455f5628a15c, type: 3}
   <Resolve>k__BackingField: {fileID: 7200000, guid: 096caf7e170f54725af1dc09f7e83b58, type: 3}
   <Args>k__BackingField: {fileID: 7200000, guid: ccf3c60382dfe44c2a3048ae4aa13219, type: 3}
+  <Splat>k__BackingField: {fileID: 7200000, guid: 3396ea3cc5aaa460988e7aac631287ad, type: 3}
   <Display>k__BackingField: {fileID: 7200000, guid: 4ba1ef4a0e4f341d7a2173df36ec2def, type: 3}

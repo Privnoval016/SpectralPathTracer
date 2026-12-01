@@ -23,12 +23,14 @@ namespace SpectralPathTracer
         private readonly ShadeStage _shadeStage;
         private readonly ShadowStage _shadowStage;
         private readonly ResolveStage _resolveStage;
+        private readonly FoldStage _foldStage;
         private readonly ArgsStage _argsStage;
         private readonly DisplayStage _displayStage;
 
         private readonly SceneCompiler _sceneCompiler;
         private readonly AccumulationBuffer _accumulation = new AccumulationBuffer();
         private readonly AccumulationBuffer _spectralAccumulation = new AccumulationBuffer(); // the second image in split screen
+        private readonly SplatBuffer _splats = new SplatBuffer();
         private readonly FrameConstantsBuffer _constants = new FrameConstantsBuffer();
         private readonly LivePathStats _liveStats = new LivePathStats();
         private readonly DisplayCapture _capture = new DisplayCapture();
@@ -74,6 +76,7 @@ namespace SpectralPathTracer
             _shadeStage = new ShadeStage(shaders.Shade);
             _shadowStage = new ShadowStage(shaders.Shadow);
             _resolveStage = new ResolveStage(shaders.Resolve);
+            _foldStage = new FoldStage(shaders.Splat);
             _argsStage = new ArgsStage(shaders.Args);
             _displayStage = new DisplayStage(shaders.Display);
         }
@@ -113,6 +116,7 @@ namespace SpectralPathTracer
                 uint probePixel = PathProbe.PixelIndex(renderParams.RenderSize);
                 ProbeBuffers probe = _probe.Import(renderGraph, probePixel);
                 RecordWavefront(renderGraph, frame, accumulation, spectralAccumulation, livePaths, probe);
+                _foldStage.Record(renderGraph, frame, _splats.Import(renderGraph), accumulation); // after every wave so the light paths' light joins this frame's sums
                 _liveStats.RecordReadback(renderGraph, livePaths);
 
                 // the inspector only reads back while it watches a pixel
@@ -140,6 +144,7 @@ namespace SpectralPathTracer
         {
             _accumulation.Dispose();
             _spectralAccumulation.Dispose();
+            _splats.Dispose();
             _constants.Dispose();
             _liveStats.Dispose();
             _probe.Dispose();
@@ -181,6 +186,7 @@ namespace SpectralPathTracer
         private void UpdateAccumulation(in RenderParams renderParams, bool sceneChanged)
         {
             bool resized = _accumulation.Ensure(renderParams.RenderSize);
+            _splats.Ensure(renderParams.RenderSize);
             bool requested = PathTracerOverrides.TakeRestart();
 
             // the second image only exists while split screen is on

@@ -1,0 +1,57 @@
+/**
+ * <summary>
+ * Folding the splats into the running sums, and a test of splatting.
+ * </summary>
+ */
+
+#pragma kernel Fold
+#pragma kernel SplatTest
+
+#include "../Include/Sampling/Hash.hlsl"
+#include "../Include/Paths/Splat.hlsl"
+
+RWByteAddressBuffer _Splats;
+RWStructuredBuffer<float4> _Accumulation;
+uint _PixelCount;
+
+uint _TestSplats;
+uint _TestExact; // 1 for whole steps which must sum exactly
+
+/**
+ * <summary>
+ * Adds each pixel's splats to its running sum and empties them for the next frame.
+ * </summary>
+ */
+[numthreads(64, 1, 1)]
+void Fold(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x >= _PixelCount)
+        return;
+
+    uint address = id.x * 12u;
+    uint3 steps = _Splats.Load3(address);
+
+    // w keeps the camera's sample count since light paths share it
+    if (any(steps != 0u))
+        _Accumulation[id.x].xyz += float3(steps) / SPLAT_SCALE;
+
+    _Splats.Store3(address, uint3(0u, 0u, 0u));
+}
+
+/**
+ * <summary>
+ * Splats a known amount per thread onto four pixels.
+ * </summary>
+ */
+[numthreads(64, 1, 1)]
+void SplatTest(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x >= _TestSplats)
+        return;
+
+    float steps = _TestExact != 0u ? (float)(id.x % 13u + 1u) : (id.x % 13u + 1u) * 0.37f; // whole or fractional steps
+    float u = UintToUnitFloat(Pcg4d(uint4(id.x, 51u, 0u, 0u)).x);
+
+
+    Splat(_Splats, id.x % 4u, (steps / SPLAT_SCALE).xxx, u);
+}
