@@ -68,14 +68,16 @@ float BoxAt(float3 rgb, float lambda)
  */
 SampledSpectrum UpsampledSpectrum(float3 rgb, float4 sigmoid, float4 lambda)
 {
+    SampledSpectrum spectrum;
     if (_Upsampling == UPSAMPLING_SMITS)
-        return float4(SmitsAt(rgb, lambda.x), SmitsAt(rgb, lambda.y), SmitsAt(rgb, lambda.z), SmitsAt(rgb, lambda.w));
+        spectrum = float4(SmitsAt(rgb, lambda.x), SmitsAt(rgb, lambda.y), SmitsAt(rgb, lambda.z), SmitsAt(rgb, lambda.w));
+    else if (_Upsampling == UPSAMPLING_BOX)
+        spectrum = float4(BoxAt(rgb, lambda.x), BoxAt(rgb, lambda.y), BoxAt(rgb, lambda.z), BoxAt(rgb, lambda.w));
+    else
+        spectrum = EvaluateSigmoid(sigmoid, lambda);
 
-    if (_Upsampling == UPSAMPLING_BOX)
-        return float4(BoxAt(rgb, lambda.x), BoxAt(rgb, lambda.y), BoxAt(rgb, lambda.z), BoxAt(rgb, lambda.w));
 
-
-    return EvaluateSigmoid(sigmoid, lambda);
+    return spectrum;
 }
 
 #endif

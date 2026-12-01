@@ -66,6 +66,7 @@ SampledWavelengths SampleWavelengths(float u)
     // the hero wavelength and three more a quarter of the distribution apart, so each path covers the whole spectrum
     float4 lambda = 0.0f;
     float4 pdf = 1.0f; // stays 1 in lanes that never divide, so they can't divide by zero
+    [unroll]
     for (uint lane = 0u; lane < 4u; lane++)
         lambda[lane] = SampleWavelengthCdf(frac(u + 0.25f * lane), pdf[lane]); // rotated in the CDF so every lane keeps the scene's distribution
 
