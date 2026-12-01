@@ -18,7 +18,7 @@ flowchart LR
         skyp["SceneSky<br/>picks the one enabled sky,<br/>refits its spectra when its colors change"]
         changes["SceneChanges<br/>Version, any transform or<br/>any EmitterState changed?"]
         build["SceneCompiler.Rebuild<br/>one record per shape"]
-        mattab["MaterialTable<br/>deduplicates materials, an emitter<br/>gets its own entry, resamples spectra,<br/>bakes albedo textures (TextureTable)"]
+        mattab["MaterialTable<br/>deduplicates materials, an emitter<br/>gets its own entry, each Surface packs its BSDF,<br/>spectra and lines into SpectrumPool,<br/>bakes albedo textures (TextureTable)"]
         lighttab["LightTable<br/>each emissive shape's TryGetLight,<br/>warns once for one it can't sample,<br/>pick chances by power (AliasTable)"]
         wave["WavelengthTable<br/>eye weights mixed with the scene's light<br/>by Light Share, as a CDF"]
     end
@@ -81,7 +81,10 @@ flowchart LR
 | `TracedRegistry` | Static, data only. Moving a transform doesn't bump `Version`, which is why the compiler also compares matrices. |
 | `SceneCompiler` | Runs the parts below in order each frame, builds one object record per shape, and imports every table for the render graph. |
 | `SceneChanges` | Remembers the last build's version, transforms and emitter states, compared exactly, so a slow animation never skips a rebuild. |
-| `MaterialTable` | Deduplicates materials into one table (a shape with an emitter gets its own entry). Every color becomes sigmoid coefficients through `SigmoidTable`, measured and blackbody spectra are resampled into the spectrum buffer, and `EmissionAt` evaluates any entry's light on the CPU the way Shade does. |
+| `MaterialTable` | Deduplicates materials into one table (a shape with an emitter gets its own entry). Every color becomes sigmoid coefficients through `SigmoidTable`, each material's `Surface` packs its BSDF type into the entry, and `EmissionAt` evaluates any entry's light on the CPU the way Shade does. |
+| `Surface` | How a material scatters, a `[SerializeReference]` field on `SpectralMaterial` picked from a dropdown (`SubclassPickerDrawer`). `LambertSurface` (also what an empty field means) and `MirrorSurface` (cp-41) each write their own part of the GPU entry in `Pack`, so the table never switches on material kind. |
+| `EmissionResolver` | Turns a material's or an emitter's light into a color and, when it has one, a resampled table or lines. The inspectors' previews call it too, so they can't disagree with the render. |
+| `SpectrumPool` | The measured spectra (95 values each) and spectral lines that material entries point into, with the CPU twins of the shader's lookups. |
 | `SceneSky` | Picks the one enabled sky, comparing its colors every frame since a color edit bumps no version, and refits their spectra when they change. |
 | `WavelengthTable` | The wavelength distribution spectral paths draw from: the eye's weights mixed with every shape's emission and the sky by Light Share, uploaded as a CDF of 23,500 bins. Smooth lights are read at each nm; lines are integrated into their bins exactly. Rebuilt only when the light or the share changes. |
 | `LightTable` | The lights next-event estimation can sample. Each emissive shape answers `TryGetLight` with its unit form to world, its `LightShape` and its world area (a quad's $\lvert c_0 \times c_1 \rvert$, a sphere's $4\pi r^2$). A stretched sphere can't be sampled evenly, so it stays out and warns once, and planes stay out silently. Both are still found by bounces. Each light's pick chance is $0.9\,\Phi_i/\sum\Phi + 0.1/N$ with luminance power $\Phi = \pi A Y$, built into an `AliasTable` (cp-38). |

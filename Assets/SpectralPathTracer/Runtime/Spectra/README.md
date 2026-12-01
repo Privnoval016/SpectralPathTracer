@@ -133,7 +133,7 @@ HLSL include. Both read the C# tables in `Cie`, so the CPU and the GPU use the s
   linear RGB averages correctly) and sigmoid coefficients for spectral mode (point-loaded and blended after evaluation).
   A texture wins over a measured reflectance, which wins over the fitted picker color.
 - Every spectral inspector draws its spectrum through the same code the renderer uses (`ResolvedEmission.At`,
-  `MaterialTable.EmitterEmission`), and the measured datasets' sources are listed in `Data/Spectra/README.md`.
+  `EmissionResolver.EmitterEmission`), and the measured datasets' sources are listed in `Data/Spectra/README.md`.
 - Metamers match their originals under D65 because RGB mode bakes every measured material under D65, so the RGB
   renderer can never separate them. Rebuild them from their `MetamerRecipe` after changing the originals or the lamp.
 - AOVs are data, not light. Resolve accumulates them as they are, and Display skips the XYZ conversion for them.
