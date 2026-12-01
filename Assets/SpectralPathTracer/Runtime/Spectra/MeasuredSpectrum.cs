@@ -56,18 +56,7 @@ namespace SpectralPathTracer
          */
         public Vector3 ReflectanceRgb()
         {
-            Vector3 xyz = Vector3.zero;
-            float whiteY = 0f;
-
-            for (int lambda = Cie.FirstWavelength; lambda <= Cie.LastWavelength; lambda++)
-            {
-                Vector3 light = Cie.D65At(lambda) * Cie.MatchingFunctions(lambda); // D65 seen by the eye at this wavelength
-                xyz += Evaluate(lambda) * light;
-                whiteY += light.y;
-            }
-
-            // dividing by D65's own Y makes a reflectance of 1 everywhere sRGB white
-            return Cie.XyzToLinearSrgb(xyz / whiteY);
+            return Cie.ReflectanceRgb(Evaluate);
         }
 
         /**

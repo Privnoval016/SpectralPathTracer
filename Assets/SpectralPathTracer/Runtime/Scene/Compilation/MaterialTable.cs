@@ -230,7 +230,7 @@ namespace SpectralPathTracer
                 LineCount = _spectra.AddLines(emission.Lines),
                 AlbedoTexture = _textures.SliceOf(albedoTexture)
             };
-            surface.Pack(ref entry); // each surface writes its own BSDF so the table never asks which kind it is
+            surface.Pack(ref entry, _spectra); // each surface writes its own BSDF so the table never asks which kind it is
 
             _materialData.Add(entry);
             return _materialData.Count - 1;

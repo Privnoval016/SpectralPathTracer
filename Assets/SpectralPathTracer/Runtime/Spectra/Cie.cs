@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace SpectralPathTracer
@@ -118,6 +119,29 @@ namespace SpectralPathTracer
         public static Vector3 LinearSrgbToXyz(Vector3 rgb)
         {
             return SrgbToXyz.MultiplyVector(rgb);
+        }
+
+        /**
+         * <summary>
+         * The color a reflectance spectrum has lit by D65.
+         * </summary>
+         * <param name="reflectance">The reflectance at each wavelength in nm.</param>
+         * <returns>The linear sRGB albedo.</returns>
+         */
+        public static Vector3 ReflectanceRgb(Func<float, float> reflectance)
+        {
+            Vector3 xyz = Vector3.zero;
+            float whiteY = 0f;
+
+            for (int lambda = FirstWavelength; lambda <= LastWavelength; lambda++)
+            {
+                Vector3 light = D65At(lambda) * MatchingFunctions(lambda); // D65 seen by the eye at this wavelength
+                xyz += reflectance(lambda) * light;
+                whiteY += light.y;
+            }
+
+            // dividing by D65's own Y makes a reflectance of 1 everywhere sRGB white
+            return XyzToLinearSrgb(xyz / whiteY);
         }
 
         /**

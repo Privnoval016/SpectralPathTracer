@@ -19,7 +19,7 @@ namespace SpectralPathTracer
 
         #endregion
 
-        public override void Pack(ref GpuMaterial material)
+        public override void Pack(ref GpuMaterial material, SpectrumPool spectra)
         {
             material.Type = (int)MaterialType.Glass;
             material.SurfaceParams = new Vector4(Ior, 0f, 0f, 0f);

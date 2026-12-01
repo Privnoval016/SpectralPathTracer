@@ -19,6 +19,6 @@ namespace SpectralPathTracer
         public int LineStart; // the lamp's first line in the line buffer
         public int LineCount; // how many lines it has, 0 for a smooth spectrum
         public int AlbedoTexture; // the albedo's slice in the texture arrays, or -1 for none
-        public Vector4 SurfaceParams; // per surface, glass keeps its IOR in x
+        public Vector4 SurfaceParams; // per surface, glass keeps its IOR in x and a metal its n and k tables in x and y
     }
 }

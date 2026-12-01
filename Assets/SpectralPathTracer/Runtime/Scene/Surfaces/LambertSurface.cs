@@ -10,7 +10,7 @@ namespace SpectralPathTracer
     [Serializable]
     public class LambertSurface : Surface
     {
-        public override void Pack(ref GpuMaterial material)
+        public override void Pack(ref GpuMaterial material, SpectrumPool spectra)
         {
             material.Type = (int)MaterialType.Lambert;
         }

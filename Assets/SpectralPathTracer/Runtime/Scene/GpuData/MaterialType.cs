@@ -12,6 +12,7 @@ namespace SpectralPathTracer
     {
         Lambert = 0, // matte, scattering evenly over the hemisphere
         Mirror = 1, // a delta that reflects in exactly one direction
-        Glass = 2 // a delta that refracts by Snell's law, or reflects when it can't get out
+        Glass = 2, // a delta that refracts by Snell's law, or reflects when it can't get out
+        Metal = 3 // a delta that reflects by the Fresnel equations of a complex index
     }
 }

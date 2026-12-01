@@ -11,6 +11,7 @@
 #include "../GpuData.hlsl"
 #include "../Spectrum/MaterialSpectra.hlsl"
 #include "../Sampling/Sampling.hlsl"
+#include "Complex.hlsl"
 
 struct BsdfSample
 {
@@ -28,7 +29,7 @@ struct BsdfSample
  */
 bool IsDelta(GpuMaterial material)
 {
-    return material.Type == MATERIALTYPE_MIRROR || material.Type == MATERIALTYPE_GLASS;
+    return material.Type == MATERIALTYPE_MIRROR || material.Type == MATERIALTYPE_GLASS || material.Type == MATERIALTYPE_METAL;
 }
 
 /**
@@ -125,6 +126,60 @@ BsdfSample SampleGlass(GpuMaterial material, float2 uv, float3 facing, bool ente
 
 /**
  * <summary>
+ * The share of light a smooth metal reflects at one wavelength, from its complex index n + ik.
+ * </summary>
+ * <param name="cosIn">The cosine between the incoming ray and the facing normal.</param>
+ * <param name="eta">The metal's index over the air's, as (n, k), the reverse of FresnelDielectric's ratio.</param>
+ * <returns>The reflectance, the average of the s and p polarizations.</returns>
+ */
+float FresnelConductor(float cosIn, float2 eta)
+{
+    float2 sin2Out = ComplexDiv(float2(1.0f - cosIn * cosIn, 0.0f), ComplexMul(eta, eta)); // Snell with a complex index
+    float2 cosOut = ComplexSqrt(float2(1.0f, 0.0f) - sin2Out);
+
+    float2 etaCos = eta * cosIn;
+    float2 s = ComplexDiv(etaCos - cosOut, etaCos + cosOut);
+    float2 p = ComplexDiv(float2(cosIn, 0.0f) - ComplexMul(eta, cosOut), float2(cosIn, 0.0f) + ComplexMul(eta, cosOut));
+
+
+    return 0.5f * (dot(s, s) + dot(p, p)); // |r|^2 is the squared length of the complex number
+}
+
+/**
+ * <summary>
+ * Reflects the ray off a smooth metal, each wavelength weighted by its own Fresnel reflectance.
+ * </summary>
+ * <param name="material">The surface's material.</param>
+ * <param name="facing">The normal on the side the ray arrived from.</param>
+ * <param name="wavelengths">The path's wavelengths.</param>
+ * <param name="incoming">The direction the ray arrived along.</param>
+ * <returns>The reflected direction, its weight and its pdf.</returns>
+ */
+BsdfSample SampleMetal(GpuMaterial material, float3 facing, SampledWavelengths wavelengths, float3 incoming)
+{
+    float cosIn = -dot(incoming, facing);
+
+#ifdef SPECTRAL
+    // each lane reads its own n and k so every wavelength gets its own reflectance
+    SampledSpectrum n = TabulatedSpectrum((uint)material.SurfaceParams.x, wavelengths.Lambda);
+    SampledSpectrum k = TabulatedSpectrum((uint)material.SurfaceParams.y, wavelengths.Lambda);
+    SampledSpectrum reflectance = float4(FresnelConductor(cosIn, float2(n.x, k.x)), FresnelConductor(cosIn, float2(n.y, k.y)),
+                                         FresnelConductor(cosIn, float2(n.z, k.z)), FresnelConductor(cosIn, float2(n.w, k.w)));
+#else
+    // Schlick: the head-on color rising to white at grazing
+    float3 headOn = material.Albedo;
+    SampledSpectrum reflectance = float4(headOn + (1.0f - headOn) * pow(1.0f - cosIn, 5.0f), 0.0f);
+#endif
+
+    BsdfSample bsdf;
+    bsdf.Direction = reflect(incoming, facing);
+    bsdf.Weight = reflectance; // always reflects and the rest is absorbed
+    bsdf.Pdf = 1.0f; // the one direction is always the one picked
+    return bsdf;
+}
+
+/**
+ * <summary>
  * Samples the direction a path bounces in.
  * </summary>
  * <param name="material">The surface's material.</param>
@@ -141,6 +196,8 @@ BsdfSample SampleBsdf(GpuMaterial material, float2 uv, float3 facing, bool front
     BsdfSample bsdf;
     if (material.Type == MATERIALTYPE_GLASS)
         bsdf = SampleGlass(material, uv, facing, frontFace, wavelengths, incoming, u.x);
+    else if (material.Type == MATERIALTYPE_METAL)
+        bsdf = SampleMetal(material, facing, wavelengths, incoming);
     else if (material.Type == MATERIALTYPE_MIRROR)
         bsdf = SampleMirror(material, uv, facing, wavelengths, incoming);
     else

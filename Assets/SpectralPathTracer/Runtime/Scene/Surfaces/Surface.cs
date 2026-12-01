@@ -21,7 +21,8 @@ namespace SpectralPathTracer
          * Writes the surface's BSDF and its parameters into a material entry.
          * </summary>
          * <param name="material">The entry being built.</param>
+         * <param name="spectra">The pool a surface adds its own tables to.</param>
          */
-        public abstract void Pack(ref GpuMaterial material);
+        public abstract void Pack(ref GpuMaterial material, SpectrumPool spectra);
     }
 }

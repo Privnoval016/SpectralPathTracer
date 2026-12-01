@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 75555849a0193495580dc1eef3b28469, type: 3}
+  m_Name: Gold
+  m_EditorClassIdentifier: SpectralPathTracer::SpectralPathTracer.SpectralMaterial
+  <Albedo>k__BackingField: {r: 0.8, g: 0.8, b: 0.8, a: 1}
+  <ReflectanceSpectrum>k__BackingField: {fileID: 0}
+  <AlbedoTexture>k__BackingField: {fileID: 0}
+  <Surface>k__BackingField:
+    rid: 176194135109927043
+  <EmissionColor>k__BackingField: {r: 1, g: 1, b: 1, a: 1}
+  <EmissionStrength>k__BackingField: 0
+  <EmissionSpectrum>k__BackingField: {fileID: 0}
+  references:
+    version: 2
+    RefIds:
+    - rid: 176194135109927043
+      type: {class: MetalSurface, ns: SpectralPathTracer, asm: SpectralPathTracer}
+      data:
+        <N>k__BackingField: {fileID: 11400000, guid: 395570c73322841229b94728617d8664, type: 2}
+        <K>k__BackingField: {fileID: 11400000, guid: cf14e3bc2097d41e9a7832619a1efcab, type: 2}
