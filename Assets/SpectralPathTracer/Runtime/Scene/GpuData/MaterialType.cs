@@ -11,6 +11,7 @@ namespace SpectralPathTracer
     public enum MaterialType
     {
         Lambert = 0, // matte, scattering evenly over the hemisphere
-        Mirror = 1 // a delta that reflects in exactly one direction
+        Mirror = 1, // a delta that reflects in exactly one direction
+        Glass = 2 // a delta that refracts by Snell's law, or reflects when it can't get out
     }
 }

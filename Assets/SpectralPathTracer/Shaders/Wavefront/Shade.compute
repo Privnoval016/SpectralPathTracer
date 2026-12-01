@@ -105,7 +105,7 @@ void Shade(uint3 id : SV_DispatchThreadID)
                 path.Flags |= PATHFLAGS_SAMPLED_LIGHTS; // a sample that adds nothing still counts
             }
 
-            BsdfSample bsdf = SampleBsdf(surface.Material, surface.Uv, surface.Facing, ray.Direction, wavelengths, SampleBsdf2D(pixel, path.SampleIndex, _Depth));
+            BsdfSample bsdf = SampleBsdf(surface.Material, surface.Uv, surface.Facing, surface.FrontFace, ray.Direction, wavelengths, SampleBsdf2D(pixel, path.SampleIndex, _Depth));
             path.Throughput *= bsdf.Weight;
 
             bool continues = any(path.Throughput > 0.0f);
@@ -114,7 +114,9 @@ void Shade(uint3 id : SV_DispatchThreadID)
 
             if (continues)
             {
-                ray.Origin = OffsetRayOrigin(surface.Position, surface.Facing);
+                // a transmitted ray leaves from the far side so it doesn't hit the surface it just crossed
+                float3 side = dot(bsdf.Direction, surface.Facing) > 0.0f ? surface.Facing : -surface.Facing;
+                ray.Origin = OffsetRayOrigin(surface.Position, side);
                 ray.Direction = bsdf.Direction;
                 StoreRay(_Rays, slot, ray);
                 Enqueue(_QueueOut, _Counters, _QueueOutOffset, slot);

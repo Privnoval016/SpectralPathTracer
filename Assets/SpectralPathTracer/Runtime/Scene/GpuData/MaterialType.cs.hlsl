@@ -9,6 +9,7 @@
 //
 #define MATERIALTYPE_LAMBERT (0)
 #define MATERIALTYPE_MIRROR (1)
+#define MATERIALTYPE_GLASS (2)
 
 
 #endif

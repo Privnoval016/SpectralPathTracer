@@ -18,6 +18,7 @@ struct GpuMaterial
     int LineStart;
     int LineCount;
     int AlbedoTexture;
+    float4 SurfaceParams;
 };
 
 

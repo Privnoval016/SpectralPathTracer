@@ -28,7 +28,7 @@ struct BsdfSample
  */
 bool IsDelta(GpuMaterial material)
 {
-    return material.Type == MATERIALTYPE_MIRROR;
+    return material.Type == MATERIALTYPE_MIRROR || material.Type == MATERIALTYPE_GLASS;
 }
 
 /**
@@ -75,20 +75,48 @@ BsdfSample SampleMirror(GpuMaterial material, float2 uv, float3 facing, SampledW
 
 /**
  * <summary>
+ * Bends the ray through glass by Snell's law, or reflects it when it can't get out.
+ * </summary>
+ * <param name="material">The surface's material.</param>
+ * <param name="uv">Where on the material's texture the surface was hit.</param>
+ * <param name="facing">The normal on the side the ray arrived from.</param>
+ * <param name="entering">Whether the ray arrived from outside the glass.</param>
+ * <param name="wavelengths">The path's wavelengths.</param>
+ * <param name="incoming">The direction the ray arrived along.</param>
+ * <returns>The refracted or reflected direction, its weight and its pdf.</returns>
+ */
+BsdfSample SampleGlass(GpuMaterial material, float2 uv, float3 facing, bool entering, SampledWavelengths wavelengths, float3 incoming)
+{
+    float eta = entering ? 1.0f / material.SurfaceParams.x : material.SurfaceParams.x; // n1 / n2 with air outside
+    float3 refracted = refract(incoming, facing, eta);
+    bool trapped = dot(refracted, refracted) == 0.0f; // refract gives zero past the critical angle
+
+    BsdfSample bsdf;
+    bsdf.Direction = trapped ? reflect(incoming, facing) : refracted;
+    bsdf.Weight = ReflectanceSpectrum(material, uv, wavelengths) * (trapped ? 1.0f : eta * eta); // radiance scales by (n1 / n2)^2 crossing over
+    bsdf.Pdf = 1.0f; // the one direction is always the one picked
+    return bsdf;
+}
+
+/**
+ * <summary>
  * Samples the direction a path bounces in.
  * </summary>
  * <param name="material">The surface's material.</param>
  * <param name="uv">Where on the material's texture the surface was hit.</param>
  * <param name="facing">The normal on the side the ray arrived from.</param>
+ * <param name="frontFace">Whether the ray hit the outside of the surface.</param>
  * <param name="incoming">The direction the ray arrived along.</param>
  * <param name="wavelengths">The path's wavelengths.</param>
  * <param name="u">A 2D uniform random sample in the range [0, 1).</param>
  * <returns>The bounce direction, its weight and its pdf.</returns>
  */
-BsdfSample SampleBsdf(GpuMaterial material, float2 uv, float3 facing, float3 incoming, SampledWavelengths wavelengths, float2 u)
+BsdfSample SampleBsdf(GpuMaterial material, float2 uv, float3 facing, bool frontFace, float3 incoming, SampledWavelengths wavelengths, float2 u)
 {
     BsdfSample bsdf;
-    if (IsDelta(material))
+    if (material.Type == MATERIALTYPE_GLASS)
+        bsdf = SampleGlass(material, uv, facing, frontFace, wavelengths, incoming);
+    else if (material.Type == MATERIALTYPE_MIRROR)
         bsdf = SampleMirror(material, uv, facing, wavelengths, incoming);
     else
         bsdf = SampleLambert(material, uv, facing, wavelengths, u);
