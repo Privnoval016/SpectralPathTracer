@@ -6,7 +6,7 @@ themselves, and once per frame `SceneCompiler` turns them into flat GPU buffers 
 ```mermaid
 flowchart LR
     subgraph EDIT["In the scene"]
-        shapes["TracedSphere, TracedPlane, TracedQuad<br/>components on GameObjects"]
+        shapes["TracedSphere, TracedPlane, TracedQuad,<br/>TracedPrism, TracedBox<br/>components on GameObjects"]
         mats["SpectralMaterial assets<br/>albedo, emission,<br/>optional measured spectra"]
         sky["Sky component<br/>zenith, horizon, ground colors"]
         emit["Emitter component<br/>on a shape: blackbody, measured,<br/>lines or color light at a luminance"]
@@ -24,7 +24,8 @@ flowchart LR
     end
 
     subgraph GPU["GPU buffers"]
-        objs["objects<br/>Quadric, WorldToLocal, Type, MaterialIndex,<br/>LightId, MediumIn, MediumOut"]
+        objs["objects<br/>Quadric, WorldToLocal, Type, MaterialIndex,<br/>LightId, MediumIn, MediumOut, PlaneStart, PlaneCount"]
+        ptab["planes<br/>(n, h) per convex face, in local space"]
         mtab["materials<br/>sigmoid coefficients, Albedo, Emission, Type,<br/>measured table indices"]
         stab["spectra<br/>measured and blackbody spectra,<br/>95 values each"]
         lines["lines<br/>Gaussian lines, (center, sigma, peak, 0)"]
@@ -44,6 +45,8 @@ flowchart LR
     changes -- "changed" --> build
     build -- "IndexFor(shape)" --> mattab
     build --> objs
+    build -- "AddPlanes" --> ptab
+    ptab -- "SceneBuffers.Bind" --> kernels
     build -- "Add(shape, emits)" --> lighttab
     lighttab -- "LightId" --> objs
     lighttab --> ltab
@@ -73,6 +76,8 @@ flowchart LR
 |---|---|
 | `TracedShape` | Base component. Registers itself, holds the material, and answers `WorldQuadric`, `WorldToShape` and `TryGetLight`, so the compiler and the light table never check shape types. |
 | `TracedQuadric` | Spheres and planes. Turns a local $Q$ into world space with $M^{-\top} Q M^{-1}$. |
+| `TracedConvex` | Convex solids, the points inside all of their planes. Each adds its faces as $(n, h)$ in local space (`AddPlanes`), and the GPU clips the ray against them (`Shapes/Convex.hlsl`, the slab test). `TracedPrism` is an equilateral triangle extruded along z, `TracedBox` a box (cp-42). |
+| `PlaneTable` | Every convex shape's planes in one table; objects point into it with `PlaneStart` and `PlaneCount`. |
 | `TracedQuad` | Divides by its `Size` after `worldToLocal`, so the GPU always tests the unit square. |
 | `Emitter` | Replaces its shape's material emission with a blackbody at a temperature, a measured spectrum, a `LineSpectrum`'s lines or a color, all at luminance $Y$ = Strength. A component, so Timeline can animate it. `SetLight` swaps the whole light at once, which the `LightSwitcher` tool uses. |
 | `EmitterState` | Every value an emitter's light depends on, as an equatable struct. Timeline writes fields without `OnValidate`, so the compiler compares these every frame, like transforms. |
