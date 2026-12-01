@@ -69,6 +69,10 @@ flowchart TD
   next Shade skips emission from lights in the table and never counts a lamp twice. Depth 0, the sky and emissive
   planes always count, since NEE never samples them. The shadow queue's counter, args and count copy sit at the byte
   offsets in `QueueOffsets`. The devlog `Docs/Checkpoints/cp-37-nee.md` has the full math.
+- **Path inspector (cp-40).** While `PathProbe.Pixel` is set, `FrameConstants._ProbePixel` names one pixel, and
+  Generate, Shade, Shadow and Resolve write records for its paths into small persistent buffers (`ProbeRecorder`):
+  each vertex's event and throughput, each shadow ray's target and whether it got through, and the pixel's spectrum
+  in 5 nm bins. They are read back asynchronously only while probing, and the image is byte-identical either way.
 - **Accumulation.** Resolve adds each sample to a per-pixel sum, and Display divides by the pixel's sample count. A
   change to the scene or to anything in `RenderParams` (camera, sizes, bounces, sky, AOV, spectral) restarts the sums; exposure
   doesn't, because it applies after averaging.

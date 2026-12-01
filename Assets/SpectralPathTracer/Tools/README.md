@@ -3,7 +3,8 @@
 Debugging and filming tools, in their own assemblies so the core runtime never depends on the Input System or on any
 tool. They talk to the renderer only through static hooks in the runtime: `AccumulationProgress` to read how far
 accumulation has got, `PathTracerOverrides` to override the target, the budget or ask for a restart,
-`DisplayCapture` to read back a displayed frame, and `AccumulationCapture` to read back each pixel's mean radiance.
+`DisplayCapture` to read back a displayed frame, `AccumulationCapture` to read back each pixel's mean radiance, and
+`PathProbe` to record one pixel's paths and spectrum.
 
 - `FlyCamera` flies the camera in Play Mode (WASD, Q and E, look while Space or the right mouse button is held).
 - The "Follow Scene View" overlay makes the Main Camera copy the Scene view in Edit Mode.
@@ -20,6 +21,11 @@ accumulation has got, `PathTracerOverrides` to override the target, the budget o
 - `SplitDivider` drags the split screen divider in Play Mode: press the left button within a few pixels of the line and
   drag. It maps the cursor through the same letterbox as Present (`PresentStage.FitInside`), so the line stays under
   it, and sets `PathTracerOverrides.SplitPosition`, which clears when the component is disabled or Play Mode ends.
+- `PathInspector` draws the last 16 paths behind one render pixel in the Scene view (bounces in the hero wavelength's
+  hue, counted lights yellow, lights skipped by suppression orange, shadow rays yellow when they reach the light and
+  red when blocked) and puts a crosshair and a panel in the Game view with the newest path's four wavelengths and the
+  pixel's spectrum, each 5 nm bin $\sum L/p$ over $N$ times 5 nm. Type the pixel or press P in Play Mode over the
+  pixel. Every demo scene has a disabled "Path Inspector" object; while it's off the renderer records nothing.
 - Tools > Spectral Path Tracer > Furnace Check reads the accumulated radiance back as floats and judges it against
   the scene's `FurnaceExpectation`.
 - Tools > Spectral Path Tracer > Noise Check > Save Reference stores the accumulated image of the open scene, ideally
