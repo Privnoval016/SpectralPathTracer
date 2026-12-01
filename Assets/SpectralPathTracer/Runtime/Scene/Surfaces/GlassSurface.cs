@@ -13,20 +13,38 @@ namespace SpectralPathTracer
     {
         #region Inspector Fields
 
-        [field: Tooltip("Index of refraction, how many times slower light travels inside than in vacuum; Cauchy's A when the glass disperses.")]
-        [field: Min(1f)]
-        [field: SerializeField] public float Ior { get; private set; } = 1.5f;
+        [field: Tooltip("How the index changes with wavelength; empty is clear glass of index 1.5.")]
+        [field: SerializeReference, SubclassPicker] public IndexModel Index { get; private set; }
 
-        [field: Tooltip("Cauchy's B in square micrometres, how much the index rises toward blue; 0 is no dispersion.")]
+        [field: Tooltip("Thickness in meters over which the albedo color is what gets through; 0 is clear glass.")]
         [field: Min(0f)]
-        [field: SerializeField] public float Dispersion { get; private set; } = 0f;
+        [field: SerializeField] public float AbsorptionDistance { get; private set; } = 0f;
 
         #endregion
 
         public override void Pack(ref GpuMaterial material, SpectrumPool spectra)
         {
             material.Type = (int)MaterialType.Glass;
-            material.SurfaceParams = new Vector4(Ior, Dispersion, 0f, 0f); // Cauchy: n = A + B / lambda^2
+            IndexModel index = Index ?? IndexModel.Clear;
+            material.SurfaceParams = new Vector4(
+                index.IndexAt(IndexModel.DLine), // n_d, for RGB mode and clear glass
+                index.Disperses ? spectra.AddSpectrumTable(Tabulate(index)) : -1f, // n per 5 nm, or -1
+                0f,
+                AbsorptionDistance);
         }
+
+        #region Helpers
+
+        private static float[] Tabulate(IndexModel index)
+        {
+            var values = new float[(int)SpectrumTables.Count];
+            for (int i = 0; i < values.Length; i++)
+                values[i] = index.IndexAt((int)SpectrumTables.FirstWavelength + i * (int)SpectrumTables.Step);
+
+
+            return values;
+        }
+
+        #endregion
     }
 }

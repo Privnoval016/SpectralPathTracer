@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 75555849a0193495580dc1eef3b28469, type: 3}
+  m_Name: FilterBlue
+  m_EditorClassIdentifier: SpectralPathTracer::SpectralPathTracer.SpectralMaterial
+  <Albedo>k__BackingField: {r: 1, g: 1, b: 1, a: 1}
+  <ReflectanceSpectrum>k__BackingField: {fileID: 11400000, guid: 5f3b83d71ddae424c9293e5631d1bc3c, type: 2}
+  <AlbedoTexture>k__BackingField: {fileID: 0}
+  <Surface>k__BackingField:
+    rid: 176194135109927065
+  <EmissionColor>k__BackingField: {r: 1, g: 1, b: 1, a: 1}
+  <EmissionStrength>k__BackingField: 0
+  <EmissionSpectrum>k__BackingField: {fileID: 0}
+  references:
+    version: 2
+    RefIds:
+    - rid: -2
+      type: {class: , ns: , asm: }
+    - rid: 176194135109927065
+      type: {class: GlassSurface, ns: SpectralPathTracer, asm: SpectralPathTracer}
+      data:
+        <Index>k__BackingField:
+          rid: -2
+        <AbsorptionDistance>k__BackingField: 0.005

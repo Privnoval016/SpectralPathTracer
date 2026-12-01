@@ -74,6 +74,10 @@ void Shade(uint3 id : SV_DispatchThreadID)
     }
     else
     {
+        // light crossing absorbing glass fades with the distance it traveled inside
+        if (!surface.FrontFace && IsAbsorbing(surface.Material))
+            path.Throughput *= GlassTransmittance(surface.Material, surface.Uv, wavelengths, hit.T);
+
         // the last vertex's shadow ray already counted the lights next-event estimation can reach
         bool countedByShadowRay = (path.Flags & PATHFLAGS_SAMPLED_LIGHTS) != 0u && surface.LightId >= 0;
 

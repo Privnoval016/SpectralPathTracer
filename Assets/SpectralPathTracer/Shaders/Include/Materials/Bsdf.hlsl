@@ -79,6 +79,34 @@ BsdfSample SampleMirror(GpuMaterial material, float2 uv, float3 facing, SampledW
 
 /**
  * <summary>
+ * Whether a glass absorbs light along the way, coloring it by thickness.
+ * </summary>
+ * <param name="material">The material.</param>
+ * <returns>True for glass with an absorption distance.</returns>
+ */
+bool IsAbsorbing(GpuMaterial material)
+{
+    return material.Type == MATERIALTYPE_GLASS && material.SurfaceParams.w > 0.0f;
+}
+
+/**
+ * <summary>
+ * How much light survives a distance inside absorbing glass, by Beer-Lambert.
+ * </summary>
+ * <param name="material">The glass.</param>
+ * <param name="uv">Where on the material's texture the surface was hit.</param>
+ * <param name="wavelengths">The path's wavelengths.</param>
+ * <param name="distance">How far the light traveled inside.</param>
+ * <returns>The transmittance per lane.</returns>
+ */
+SampledSpectrum GlassTransmittance(GpuMaterial material, float2 uv, SampledWavelengths wavelengths, float distance)
+{
+    // the albedo is what survives AbsorptionDistance so T(t) = albedo^(t / d)
+    return pow(max(ReflectanceSpectrum(material, uv, wavelengths), 1e-6f), distance / material.SurfaceParams.w);
+}
+
+/**
+ * <summary>
  * The share of light a smooth dielectric reflects, the average of its two polarizations.
  * </summary>
  * <param name="cosIn">The cosine between the incoming ray and the facing normal.</param>
@@ -100,36 +128,19 @@ float FresnelDielectric(float cosIn, float eta)
 
 /**
  * <summary>
- * A glass's index at one wavelength by Cauchy's equation, n = A + B / lambda^2 with lambda in micrometres.
- * </summary>
- * <param name="surfaceParams">The glass's parameters, A in x and B in y.</param>
- * <param name="lambda">The wavelength in nm.</param>
- * <returns>The index of refraction.</returns>
- */
-float CauchyIndex(float4 surfaceParams, float lambda)
-{
-    float micrometres = lambda * 0.001f;
-    return surfaceParams.x + surfaceParams.y / (micrometres * micrometres);
-}
-
-/**
- * <summary>
  * Each lane's Fresnel reflectance at dispersive glass, with its own index.
  * </summary>
- * <param name="surfaceParams">The glass's parameters, A in x and B in y.</param>
- * <param name="wavelengths">The path's wavelengths.</param>
+ * <param name="iors">Each lane's index of refraction.</param>
  * <param name="entering">Whether the ray arrived from outside the glass.</param>
  * <param name="cosIn">The cosine between the incoming ray and the facing normal.</param>
  * <returns>The reflectance per lane.</returns>
  */
-SampledSpectrum LaneReflectances(float4 surfaceParams, SampledWavelengths wavelengths, bool entering, float cosIn)
+SampledSpectrum LaneReflectances(SampledSpectrum iors, bool entering, float cosIn)
 {
     SampledSpectrum reflectances;
+    [unroll]
     for (uint lane = 0u; lane < 4u; lane++)
-    {
-        float ior = CauchyIndex(surfaceParams, wavelengths.Lambda[lane]);
-        reflectances[lane] = FresnelDielectric(cosIn, entering ? 1.0f / ior : ior);
-    }
+        reflectances[lane] = FresnelDielectric(cosIn, entering ? 1.0f / iors[lane] : iors[lane]);
 
 
     return reflectances;
@@ -150,10 +161,13 @@ SampledSpectrum LaneReflectances(float4 surfaceParams, SampledWavelengths wavele
  */
 BsdfSample SampleGlass(GpuMaterial material, float2 uv, float3 facing, bool entering, SampledWavelengths wavelengths, float3 incoming, float u)
 {
+    bool dispersive = material.SurfaceParams.y >= 0.0f;
 #ifdef SPECTRAL
-    float ior = CauchyIndex(material.SurfaceParams, wavelengths.Lambda.x); // the hero's index decides where the path goes
+    // a dispersive glass reads each lane's own index from its table
+    SampledSpectrum iors = dispersive ? TabulatedSpectrum((uint)material.SurfaceParams.y, wavelengths.Lambda) : material.SurfaceParams.xxxx;
+    float ior = iors.x; // the hero's index decides where the path goes
 #else
-    float ior = CauchyIndex(material.SurfaceParams, 589.0f); // RGB glass refracts like its catalog index at the d line
+    float ior = material.SurfaceParams.x; // RGB glass refracts like its catalog index n_d
 #endif
     float eta = entering ? 1.0f / ior : ior; // n1 / n2 with air outside
     float cosIn = -dot(incoming, facing);
@@ -165,16 +179,17 @@ BsdfSample SampleGlass(GpuMaterial material, float2 uv, float3 facing, bool ente
 
     BsdfSample bsdf;
     bsdf.Direction = reflects ? reflect(incoming, facing) : refracted;
-    bsdf.Weight = ReflectanceSpectrum(material, uv, wavelengths) * (reflects ? 1.0f : eta * eta); // F / F, or (1 - F) eta^2 / (1 - F)
+    SampledSpectrum tint = IsAbsorbing(material) ? (SampledSpectrum)1.0f : ReflectanceSpectrum(material, uv, wavelengths); // absorbing glass colors by distance instead
+    bsdf.Weight = tint * (reflects ? 1.0f : eta * eta); // F / F, or (1 - F) eta^2 / (1 - F)
     bsdf.Pdf = reflects ? reflectance : 1.0f - reflectance; // the chance of the branch taken
     bsdf.SingleLane = false;
 
 #ifdef SPECTRAL
     // only dispersive glass sends different wavelengths different ways
-    if (material.SurfaceParams.y > 0.0f)
+    if (dispersive)
     {
         if (reflects)
-            bsdf.Weight *= LaneReflectances(material.SurfaceParams, wavelengths, entering, cosIn) / reflectance; // each lane's F_i over the hero's F0
+            bsdf.Weight *= LaneReflectances(iors, entering, cosIn) / reflectance; // each lane's F_i over the hero's F0
         else
             bsdf.SingleLane = true; // the other wavelengths would leave in other directions
     }
@@ -280,12 +295,17 @@ BsdfSample SampleBsdf(GpuMaterial material, float2 uv, float3 facing, bool front
  */
 SampledSpectrum EvalBsdf(GpuMaterial material, float2 uv, float3 facing, SampledWavelengths wavelengths, float3 direction)
 {
-    // no sampled direction lands exactly on a delta
-    if (IsDelta(material))
-        return (SampledSpectrum)0;
+    SampledSpectrum f = (SampledSpectrum)0;
 
-    // light from below the surface never reaches the front
-    return dot(facing, direction) > 0.0f ? ReflectanceSpectrum(material, uv, wavelengths) / PI : (SampledSpectrum)0;
+    // no sampled direction lands exactly on a delta
+    if (!IsDelta(material))
+    {
+        // light from below the surface never reaches the front
+        f = dot(facing, direction) > 0.0f ? ReflectanceSpectrum(material, uv, wavelengths) / PI : (SampledSpectrum)0;
+    }
+
+
+    return f;
 }
 
 /**
@@ -300,10 +320,7 @@ SampledSpectrum EvalBsdf(GpuMaterial material, float2 uv, float3 facing, Sampled
 float PdfBsdf(GpuMaterial material, float3 facing, float3 direction)
 {
     // no sampled direction lands exactly on a delta
-    if (IsDelta(material))
-        return 0.0f;
-
-    return CosineHemispherePdf(max(0.0f, dot(facing, direction)));
+    return IsDelta(material) ? 0.0f : CosineHemispherePdf(max(0.0f, dot(facing, direction)));
 }
 
 #endif

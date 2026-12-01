@@ -26,5 +26,11 @@ MonoBehaviour:
     - rid: 176194135109927050
       type: {class: GlassSurface, ns: SpectralPathTracer, asm: SpectralPathTracer}
       data:
-        <Ior>k__BackingField: 1.5046
-        <Dispersion>k__BackingField: 0.0042
+        <Index>k__BackingField:
+          rid: 176194135109927058
+        <AbsorptionDistance>k__BackingField: 0
+    - rid: 176194135109927058
+      type: {class: CauchyIndex, ns: SpectralPathTracer, asm: SpectralPathTracer}
+      data:
+        <A>k__BackingField: 1.5046
+        <B>k__BackingField: 0.0042
