@@ -14,7 +14,7 @@ struct LightSample
 {
     float3 Position;
     float3 Normal; // the light's front normal at the point
-    float PdfArea; // per square meter of the light's surface
+    float Pdf; // per steradian seen from the shaded point
     int ObjectIndex;
 };
 
@@ -42,28 +42,6 @@ uint SelectLight(float u, out float pdf)
 
 /**
  * <summary>
- * Picks a point uniformly over a light's surface.
- * </summary>
- * <param name="light">The light.</param>
- * <param name="u">A 2D uniform random sample in the range [0, 1).</param>
- * <returns>The point, its normal and its area pdf.</returns>
- */
-LightSample SampleLightPoint(GpuLight light, float2 u)
-{
-    float3 local = light.Shape == LIGHTSHAPE_QUAD ? float3(u - 0.5f, 0.0f) : SampleUniformSphere(u);
-
-    LightSample lightSample;
-    lightSample.Position = mul(light.ShapeToWorld, float4(local, 1.0f)).xyz;
-    lightSample.Normal = ObjectNormal(LoadObject(_Objects, light.ObjectIndex), lightSample.Position);
-    lightSample.PdfArea = 1.0f / light.Area;
-    lightSample.ObjectIndex = light.ObjectIndex;
-
-
-    return lightSample;
-}
-
-/**
- * <summary>
  * Converts a pdf per unit area on a light to a pdf per unit solid angle seen from the shaded point.
  * </summary>
  * <param name="pdfArea">The pdf per unit area.</param>
@@ -74,6 +52,97 @@ LightSample SampleLightPoint(GpuLight light, float2 u)
 float AreaToSolidAngle(float pdfArea, float distanceSquared, float cosLight)
 {
     return pdfArea * distanceSquared / cosLight;
+}
+
+/**
+ * <summary>
+ * Picks a point uniformly over a light's surface.
+ * </summary>
+ * <param name="light">The light.</param>
+ * <param name="shadedPoint">The point the light is sampled for.</param>
+ * <param name="u">A 2D uniform random sample in the range [0, 1).</param>
+ * <returns>The point, its normal and its pdf per steradian.</returns>
+ */
+LightSample SampleLightArea(GpuLight light, float3 shadedPoint, float2 u)
+{
+    float3 local = light.Shape == LIGHTSHAPE_QUAD ? float3(u - 0.5f, 0.0f) : SampleUniformSphere(u);
+
+    LightSample lightSample;
+    lightSample.Position = mul(light.ShapeToWorld, float4(local, 1.0f)).xyz;
+    lightSample.Normal = ObjectNormal(LoadObject(_Objects, light.ObjectIndex), lightSample.Position);
+
+    float3 toLight = lightSample.Position - shadedPoint;
+    float distanceSquared = dot(toLight, toLight);
+    float cosLight = dot(lightSample.Normal, -toLight * rsqrt(distanceSquared));
+    lightSample.Pdf = AreaToSolidAngle(1.0f / light.Area, distanceSquared, cosLight); // a back face gives a pdf NEE never uses
+    return lightSample;
+}
+
+/**
+ * <summary>
+ * Picks a direction uniformly inside the cone a sphere fills and the point it reaches.
+ * </summary>
+ * <param name="center">The sphere's center.</param>
+ * <param name="radius">The sphere's radius.</param>
+ * <param name="shadedPoint">A point outside the sphere.</param>
+ * <param name="u">A 2D uniform random sample in the range [0, 1).</param>
+ * <returns>The point, its normal and its pdf per steradian.</returns>
+ */
+LightSample SampleSphereCone(float3 center, float radius, float3 shadedPoint, float2 u)
+{
+    float3 toCenter = center - shadedPoint;
+    float sin2Max = radius * radius / dot(toCenter, toCenter);
+    float cosMax = sqrt(max(0.0f, 1.0f - sin2Max));
+    float oneMinusCosMax = sin2Max / (1.0f + cosMax); // 1 - cos written so tiny cones keep their digits
+
+    // equal steps of cos(theta) hold equal solid angle
+    float steps = u.x * oneMinusCosMax;
+    float cosTheta = 1.0f - steps;
+    float sin2Theta = steps * (2.0f - steps); // (1 - cos)(1 + cos) without the cancellation
+
+    // the triangle shaded point, center and sampled point gives the angle at the center
+    float cosAlpha = sin2Theta * rsqrt(sin2Max) + cosTheta * sqrt(max(0.0f, 1.0f - sin2Theta / sin2Max));
+    float sinAlpha = sqrt(max(0.0f, 1.0f - cosAlpha * cosAlpha));
+    float phi = 2.0f * PI * u.y;
+
+    float3 fromCenter = float3(sinAlpha * cos(phi), sinAlpha * sin(phi), cosAlpha); // around the axis back to the shaded point
+    float3 normal = LocalToWorld(fromCenter, -normalize(toCenter));
+
+    LightSample lightSample;
+    lightSample.Position = center + radius * normal;
+    lightSample.Normal = normal;
+    lightSample.Pdf = 1.0f / (2.0f * PI * oneMinusCosMax);
+
+
+    return lightSample;
+}
+
+/**
+ * <summary>
+ * Picks a point on a light as seen from a shaded point.
+ * </summary>
+ * <param name="light">The light.</param>
+ * <param name="shadedPoint">The point the light is sampled for.</param>
+ * <param name="u">A 2D uniform random sample in the range [0, 1).</param>
+ * <returns>The point, its normal and its pdf per steradian.</returns>
+ */
+LightSample SampleLightPoint(GpuLight light, float3 shadedPoint, float2 u)
+{
+    float3 center = mul(light.ShapeToWorld, float4(0.0f, 0.0f, 0.0f, 1.0f)).xyz;
+    float radius = length(mul((float3x3)light.ShapeToWorld, float3(1.0f, 0.0f, 0.0f))); // spheres in the table are round
+
+    // a cone only exists from outside the sphere
+    float3 toCenter = center - shadedPoint;
+    bool cone = light.Shape == LIGHTSHAPE_SPHERE && dot(toCenter, toCenter) > radius * radius;
+
+    LightSample lightSample;
+    if (cone)
+        lightSample = SampleSphereCone(center, radius, shadedPoint, u);
+    else
+        lightSample = SampleLightArea(light, shadedPoint, u);
+
+    lightSample.ObjectIndex = light.ObjectIndex;
+    return lightSample;
 }
 
 #endif

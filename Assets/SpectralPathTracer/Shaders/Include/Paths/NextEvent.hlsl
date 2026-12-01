@@ -29,7 +29,7 @@ bool SampleDirectLight(SurfaceHit surface, SampledWavelengths wavelengths, Sampl
 
     float lightPdf;
     GpuLight light = _Lights[SelectLight(u.x, lightPdf)];
-    LightSample lightSample = SampleLightPoint(light, u.yz);
+    LightSample lightSample = SampleLightPoint(light, surface.Position, u.yz);
 
     float3 toLight = lightSample.Position - surface.Position;
     float distanceSquared = dot(toLight, toLight);
@@ -46,7 +46,7 @@ bool SampleDirectLight(SurfaceHit surface, SampledWavelengths wavelengths, Sampl
         SampledSpectrum emitted = EmissionSpectrum(lightMaterial, wavelengths);
         SampledSpectrum f = EvalBsdf(surface.Material, surface.Uv, surface.Facing, wavelengths, direction);
 
-        float pdf = AreaToSolidAngle(lightSample.PdfArea, distanceSquared, cosLight) * lightPdf; // per steradian with the light's pick
+        float pdf = lightSample.Pdf * lightPdf; // per steradian with the light's pick
         shadow.Contribution = throughput * f * emitted * cosSurface / pdf;
 
         // both ends step off their surfaces so neither one counts as a blocker
