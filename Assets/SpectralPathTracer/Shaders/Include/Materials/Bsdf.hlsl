@@ -75,7 +75,28 @@ BsdfSample SampleMirror(GpuMaterial material, float2 uv, float3 facing, SampledW
 
 /**
  * <summary>
- * Bends the ray through glass by Snell's law, or reflects it when it can't get out.
+ * The share of light a smooth dielectric reflects, the average of its two polarizations.
+ * </summary>
+ * <param name="cosIn">The cosine between the incoming ray and the facing normal.</param>
+ * <param name="eta">The ratio n1 / n2 of the index the ray leaves over the one it enters.</param>
+ * <returns>The reflectance, 1 past the critical angle.</returns>
+ */
+float FresnelDielectric(float cosIn, float eta)
+{
+    float sin2Out = eta * eta * (1.0f - cosIn * cosIn); // Snell squared
+    float cosOut = sqrt(max(0.0f, 1.0f - sin2Out));
+
+    // the s and p polarizations reflect differently and unpolarized light is their average
+    float s = (eta * cosIn - cosOut) / (eta * cosIn + cosOut);
+    float p = (cosIn - eta * cosOut) / (cosIn + eta * cosOut);
+
+
+    return sin2Out >= 1.0f ? 1.0f : 0.5f * (s * s + p * p);
+}
+
+/**
+ * <summary>
+ * Reflects or refracts the ray at glass, each with the share of light the Fresnel equations give it.
  * </summary>
  * <param name="material">The surface's material.</param>
  * <param name="uv">Where on the material's texture the surface was hit.</param>
@@ -83,18 +104,22 @@ BsdfSample SampleMirror(GpuMaterial material, float2 uv, float3 facing, SampledW
  * <param name="entering">Whether the ray arrived from outside the glass.</param>
  * <param name="wavelengths">The path's wavelengths.</param>
  * <param name="incoming">The direction the ray arrived along.</param>
- * <returns>The refracted or reflected direction, its weight and its pdf.</returns>
+ * <param name="u">A uniform random number in the range [0, 1) that picks the branch.</param>
+ * <returns>The reflected or refracted direction, its weight and the chance of its branch.</returns>
  */
-BsdfSample SampleGlass(GpuMaterial material, float2 uv, float3 facing, bool entering, SampledWavelengths wavelengths, float3 incoming)
+BsdfSample SampleGlass(GpuMaterial material, float2 uv, float3 facing, bool entering, SampledWavelengths wavelengths, float3 incoming, float u)
 {
     float eta = entering ? 1.0f / material.SurfaceParams.x : material.SurfaceParams.x; // n1 / n2 with air outside
+    float reflectance = FresnelDielectric(-dot(incoming, facing), eta);
     float3 refracted = refract(incoming, facing, eta);
-    bool trapped = dot(refracted, refracted) == 0.0f; // refract gives zero past the critical angle
+
+    // reflect with the chance the surface reflects so each branch's weight is its share over its chance
+    bool reflects = u < reflectance || dot(refracted, refracted) == 0.0f;
 
     BsdfSample bsdf;
-    bsdf.Direction = trapped ? reflect(incoming, facing) : refracted;
-    bsdf.Weight = ReflectanceSpectrum(material, uv, wavelengths) * (trapped ? 1.0f : eta * eta); // radiance scales by (n1 / n2)^2 crossing over
-    bsdf.Pdf = 1.0f; // the one direction is always the one picked
+    bsdf.Direction = reflects ? reflect(incoming, facing) : refracted;
+    bsdf.Weight = ReflectanceSpectrum(material, uv, wavelengths) * (reflects ? 1.0f : eta * eta); // F / F, or (1 - F) eta^2 / (1 - F)
+    bsdf.Pdf = reflects ? reflectance : 1.0f - reflectance; // the chance of the branch taken
     return bsdf;
 }
 
@@ -115,7 +140,7 @@ BsdfSample SampleBsdf(GpuMaterial material, float2 uv, float3 facing, bool front
 {
     BsdfSample bsdf;
     if (material.Type == MATERIALTYPE_GLASS)
-        bsdf = SampleGlass(material, uv, facing, frontFace, wavelengths, incoming);
+        bsdf = SampleGlass(material, uv, facing, frontFace, wavelengths, incoming, u.x);
     else if (material.Type == MATERIALTYPE_MIRROR)
         bsdf = SampleMirror(material, uv, facing, wavelengths, incoming);
     else

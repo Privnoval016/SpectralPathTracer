@@ -350,8 +350,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: SpectralPathTracer.Tools::SpectralPathTracer.FurnaceExpectation
   <Expected>k__BackingField: 1
-  <Tolerance>k__BackingField: 0.0001
-  <EveryPixel>k__BackingField: 1
+  <Tolerance>k__BackingField: 0.001
+  <EveryPixel>k__BackingField: 0
   <SpectralTolerance>k__BackingField: 0.01
 --- !u!4 &705820010
 Transform:
