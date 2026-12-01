@@ -19,12 +19,13 @@ flowchart TD
     subgraph WAVE["GPU, for each planned wave from the cursor, up to 2^18 paths each<br/>(twice in split screen: RGB, then spectral)"]
         gen["Generate<br/>camera ray, path state and wavelength per slot,<br/>queue A = every slot"]
         isect["Intersect<br/>nearest hit for each queued path"]
-        shade["Shade<br/>add light, sample the bounce,<br/>colors at the path's wavelengths in spectral mode,<br/>Russian roulette from depth 1,<br/>append survivors to the other queue"]
+        shade["Shade<br/>add light (skipping lights the last shadow ray counted),<br/>queue a shadow ray toward a light point (NEE),<br/>sample the bounce,<br/>colors at the path's wavelengths in spectral mode,<br/>Russian roulette from depth 1,<br/>append survivors to the other queue"]
         more{"another bounce?"}
-        args["Args<br/>survivor count becomes the next dispatch size<br/>and is added to the live path stats"]
+        args["Args<br/>survivor and shadow counts become the next dispatch sizes<br/>and survivors are added to the live path stats"]
+        shadow["Shadow<br/>any-hit test of each shadow ray,<br/>add its light if nothing blocks it"]
         resolve["Resolve<br/>turn each path's lanes into a color<br/>(XYZ in spectral mode, RGB otherwise)<br/>and add it to its pixel's sum, in that mode's buffer"]
         gen --> isect --> shade --> more
-        more -- yes --> args --> isect
+        more -- yes --> args --> shadow --> isect
         more -- no --> resolve
     end
 
@@ -41,8 +42,9 @@ flowchart TD
 |---|---|---|---|
 | Generate | one per slot in the wave | frame constants, the wavelength CDF (scene buffers) | rays, path state, queue A, counters, dispatch args |
 | Intersect | one per queued path (indirect) | rays, queue, scene objects | hits |
-| Shade | one per queued path (indirect) | hits, rays, path state, scene, materials, frame constants | path state, rays, the other queue |
-| Args | one | counters | dispatch args, counters, live path counts |
+| Shade | one per queued path (indirect) | hits, rays, path state, scene, materials, lights, frame constants | path state, rays, the other queue, shadow rays, the shadow queue |
+| Args | one | counters | dispatch args (bounce and shadow), counters, live path counts |
+| Shadow | one per queued shadow ray (indirect) | shadow rays, the shadow queue, dispatch args, scene objects | path radiance |
 | Resolve | one per slot in the wave | path state, frame constants | accumulation sums |
 | Display | one per pixel | accumulation sums, frame constants | display texture |
 | Captures | none (a copy) | display texture or accumulation sums | CPU memory, on request only |
@@ -57,6 +59,14 @@ flowchart TD
   the same list.
 - **Indirect dispatch.** The survivor count only exists on the GPU. The one-thread Args kernel turns it into the next
   dispatch size, so the CPU never waits for the GPU between bounces.
+- **Next-event estimation (cp-37).** Below the bounce cap, Shade picks a light from the scene's light table and a
+  point on it, and writes a shadow ray carrying the light that point would add,
+  $\beta f L_e \cos\theta_x / (p_\omega P(\ell))$ with $p_\omega = p_A d^2 / \cos\theta_y$. It does this before the bounce
+  and roulette touch the throughput. The Shadow kernel runs after Args at each of those depths and adds the light when
+  nothing lies between the two points. A path flag (`SampledLights`) remembers that the last vertex did NEE, so the
+  next Shade skips emission from lights in the table and never counts a lamp twice. Depth 0, the sky and emissive
+  planes always count, since NEE never samples them. The shadow queue's counter, args and count copy sit at the byte
+  offsets in `QueueOffsets`. The devlog `Docs/Checkpoints/cp-37-nee.md` has the full math.
 - **Accumulation.** Resolve adds each sample to a per-pixel sum, and Display divides by the pixel's sample count. A
   change to the scene or to anything in `RenderParams` (camera, sizes, bounces, sky, AOV, spectral) restarts the sums; exposure
   doesn't, because it applies after averaging.

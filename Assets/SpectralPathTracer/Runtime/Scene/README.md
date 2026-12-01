@@ -1,7 +1,7 @@
 # Scene system
 
 Traced objects are components on ordinary GameObjects. They never render through Unity's meshes. Instead they register
-themselves, and once per frame `SceneCompiler` turns them into flat GPU buffers that Generate, Intersect and Shade read.
+themselves, and once per frame `SceneCompiler` turns them into flat GPU buffers that Generate, Intersect, Shade and Shadow read.
 
 ```mermaid
 flowchart LR
@@ -19,6 +19,7 @@ flowchart LR
         changes["SceneChanges<br/>Version, any transform or<br/>any EmitterState changed?"]
         build["SceneCompiler.Rebuild<br/>one record per shape"]
         mattab["MaterialTable<br/>deduplicates materials, an emitter<br/>gets its own entry, resamples spectra,<br/>bakes albedo textures (TextureTable)"]
+        lighttab["LightTable<br/>each emissive shape's TryGetLight,<br/>warns once for one it can't sample"]
         wave["WavelengthTable<br/>eye weights mixed with the scene's light<br/>by Light Share, as a CDF"]
     end
 
@@ -29,6 +30,7 @@ flowchart LR
         lines["lines<br/>Gaussian lines, (center, sigma, peak, 0)"]
         tex["albedo texture arrays<br/>linear colors and sigmoid coefficients,<br/>1024 by 1024 per slice"]
         cdf["wavelength CDF<br/>23,501 values from 0 to 1"]
+        ltab["lights<br/>ShapeToWorld, Shape, ObjectIndex, Area"]
     end
 
     shapes -- "OnEnable, OnDisable, OnValidate" --> reg
@@ -41,6 +43,10 @@ flowchart LR
     changes -- "changed" --> build
     build -- "IndexFor(shape)" --> mattab
     build --> objs
+    build -- "Add(shape, emits)" --> lighttab
+    lighttab -- "LightId" --> objs
+    lighttab --> ltab
+    ltab -- "SceneBuffers.Bind" --> kernels
     mattab --> mtab
     mattab -- "resampled to 5 nm" --> stab
     mattab -- "an emitter's lines" --> lines
@@ -50,7 +56,7 @@ flowchart LR
     mattab -- "emission at each nm" --> wave
     skyp -- "radiance at each nm" --> wave
     wave --> cdf
-    objs -- "SceneBuffers.Bind" --> kernels["Generate, Intersect and Shade"]
+    objs -- "SceneBuffers.Bind" --> kernels["Generate, Intersect, Shade and Shadow"]
     mtab -- "SceneBuffers.Bind" --> kernels
     stab -- "SceneBuffers.Bind" --> kernels
     cdf -- "SceneBuffers.Bind" --> kernels
@@ -62,7 +68,7 @@ flowchart LR
 
 | Piece | Role |
 |---|---|
-| `TracedShape` | Base component. Registers itself, holds the material, and answers `WorldQuadric` and `WorldToShape`, so the compiler never checks shape types. |
+| `TracedShape` | Base component. Registers itself, holds the material, and answers `WorldQuadric`, `WorldToShape` and `TryGetLight`, so the compiler and the light table never check shape types. |
 | `TracedQuadric` | Spheres and planes. Turns a local $Q$ into world space with $M^{-\top} Q M^{-1}$. |
 | `TracedQuad` | Divides by its `Size` after `worldToLocal`, so the GPU always tests the unit square. |
 | `Emitter` | Replaces its shape's material emission with a blackbody at a temperature, a measured spectrum, a `LineSpectrum`'s lines or a color, all at luminance $Y$ = Strength. A component, so Timeline can animate it. `SetLight` swaps the whole light at once, which the `LightSwitcher` tool uses. |
@@ -75,8 +81,9 @@ flowchart LR
 | `MaterialTable` | Deduplicates materials into one table (a shape with an emitter gets its own entry). Every color becomes sigmoid coefficients through `SigmoidTable`, measured and blackbody spectra are resampled into the spectrum buffer, and `EmissionAt` evaluates any entry's light on the CPU the way Shade does. |
 | `SceneSky` | Picks the one enabled sky, comparing its colors every frame since a color edit bumps no version, and refits their spectra when they change. |
 | `WavelengthTable` | The wavelength distribution spectral paths draw from: the eye's weights mixed with every shape's emission and the sky by Light Share, uploaded as a CDF of 23,500 bins. Smooth lights are read at each nm; lines are integrated into their bins exactly. Rebuilt only when the light or the share changes. |
+| `LightTable` | The lights next-event estimation can sample. Each emissive shape answers `TryGetLight` with its unit form to world, its `LightShape` and its world area (a quad's $\lvert c_0 \times c_1 \rvert$, a sphere's $4\pi r^2$). A stretched sphere can't be sampled evenly, so it stays out and warns once, and planes stay out silently. Both are still found by bounces. |
 | `GrowableBuffer<T>` | A persistent structured buffer that doubles its capacity when an upload outgrows it. |
 | `SceneBuffers` | The tables imported for one frame. `Declare` adds the reads to a pass and `Bind` sets every table that `SceneData.hlsl` declares. |
-| `GpuData/` | The GPU records. `LightId` and the medium ids are -1 until the light table and media arrive; a material's table indices are -1 unless it has a measured spectrum. |
+| `GpuData/` | The GPU records. `LightId` is the shape's row in the light table, or -1 when it isn't a light. The medium ids stay -1 until media arrive, and a material's table indices are -1 unless it has a measured spectrum. |
 
 Emission is front-face only, and a sky with black colors turns the open Cornell box into the classic closed look.
