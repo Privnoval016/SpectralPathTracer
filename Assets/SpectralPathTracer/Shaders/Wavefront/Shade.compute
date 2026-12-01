@@ -90,7 +90,7 @@ void Shade(uint3 id : SV_DispatchThreadID)
 
             // before the bounce changes the throughput since the light reflects here and not further along
             path.Flags &= ~PATHFLAGS_SAMPLED_LIGHTS;
-            if (_LightCount > 0u)
+            if (_LightCount > 0u && !IsDelta(surface.Material))
             {
                 GpuShadowRay shadow;
                 if (SampleDirectLight(surface, wavelengths, path.Throughput, SampleLight3D(pixel, path.SampleIndex, _Depth), shadow))
@@ -105,7 +105,7 @@ void Shade(uint3 id : SV_DispatchThreadID)
                 path.Flags |= PATHFLAGS_SAMPLED_LIGHTS; // a sample that adds nothing still counts
             }
 
-            BsdfSample bsdf = SampleBsdf(surface.Material, surface.Uv, surface.Facing, wavelengths, SampleBsdf2D(pixel, path.SampleIndex, _Depth));
+            BsdfSample bsdf = SampleBsdf(surface.Material, surface.Uv, surface.Facing, ray.Direction, wavelengths, SampleBsdf2D(pixel, path.SampleIndex, _Depth));
             path.Throughput *= bsdf.Weight;
 
             bool continues = any(path.Throughput > 0.0f);

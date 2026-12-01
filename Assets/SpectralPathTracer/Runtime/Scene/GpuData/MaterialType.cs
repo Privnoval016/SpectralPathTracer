@@ -10,6 +10,7 @@ namespace SpectralPathTracer
     [GenerateHLSL]
     public enum MaterialType
     {
-        Lambert = 0
+        Lambert = 0, // matte, scattering evenly over the hemisphere
+        Mirror = 1 // a delta that reflects in exactly one direction
     }
 }

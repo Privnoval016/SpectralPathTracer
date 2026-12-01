@@ -8,6 +8,7 @@
 // SpectralPathTracer.MaterialType:  static fields
 //
 #define MATERIALTYPE_LAMBERT (0)
+#define MATERIALTYPE_MIRROR (1)
 
 
 #endif
