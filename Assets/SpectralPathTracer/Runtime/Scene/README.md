@@ -19,7 +19,7 @@ flowchart LR
         changes["SceneChanges<br/>Version, any transform or<br/>any EmitterState changed?"]
         build["SceneCompiler.Rebuild<br/>one record per shape"]
         mattab["MaterialTable<br/>deduplicates materials, an emitter<br/>gets its own entry, resamples spectra,<br/>bakes albedo textures (TextureTable)"]
-        lighttab["LightTable<br/>each emissive shape's TryGetLight,<br/>warns once for one it can't sample"]
+        lighttab["LightTable<br/>each emissive shape's TryGetLight,<br/>warns once for one it can't sample,<br/>pick chances by power (AliasTable)"]
         wave["WavelengthTable<br/>eye weights mixed with the scene's light<br/>by Light Share, as a CDF"]
     end
 
@@ -30,7 +30,8 @@ flowchart LR
         lines["lines<br/>Gaussian lines, (center, sigma, peak, 0)"]
         tex["albedo texture arrays<br/>linear colors and sigmoid coefficients,<br/>1024 by 1024 per slice"]
         cdf["wavelength CDF<br/>23,501 values from 0 to 1"]
-        ltab["lights<br/>ShapeToWorld, Shape, ObjectIndex, Area"]
+        ltab["lights<br/>ShapeToWorld, Shape, ObjectIndex, Area,<br/>PickProbability"]
+        atab["light alias table<br/>Threshold, Alias per column"]
     end
 
     shapes -- "OnEnable, OnDisable, OnValidate" --> reg
@@ -46,6 +47,8 @@ flowchart LR
     build -- "Add(shape, emits)" --> lighttab
     lighttab -- "LightId" --> objs
     lighttab --> ltab
+    lighttab --> atab
+    atab -- "SceneBuffers.Bind" --> kernels
     ltab -- "SceneBuffers.Bind" --> kernels
     mattab --> mtab
     mattab -- "resampled to 5 nm" --> stab
@@ -81,7 +84,8 @@ flowchart LR
 | `MaterialTable` | Deduplicates materials into one table (a shape with an emitter gets its own entry). Every color becomes sigmoid coefficients through `SigmoidTable`, measured and blackbody spectra are resampled into the spectrum buffer, and `EmissionAt` evaluates any entry's light on the CPU the way Shade does. |
 | `SceneSky` | Picks the one enabled sky, comparing its colors every frame since a color edit bumps no version, and refits their spectra when they change. |
 | `WavelengthTable` | The wavelength distribution spectral paths draw from: the eye's weights mixed with every shape's emission and the sky by Light Share, uploaded as a CDF of 23,500 bins. Smooth lights are read at each nm; lines are integrated into their bins exactly. Rebuilt only when the light or the share changes. |
-| `LightTable` | The lights next-event estimation can sample. Each emissive shape answers `TryGetLight` with its unit form to world, its `LightShape` and its world area (a quad's $\lvert c_0 \times c_1 \rvert$, a sphere's $4\pi r^2$). A stretched sphere can't be sampled evenly, so it stays out and warns once, and planes stay out silently. Both are still found by bounces. |
+| `LightTable` | The lights next-event estimation can sample. Each emissive shape answers `TryGetLight` with its unit form to world, its `LightShape` and its world area (a quad's $\lvert c_0 \times c_1 \rvert$, a sphere's $4\pi r^2$). A stretched sphere can't be sampled evenly, so it stays out and warns once, and planes stay out silently. Both are still found by bounces. Each light's pick chance is $0.9\,\Phi_i/\sum\Phi + 0.1/N$ with luminance power $\Phi = \pi A Y$, built into an `AliasTable` (cp-38). |
+| `AliasTable` | Turns a list of probabilities into $N$ columns of `{Threshold, Alias}` with Vose's $O(N)$ method and owns their buffer, so the GPU picks in constant time with one random number. |
 | `GrowableBuffer<T>` | A persistent structured buffer that doubles its capacity when an upload outgrows it. |
 | `SceneBuffers` | The tables imported for one frame. `Declare` adds the reads to a pass and `Bind` sets every table that `SceneData.hlsl` declares. |
 | `GpuData/` | The GPU records. `LightId` is the shape's row in the light table, or -1 when it isn't a light. The medium ids stay -1 until media arrive, and a material's table indices are -1 unless it has a measured spectrum. |

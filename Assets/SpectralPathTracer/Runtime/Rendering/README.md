@@ -59,8 +59,8 @@ flowchart TD
   the same list.
 - **Indirect dispatch.** The survivor count only exists on the GPU. The one-thread Args kernel turns it into the next
   dispatch size, so the CPU never waits for the GPU between bounces.
-- **Next-event estimation (cp-37).** Below the bounce cap, Shade picks a light from the scene's light table and a
-  point on it, and writes a shadow ray carrying the light that point would add,
+- **Next-event estimation (cp-37).** Below the bounce cap, Shade picks a light from the scene's light table (by
+  power through an alias table since cp-38, or evenly when Light Selection is Uniform) and a point on it, and writes a shadow ray carrying the light that point would add,
   $\beta f L_e \cos\theta_x / (p_\omega P(\ell))$ with $p_\omega = p_A d^2 / \cos\theta_y$. It does this before the bounce
   and roulette touch the throughput. The Shadow kernel runs after Args at each of those depths and adds the light when
   nothing lies between the two points. A path flag (`SampledLights`) remembers that the last vertex did NEE, so the
