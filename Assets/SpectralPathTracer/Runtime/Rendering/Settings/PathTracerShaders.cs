@@ -25,6 +25,9 @@ namespace SpectralPathTracer
         [field: Tooltip("Sizes each bounce's dispatch from the queue of live paths.")]
         [field: SerializeField] public ComputeShader Args { get; private set; }
 
+        [field: Tooltip("Folds the light paths' splats into the running sums each frame.")]
+        [field: SerializeField] public ComputeShader Splat { get; private set; }
+
         [field: Tooltip("Turns linear radiance into displayable values.")]
         [field: SerializeField] public ComputeShader Display { get; private set; }
 
@@ -32,7 +35,7 @@ namespace SpectralPathTracer
 
         #region Properties
 
-        public bool IsComplete => Generate != null && Intersect != null && Shade != null && Resolve != null && Display != null && Args != null;
+        public bool IsComplete => Generate != null && Intersect != null && Shade != null && Shadow != null && Resolve != null && Args != null && Splat != null && Display != null;
 
         #endregion
     }
