@@ -23,12 +23,8 @@ namespace SpectralPathTracer
         private readonly Dictionary<SpectralMaterial, int> _materialIndices = new Dictionary<SpectralMaterial, int>();
         private int _defaultMaterialIndex = -1;
 
-        private readonly List<float> _spectrumData = new List<float>(); // measured spectra, 95 values each
-        private readonly List<Vector4> _lineData = new List<Vector4>(); // spectral lines, (center, sigma, peak, 0) each
-
         private readonly GrowableBuffer<GpuMaterial> _materials = new GrowableBuffer<GpuMaterial>("PathTracerMaterials");
-        private readonly GrowableBuffer<float> _spectrumTables = new GrowableBuffer<float>("PathTracerSpectra");
-        private readonly GrowableBuffer<Vector4> _lines = new GrowableBuffer<Vector4>("PathTracerLines");
+        private readonly SpectrumPool _spectra = new SpectrumPool();
         private readonly TextureTable _textures;
 
         private readonly SigmoidTable _sigmoidTable; // null when no table is assigned which leaves every spectrum black
@@ -55,8 +51,7 @@ namespace SpectralPathTracer
         public void Clear()
         {
             _materialData.Clear();
-            _spectrumData.Clear();
-            _lineData.Clear();
+            _spectra.Clear();
             _textures.Clear();
             _materialIndices.Clear();
             _defaultMaterialIndex = -1;
@@ -87,10 +82,10 @@ namespace SpectralPathTracer
         {
             GpuMaterial material = _materialData[index];
             if (material.LineCount > 0)
-                return LinesAt(material, lambda);
+                return _spectra.LinesAt(material, lambda);
 
             if (material.EmissionTable >= 0)
-                return TableAt(material.EmissionTable, lambda);
+                return _spectra.TableAt(material.EmissionTable, lambda);
 
             // an RGB light's white is D65, with the fitted shape and its scale on top
             return SigmoidSpectrum.EvaluateScaled(material.EmissionSpectrum, lambda) * Cie.D65At(lambda) * d65Scale;
@@ -116,7 +111,7 @@ namespace SpectralPathTracer
         public List<Vector4> LinesOf(int index)
         {
             GpuMaterial material = _materialData[index];
-            return _lineData.GetRange(material.LineStart, material.LineCount);
+            return _spectra.LinesOf(material.LineStart, material.LineCount);
         }
 
         public void Upload()
@@ -125,17 +120,8 @@ namespace SpectralPathTracer
             if (_materialData.Count == 0)
                 MaterialIndex(null);
 
-            // the spectrum buffer needs at least one value even when nothing is measured
-            if (_spectrumData.Count == 0)
-                _spectrumData.Add(0f);
-
-            // and the line buffer at least one line
-            if (_lineData.Count == 0)
-                _lineData.Add(Vector4.zero);
-
             _materials.Upload(_materialData);
-            _spectrumTables.Upload(_spectrumData);
-            _lines.Upload(_lineData);
+            _spectra.Upload();
             _textures.Upload();
         }
 
@@ -146,12 +132,12 @@ namespace SpectralPathTracer
 
         public BufferHandle ImportSpectra(RenderGraph renderGraph)
         {
-            return _spectrumTables.Import(renderGraph);
+            return _spectra.ImportSpectra(renderGraph);
         }
 
         public BufferHandle ImportLines(RenderGraph renderGraph)
         {
-            return _lines.Import(renderGraph);
+            return _spectra.ImportLines(renderGraph);
         }
 
         public TextureHandle ImportTextureColors(RenderGraph renderGraph)
@@ -167,62 +153,8 @@ namespace SpectralPathTracer
         public void Dispose()
         {
             _materials.Dispose();
-            _spectrumTables.Dispose();
-            _lines.Dispose();
+            _spectra.Dispose();
             _textures.Dispose();
-        }
-
-        /**
-         * <summary>
-         * A material's emission as a color and, for a measured spectrum, a table.
-         * </summary>
-         * <param name="material">The material.</param>
-         * <returns>The linear sRGB color, and the table for a measured spectrum.</returns>
-         */
-        public static ResolvedEmission MaterialEmission(SpectralMaterial material)
-        {
-            float strength = material.EmissionStrength;
-            if (material.EmissionSpectrum != null)
-                return new ResolvedEmission(material.EmissionSpectrum.EmissionRgb() * strength, material.EmissionSpectrum.Resample(material.EmissionSpectrum.EmissionNormalization() * strength));
-
-            Color linear = material.EmissionColor.linear * strength;
-
-
-            return new ResolvedEmission(new Vector3(linear.r, linear.g, linear.b));
-        }
-
-        /**
-         * <summary>
-         * An emitter's emission as a color and, for a measured spectrum, a table.
-         * </summary>
-         * <param name="emitter">The emitter.</param>
-         * <returns>The linear sRGB color, and the table or lines when the spectrum has them.</returns>
-         */
-        public static ResolvedEmission EmitterEmission(Emitter emitter)
-        {
-            float strength = emitter.Strength;
-            switch (emitter.Kind)
-            {
-                case EmissionKind.Blackbody:
-                    return new ResolvedEmission(Blackbody.Rgb(emitter.Temperature) * strength, Blackbody.Resample(emitter.Temperature, strength));
-
-                case EmissionKind.Measured when emitter.Spectrum != null:
-                    return new ResolvedEmission(emitter.Spectrum.EmissionRgb() * strength, emitter.Spectrum.Resample(emitter.Spectrum.EmissionNormalization() * strength));
-
-                case EmissionKind.Lines when emitter.Lines != null && emitter.Lines.Lines.Count > 0:
-                    return new ResolvedEmission(emitter.Lines.EmissionRgb() * strength, lines: emitter.Lines.GpuLines(emitter.Lines.EmissionNormalization() * strength));
-
-                default:
-                {
-                    // the color scaled to Y = 1 first, so strength means the same thing for every kind
-                    Color linear = emitter.Color.linear;
-                    var rgb = new Vector3(linear.r, linear.g, linear.b);
-                    float y = Cie.LinearSrgbToXyz(rgb).y;
-
-
-                    return new ResolvedEmission(y > 0f ? rgb / y * strength : Vector3.zero);
-                }
-            }
         }
 
         #region Helpers
@@ -232,14 +164,14 @@ namespace SpectralPathTracer
             if (material == null)
             {
                 if (_defaultMaterialIndex < 0)
-                    _defaultMaterialIndex = AddMaterial(SpectralMaterial.DefaultAlbedo, null, null, ResolvedEmission.None);
+                    _defaultMaterialIndex = AddMaterial(SpectralMaterial.DefaultAlbedo, null, null, ResolvedEmission.None, Surface.Lambertian);
 
                 return _defaultMaterialIndex;
             }
 
             if (!_materialIndices.TryGetValue(material, out int index))
             {
-                index = AddMaterial(material.Albedo, material.ReflectanceSpectrum, material.AlbedoTexture, MaterialEmission(material));
+                index = AddMaterial(material.Albedo, material.ReflectanceSpectrum, material.AlbedoTexture, EmissionResolver.MaterialEmission(material), material.Scattering);
                 _materialIndices.Add(material, index);
             }
 
@@ -256,12 +188,12 @@ namespace SpectralPathTracer
          */
         private int AddEmitterMaterial(SpectralMaterial material, Emitter emitter)
         {
-            ResolvedEmission emission = EmitterEmission(emitter);
+            ResolvedEmission emission = EmissionResolver.EmitterEmission(emitter);
 
 
             return material != null
-                ? AddMaterial(material.Albedo, material.ReflectanceSpectrum, material.AlbedoTexture, emission)
-                : AddMaterial(SpectralMaterial.DefaultAlbedo, null, null, emission);
+                ? AddMaterial(material.Albedo, material.ReflectanceSpectrum, material.AlbedoTexture, emission, material.Scattering)
+                : AddMaterial(SpectralMaterial.DefaultAlbedo, null, null, emission, Surface.Lambertian);
         }
 
         /**
@@ -272,9 +204,10 @@ namespace SpectralPathTracer
          * <param name="reflectance">A measured reflectance, or null.</param>
          * <param name="albedoTexture">An albedo texture, or null.</param>
          * <param name="emission">The emission's color, and its table or lines if it has them.</param>
+         * <param name="surface">How the material scatters.</param>
          * <returns>The entry's index.</returns>
          */
-        private int AddMaterial(Color albedo, MeasuredSpectrum reflectance, Texture2D albedoTexture, ResolvedEmission emission)
+        private int AddMaterial(Color albedo, MeasuredSpectrum reflectance, Texture2D albedoTexture, ResolvedEmission emission, Surface surface)
         {
             Color linearAlbedo = albedo.linear;
             var albedoRgb = new Vector3(linearAlbedo.r, linearAlbedo.g, linearAlbedo.b);
@@ -284,76 +217,25 @@ namespace SpectralPathTracer
                 albedoRgb = reflectance.ReflectanceRgb();
 
 
-            _materialData.Add(new GpuMaterial
+            var entry = new GpuMaterial
             {
                 AlbedoSpectrum = _sigmoidTable?.Reflectance(albedoRgb) ?? Vector4.zero,
                 EmissionSpectrum = _sigmoidTable?.Unbounded(emission.Rgb) ?? Vector4.zero,
                 Albedo = albedoRgb,
                 Emission = emission.Rgb,
-                Type = (int)MaterialType.Lambert,
 
-                ReflectanceTable = reflectance != null ? AddSpectrumTable(reflectance.Resample()) : -1,
-                EmissionTable = emission.Table != null ? AddSpectrumTable(emission.Table) : -1,
-                LineStart = _lineData.Count,
-                LineCount = AddLines(emission.Lines),
+                ReflectanceTable = reflectance != null ? _spectra.AddSpectrumTable(reflectance.Resample()) : -1,
+                EmissionTable = emission.Table != null ? _spectra.AddSpectrumTable(emission.Table) : -1,
+                LineStart = _spectra.LineCount,
+                LineCount = _spectra.AddLines(emission.Lines),
                 AlbedoTexture = _textures.SliceOf(albedoTexture)
-            });
+            };
+            surface.Pack(ref entry); // each surface writes its own BSDF so the table never asks which kind it is
+
+            _materialData.Add(entry);
             return _materialData.Count - 1;
         }
 
-        /**
-         * <summary>
-         * Appends one resampled spectrum to the spectrum buffer.
-         * </summary>
-         * <param name="values">The spectrum on the fixed 5 nm grid.</param>
-         * <returns>The table's index, counted in whole spectra.</returns>
-         */
-        private int AddSpectrumTable(float[] values)
-        {
-            int index = _spectrumData.Count / (int)SpectrumTables.Count;
-            _spectrumData.AddRange(values);
-
-
-            return index;
-        }
-
-        /**
-         * <summary>
-         * Appends a lamp's lines to the line buffer.
-         * </summary>
-         * <param name="lines">The lines, or null for none.</param>
-         * <returns>How many lines were added.</returns>
-         */
-        private int AddLines(Vector4[] lines)
-        {
-            if (lines == null)
-                return 0;
-
-            _lineData.AddRange(lines);
-            return lines.Length;
-        }
-
-        // the CPU twin of LinesAt
-        private float LinesAt(GpuMaterial material, int lambda)
-        {
-            float value = 0f;
-            for (int i = 0; i < material.LineCount; i++)
-                value += LineSpectrum.Gaussian(_lineData[material.LineStart + i], lambda);
-
-
-            return value;
-        }
-
-        // the CPU twin of TabulatedAt, reading the 5 nm values this rebuild appended
-        private float TableAt(int table, int lambda)
-        {
-            float position = Mathf.Clamp((lambda - (int)SpectrumTables.FirstWavelength) / (float)(int)SpectrumTables.Step, 0f, (int)SpectrumTables.Count - 1);
-            int row = Mathf.Min((int)position, (int)SpectrumTables.Count - 2);
-            int start = table * (int)SpectrumTables.Count;
-
-
-            return Mathf.Lerp(_spectrumData[start + row], _spectrumData[start + row + 1], position - row);
-        }
 
         #endregion
     }

@@ -29,7 +29,7 @@ namespace SpectralPathTracer
             if (material.EmissionStrength <= 0f)
                 return;
 
-            ResolvedEmission emission = MaterialTable.MaterialEmission(material);
+            ResolvedEmission emission = EmissionResolver.MaterialEmission(material);
             SpectrumPreview.Draw("Emission", lambda => emission.At(lambda, SpectrumPreview.SigmoidTable), emission.Rgb);
         }
     }

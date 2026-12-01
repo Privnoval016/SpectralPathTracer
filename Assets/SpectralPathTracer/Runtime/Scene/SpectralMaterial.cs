@@ -17,6 +17,9 @@ namespace SpectralPathTracer
         [field: Tooltip("An sRGB texture that replaces the albedo in both modes; it needs Read/Write turned on.")]
         [field: SerializeField] public Texture2D AlbedoTexture { get; private set; }
 
+        [field: Tooltip("How the surface scatters light; None is matte.")]
+        [field: SerializeReference, SubclassPicker] public Surface Surface { get; private set; }
+
         [field: Header("Emission")]
 
         [field: Tooltip("Hue of the emitted light.")]
@@ -40,6 +43,13 @@ namespace SpectralPathTracer
          * </summary>
          */
         public static Color DefaultAlbedo { get; } = new Color(0.8f, 0.8f, 0.8f);
+
+        /**
+         * <summary>
+         * The surface the material scatters with, matte when none is set.
+         * </summary>
+         */
+        public Surface Scattering => Surface ?? Surface.Lambertian; // materials made before surfaces existed have none
 
         #endregion
 
