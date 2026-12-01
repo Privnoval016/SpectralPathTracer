@@ -10,6 +10,7 @@
 #include "../Include/GpuData.hlsl"
 #include "../Include/Paths/PathState.hlsl"
 #include "../Include/Spectrum/SampledSpectrum.hlsl"
+#include "../Include/Paths/Probe.hlsl"
 
 uint _RayCount;
 StructuredBuffer<GpuPathState> _Paths;
@@ -42,6 +43,10 @@ void Resolve(uint3 id : SV_DispatchThreadID)
             color = path.Radiance.xxx;
 #endif
     }
+
+    // the inspector keeps the probed pixel's finished paths and spectrum
+    if (IsProbed(path))
+        FinishProbe(path, path.Radiance / AverageValue(LaneMask(path.Flags)), wavelengths);
 
     // the first sample after a reset replaces the old sum
     float4 previous = path.SampleIndex == 0u ? float4(0.0f, 0.0f, 0.0f, 0.0f) : _Accumulation[path.PixelIndex];

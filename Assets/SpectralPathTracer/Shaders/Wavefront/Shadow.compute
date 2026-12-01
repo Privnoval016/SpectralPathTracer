@@ -8,6 +8,7 @@
 
 #include "../Include/Trace.hlsl"
 #include "../Include/Paths/Queues.hlsl"
+#include "../Include/Paths/Probe.hlsl"
 
 StructuredBuffer<GpuShadowRay> _ShadowRays;
 StructuredBuffer<uint> _ShadowQueue;
@@ -29,6 +30,11 @@ void Shadow(uint3 id : SV_DispatchThreadID)
     uint slot = _ShadowQueue[id.x];
     GpuShadowRay shadow = _ShadowRays[slot];
 
-    if (!Occluded(shadow.Origin, shadow.Direction, shadow.MaxDistance))
+    bool blocked = Occluded(shadow.Origin, shadow.Direction, shadow.MaxDistance);
+    if (!blocked)
         _Paths[slot].Radiance += shadow.Contribution;
+
+    // the inspector learns whether its shadow ray got through
+    if (shadow.ProbeVertex != 0u)
+        _ProbeVertices[shadow.ProbeVertex - 1u].Shadow = blocked ? PROBESHADOW_BLOCKED : PROBESHADOW_REACHED;
 }

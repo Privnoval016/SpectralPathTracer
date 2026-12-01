@@ -34,7 +34,7 @@ CBUFFER_START(FrameConstants)
     uint _StratifyWavelengths;
     uint _Upsampling;
     uint _LightSelection;
-    uint _Padding3;
+    uint _ProbePixel;
     uint _Padding4;
 CBUFFER_END
 

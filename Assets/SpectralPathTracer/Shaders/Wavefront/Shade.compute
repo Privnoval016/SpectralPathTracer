@@ -20,6 +20,7 @@
 #include "../Include/Paths/Queues.hlsl"
 #include "../Include/Sampling/Sampler.hlsl"
 #include "../Include/Paths/NextEvent.hlsl"
+#include "../Include/Paths/Probe.hlsl"
 
 uint _Depth;
 RWStructuredBuffer<GpuRay> _Rays;
@@ -65,6 +66,9 @@ void Shade(uint3 id : SV_DispatchThreadID)
     }
     else if (hit.Hit == 0u)
     {
+        if (IsProbed(path))
+            ProbeVertex(path, _Depth, ray.Origin + ray.Direction, PROBEEVENT_ESCAPE);
+
         path.Radiance += path.Throughput * SkySpectrum(ray.Direction, wavelengths); // the sky is a light too
         Finish(path);
     }
@@ -72,6 +76,11 @@ void Shade(uint3 id : SV_DispatchThreadID)
     {
         // the last vertex's shadow ray already counted the lights next-event estimation can reach
         bool countedByShadowRay = (path.Flags & PATHFLAGS_SAMPLED_LIGHTS) != 0u && surface.LightId >= 0;
+
+        // the inspector shows which lights this vertex counted
+        if (IsProbed(path))
+            ProbeVertex(path, _Depth, surface.Position, ProbeSurfaceEvent(surface.FrontFace && any(surface.Material.Emission != 0.0f), countedByShadowRay));
+
         if (surface.FrontFace && !countedByShadowRay)
             path.Radiance += path.Throughput * EmissionSpectrum(surface.Material, wavelengths); // lights emit from their front only
 
@@ -86,6 +95,9 @@ void Shade(uint3 id : SV_DispatchThreadID)
                 GpuShadowRay shadow;
                 if (SampleDirectLight(surface, wavelengths, path.Throughput, SampleLight3D(pixel, path.SampleIndex, _Depth), shadow))
                 {
+                    if (IsProbed(path))
+                        shadow.ProbeVertex = ProbeShadowRay(path, _Depth, shadow);
+
                     _ShadowRays[slot] = shadow;
                     Enqueue(_ShadowQueue, _Counters, QUEUEOFFSETS_SHADOW_QUEUE, slot);
                 }

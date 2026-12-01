@@ -16,7 +16,7 @@ namespace SpectralPathTracer
         public Vector3 Origin;
         public float MaxDistance; // the ray stops just short of the light point
         public Vector3 Direction;
-        public float Padding; // keeps the contribution on a 16 byte boundary
+        public uint ProbeVertex; // the inspector record it reports to plus 1, or 0 for paths nobody probes
         public Vector4 Contribution; // per lane, added to the path's radiance when nothing blocks the ray
     }
 }

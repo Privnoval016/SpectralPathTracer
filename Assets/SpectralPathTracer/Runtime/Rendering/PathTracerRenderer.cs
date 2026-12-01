@@ -33,6 +33,7 @@ namespace SpectralPathTracer
         private readonly LivePathStats _liveStats = new LivePathStats();
         private readonly DisplayCapture _capture = new DisplayCapture();
         private readonly AccumulationCapture _sumsCapture = new AccumulationCapture();
+        private readonly ProbeRecorder _probe = new ProbeRecorder();
         private readonly WaveScheduler _scheduler = new WaveScheduler();
 
         private RenderParams _params;
@@ -109,8 +110,14 @@ namespace SpectralPathTracer
             if (accumulating)
             {
                 BufferHandle livePaths = _liveStats.RecordClear(renderGraph);
-                RecordWavefront(renderGraph, frame, accumulation, spectralAccumulation, livePaths);
+                uint probePixel = PathProbe.PixelIndex(renderParams.RenderSize);
+                ProbeBuffers probe = _probe.Import(renderGraph, probePixel);
+                RecordWavefront(renderGraph, frame, accumulation, spectralAccumulation, livePaths, probe);
                 _liveStats.RecordReadback(renderGraph, livePaths);
+
+                // the inspector only reads back while it watches a pixel
+                if (probePixel != uint.MaxValue)
+                    _probe.RecordReadback(renderGraph, probe);
             }
             else
                 _scheduler.Idle();
@@ -135,6 +142,7 @@ namespace SpectralPathTracer
             _spectralAccumulation.Dispose();
             _constants.Dispose();
             _liveStats.Dispose();
+            _probe.Dispose();
             _sceneCompiler.Dispose();
         }
 
@@ -234,7 +242,8 @@ namespace SpectralPathTracer
                 _LockedWavelength = renderParams.Spectral || renderParams.SplitScreen ? renderParams.LockedWavelength : 0f,
                 _StratifyWavelengths = renderParams.StratifyWavelengths ? 1u : 0u,
                 _Upsampling = (uint)renderParams.Upsampling,
-                _LightSelection = (uint)renderParams.LightSelection
+                _LightSelection = (uint)renderParams.LightSelection,
+                _ProbePixel = PathProbe.PixelIndex(renderParams.RenderSize)
             };
         }
 
@@ -247,8 +256,9 @@ namespace SpectralPathTracer
          * <param name="accumulation">The running sums to add this frame's samples to.</param>
          * <param name="spectralAccumulation">The spectral image's sums in split screen.</param>
          * <param name="livePaths">The per-depth live path counts, cleared this frame.</param>
+         * <param name="probe">The path inspector's records.</param>
          */
-        private void RecordWavefront(RenderGraph renderGraph, in FrameContext frame, BufferHandle accumulation, BufferHandle spectralAccumulation, BufferHandle livePaths)
+        private void RecordWavefront(RenderGraph renderGraph, in FrameContext frame, BufferHandle accumulation, BufferHandle spectralAccumulation, BufferHandle livePaths, in ProbeBuffers probe)
         {
             SceneBuffers scene = _sceneCompiler.Import(renderGraph);
 
@@ -266,11 +276,11 @@ namespace SpectralPathTracer
                 if (frame.Params.SplitScreen)
                 {
                     // the same wave twice on the same random numbers, so the halves differ only in how color is carried
-                    RecordWave(renderGraph, frame.InMode(false), scene, accumulation, livePaths, waveStart);
-                    RecordWave(renderGraph, frame.InMode(true), scene, spectralAccumulation, livePaths, waveStart);
+                    RecordWave(renderGraph, frame.InMode(false), scene, accumulation, livePaths, waveStart, probe);
+                    RecordWave(renderGraph, frame.InMode(true), scene, spectralAccumulation, livePaths, waveStart, probe);
                 }
                 else
-                    RecordWave(renderGraph, frame, scene, accumulation, livePaths, waveStart);
+                    RecordWave(renderGraph, frame, scene, accumulation, livePaths, waveStart, probe);
 
                 if (_scheduler.Advance(wavesPerSample))
                     _sampleCount++;
@@ -287,27 +297,28 @@ namespace SpectralPathTracer
          * <param name="accumulation">The running sums to add this wave's samples to.</param>
          * <param name="livePaths">The per-depth live path counts.</param>
          * <param name="waveStart">The first pixel the wave covers.</param>
+         * <param name="probe">The path inspector's records.</param>
          */
-        private void RecordWave(RenderGraph renderGraph, in FrameContext frame, in SceneBuffers scene, BufferHandle accumulation, BufferHandle livePaths, int waveStart)
+        private void RecordWave(RenderGraph renderGraph, in FrameContext frame, in SceneBuffers scene, BufferHandle accumulation, BufferHandle livePaths, int waveStart, in ProbeBuffers probe)
         {
             int waveCount = Mathf.Min(WaveSize, frame.PixelCount - waveStart);
-            PathBuffers paths = _generateStage.Record(renderGraph, frame, scene, waveStart, waveCount, _sampleCount);
+            PathBuffers paths = _generateStage.Record(renderGraph, frame, scene, waveStart, waveCount, _sampleCount, probe);
 
             // depth 0 is the camera ray's hit, so N bounces take N + 1 passes
             for (int depth = 0; depth <= frame.MaxBounces; depth++)
             {
                 _intersectStage.Record(renderGraph, frame, paths, scene, depth);
-                _shadeStage.Record(renderGraph, frame, paths, scene, depth);
+                _shadeStage.Record(renderGraph, frame, paths, scene, depth, probe);
 
                 // only the live paths Shade queued get dispatched next, so after the last bounce nothing needs to read the queue
                 if (depth < frame.MaxBounces)
                 {
                     _argsStage.Record(renderGraph, paths, depth, livePaths);
-                    _shadowStage.Record(renderGraph, paths, scene); // after Args, which sizes its dispatch
+                    _shadowStage.Record(renderGraph, paths, scene, probe); // after Args, which sizes its dispatch
                 }
             }
 
-            _resolveStage.Record(renderGraph, frame, paths, accumulation);
+            _resolveStage.Record(renderGraph, frame, paths, accumulation, probe);
         }
 
         #endregion

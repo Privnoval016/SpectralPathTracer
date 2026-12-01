@@ -34,6 +34,7 @@ namespace SpectralPathTracer
             public LocalKeyword SpectralKeyword;
             public bool Spectral;
             public SceneBuffers Scene;
+            public ProbeBuffers Probe;
         }
 
         public GenerateStage(ComputeShader shader) : base(shader, KernelName)
@@ -50,9 +51,10 @@ namespace SpectralPathTracer
          * <param name="waveStart">The first pixel the wave covers.</param>
          * <param name="count">How many pixels, and so path slots, the wave covers.</param>
          * <param name="sampleIndex">The sample the wave's paths belong to.</param>
+         * <param name="probe">The path inspector's records.</param>
          * <returns>The wave's buffers, valid for this frame's render graph.</returns>
          */
-        public PathBuffers Record(RenderGraph renderGraph, in FrameContext frame, in SceneBuffers scene, int waveStart, int count, uint sampleIndex)
+        public PathBuffers Record(RenderGraph renderGraph, in FrameContext frame, in SceneBuffers scene, int waveStart, int count, uint sampleIndex, in ProbeBuffers probe)
         {
             var desc = new BufferDesc(count, UnsafeUtility.SizeOf<GpuRay>(), GraphicsBuffer.Target.Structured) { name = "PathTracerRays" };
             BufferHandle rays = renderGraph.CreateBuffer(desc);
@@ -98,6 +100,7 @@ namespace SpectralPathTracer
             passData.SpectralKeyword = SpectralKeyword;
             passData.Spectral = frame.Spectral;
             passData.Scene = scene;
+            passData.Probe = probe;
 
             builder.UseBuffer(rays, AccessFlags.Write);
             builder.UseBuffer(paths, AccessFlags.Write);
@@ -106,6 +109,7 @@ namespace SpectralPathTracer
             builder.UseBuffer(args, AccessFlags.Write);
             builder.UseBuffer(frame.Constants, AccessFlags.Read);
             scene.Declare(builder); // spectral paths draw their wavelength from the scene's distribution
+            probe.Declare(builder);
             builder.AllowGlobalStateModification(true); // the keyword is state on the shader, outside the graph's resources
 
             // static to reject captured variables from the outer scope
@@ -124,6 +128,7 @@ namespace SpectralPathTracer
                 cmd.SetComputeIntParam(data.Shader, ShaderIDs.SampleIndexID, (int)data.SampleIndex); // the bits arrive unchanged in the uint uniform
                 SetFrameConstants(cmd, data.Shader, data.Constants);
                 data.Scene.Bind(cmd, data.Shader, data.Kernel);
+                data.Probe.Bind(cmd, data.Shader, data.Kernel);
                 cmd.DispatchCompute(data.Shader, data.Kernel, data.Groups, 1, 1);
             });
 

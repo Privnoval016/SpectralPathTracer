@@ -24,6 +24,11 @@
 #include "../../Runtime/Rendering/GpuData/QueueSizes.cs.hlsl"
 #include "../../Runtime/Rendering/GpuData/QueueOffsets.cs.hlsl"
 #include "../../Runtime/Rendering/GpuData/GpuShadowRay.cs.hlsl"
+#include "../../Runtime/Rendering/GpuData/ProbeSizes.cs.hlsl"
+#include "../../Runtime/Rendering/GpuData/ProbeEvent.cs.hlsl"
+#include "../../Runtime/Rendering/GpuData/ProbeShadow.cs.hlsl"
+#include "../../Runtime/Rendering/GpuData/GpuProbePath.cs.hlsl"
+#include "../../Runtime/Rendering/GpuData/GpuProbeVertex.cs.hlsl"
 
 #include "../../Runtime/Scene/GpuData/ShapeType.cs.hlsl"
 #include "../../Runtime/Scene/GpuData/MaterialType.cs.hlsl"

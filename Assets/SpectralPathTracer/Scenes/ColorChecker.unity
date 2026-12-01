@@ -992,6 +992,88 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1154979629
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1154979631}
+  - component: {fileID: 1154979630}
+  m_Layer: 0
+  m_Name: Path Inspector
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 0
+--- !u!114 &1154979630
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1154979629}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b53be62c408784d7ea060fdd3e872258, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SpectralPathTracer.Tools::SpectralPathTracer.PathInspector
+  <Settings>k__BackingField: {fileID: 11400000, guid: 20b49b96c96244a89ac6e3c4dde2d26b, type: 2}
+  <Pixel>k__BackingField: {x: 480, y: 270}
+  <Pick>k__BackingField:
+    m_Name: Pick
+    m_Type: 1
+    m_ExpectedControlType: 
+    m_Id: f67fb153-47f5-499a-bfd5-8d7048fb4077
+    m_Processors: 
+    m_Interactions: 
+    m_SingletonActionBindings:
+    - m_Name: 
+      m_Id: 8fd7be1f-a2dc-4568-95c8-e580731b1208
+      m_Path: <Keyboard>/p
+      m_Interactions: 
+      m_Processors: 
+      m_Groups: 
+      m_Action: Pick
+      m_Flags: 0
+    m_Flags: 0
+  <Point>k__BackingField:
+    m_Name: Point
+    m_Type: 0
+    m_ExpectedControlType: 
+    m_Id: 02074a27-2fea-49c4-8410-b8ac2e943eea
+    m_Processors: 
+    m_Interactions: 
+    m_SingletonActionBindings:
+    - m_Name: 
+      m_Id: 8bcba992-921d-49ba-872b-c0c43f2a5394
+      m_Path: <Pointer>/position
+      m_Interactions: 
+      m_Processors: 
+      m_Groups: 
+      m_Action: Point
+      m_Flags: 0
+    m_Flags: 0
+  <ShowPanel>k__BackingField: 1
+  <EscapeLength>k__BackingField: 0.3
+--- !u!4 &1154979631
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1154979629}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1156157384
 GameObject:
   m_ObjectHideFlags: 0
@@ -1911,3 +1993,4 @@ SceneRoots:
   - {fileID: 576717069}
   - {fileID: 1366054838}
   - {fileID: 1110930212}
+  - {fileID: 1154979631}

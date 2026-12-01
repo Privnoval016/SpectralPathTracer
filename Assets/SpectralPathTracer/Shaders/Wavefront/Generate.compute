@@ -14,6 +14,7 @@
 #include "../Include/Spectrum/SampledSpectrum.hlsl"
 #include "../Include/Sampling/Sampler.hlsl"
 #include "../Include/Paths/Queues.hlsl"
+#include "../Include/Paths/Probe.hlsl"
 
 uint2 _Resolution;
 uint _WaveStart;
@@ -74,6 +75,10 @@ void Generate(uint3 id : SV_DispatchThreadID)
     StoreWavelengths(path, SampleWavelengths(u));
 
     StorePath(_Paths, id.x, path);
+
+    // the inspector keeps the probed pixel's paths
+    if (IsProbed(path))
+        StartProbe(path, ray.Origin);
 
     // every slot starts alive, so queue A holds the whole wave
     _QueueOut[id.x] = id.x;

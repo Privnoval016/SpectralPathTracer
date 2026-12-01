@@ -11,7 +11,7 @@ struct GpuShadowRay
     float3 Origin;
     float MaxDistance;
     float3 Direction;
-    float Padding;
+    uint ProbeVertex;
     float4 Contribution;
 };
 

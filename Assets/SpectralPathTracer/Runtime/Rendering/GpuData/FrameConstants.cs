@@ -51,7 +51,7 @@ namespace SpectralPathTracer
 
         public uint _Upsampling; // 240, Upsampling: how linear sRGB colors become spectra
         public uint _LightSelection; // 244, LightSelection: how next-event estimation picks a light
-        public uint _Padding3; // 248
+        public uint _ProbePixel; // 248, the pixel the path inspector records, or 0xFFFFFFFF for none
         public uint _Padding4; // 252
 
         // size = 256, a multiple of 16

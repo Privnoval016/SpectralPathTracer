@@ -119,5 +119,23 @@ namespace SpectralPathTracer
         {
             return SrgbToXyz.MultiplyVector(rgb);
         }
+
+        /**
+         * <summary>
+         * The hue of one wavelength as a label color, the CPU twin of WavelengthTint.
+         * </summary>
+         * <param name="lambda">The wavelength in nm.</param>
+         * <returns>The linear sRGB tint with its brightest channel at 1.</returns>
+         */
+        public static Vector3 WavelengthTint(float lambda)
+        {
+            Vector3 rgb = XyzToLinearSrgb(MatchingFunctions(lambda));
+
+            // add white until it fits then scale so the brightest channel is 1
+            rgb -= Vector3.one * Mathf.Min(0f, Mathf.Min(rgb.x, Mathf.Min(rgb.y, rgb.z)));
+
+
+            return rgb / Mathf.Max(Mathf.Max(rgb.x, Mathf.Max(rgb.y, rgb.z)), 1e-6f);
+        }
     }
 }

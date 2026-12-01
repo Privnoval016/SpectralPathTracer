@@ -30,6 +30,7 @@ namespace SpectralPathTracer
             public BufferHandle ShadowQueue;
 
             public SceneBuffers Scene;
+            public ProbeBuffers Probe;
             public BufferHandle Constants;
             public LocalKeyword SpectralKeyword;
             public bool Spectral;
@@ -49,8 +50,9 @@ namespace SpectralPathTracer
          * <param name="paths">The rays and path states, where each path's state is updated by this stage.</param>
          * <param name="scene">The scene's object and material buffers, imported this frame.</param>
          * <param name="depth">Which hit along the path this is; 0 is the camera ray's.</param>
+         * <param name="probe">The path inspector's records.</param>
          */
-        public void Record(RenderGraph renderGraph, in FrameContext frame, in PathBuffers paths, in SceneBuffers scene, int depth)
+        public void Record(RenderGraph renderGraph, in FrameContext frame, in PathBuffers paths, in SceneBuffers scene, int depth, in ProbeBuffers probe)
         {
             using var builder = renderGraph.AddComputePass("Path Tracer: Shade", out PassData passData);
 
@@ -73,6 +75,7 @@ namespace SpectralPathTracer
             passData.ShadowQueue = paths.ShadowQueue;
 
             passData.Scene = scene;
+            passData.Probe = probe;
             passData.Constants = frame.Constants;
             passData.SpectralKeyword = SpectralKeyword;
             passData.Spectral = frame.Spectral;
@@ -87,6 +90,7 @@ namespace SpectralPathTracer
             builder.UseBuffer(paths.ShadowRays, AccessFlags.Write);
             builder.UseBuffer(paths.ShadowQueue, AccessFlags.Write);
             scene.Declare(builder);
+            probe.Declare(builder);
             builder.UseBuffer(frame.Constants, AccessFlags.Read);
             builder.AllowGlobalStateModification(true); // the keyword is state on the shader, outside the graph's resources
 
@@ -107,6 +111,7 @@ namespace SpectralPathTracer
                 cmd.SetComputeBufferParam(data.Shader, data.Kernel, ShaderIDs.ShadowRaysID, data.ShadowRays);
                 cmd.SetComputeBufferParam(data.Shader, data.Kernel, ShaderIDs.ShadowQueueID, data.ShadowQueue);
                 data.Scene.Bind(cmd, data.Shader, data.Kernel);
+                data.Probe.Bind(cmd, data.Shader, data.Kernel);
                 SetFrameConstants(cmd, data.Shader, data.Constants);
                 cmd.DispatchCompute(data.Shader, data.Kernel, data.Args, 0); // the group count comes from the GPU
             });
