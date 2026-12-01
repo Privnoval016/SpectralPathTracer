@@ -131,23 +131,12 @@ namespace SpectralPathTracer
 
         private static Vector3 Lab(float[] reflectance, Vector3[] weights)
         {
-            Vector3 xyz = Xyz(reflectance, weights);
             Vector3 white = Vector3.zero;
             foreach (Vector3 weight in weights)
                 white += weight;
 
-            float fx = LabCurve(xyz.x / white.x);
-            float fy = LabCurve(xyz.y / white.y);
-            float fz = LabCurve(xyz.z / white.z);
 
-
-            return new Vector3(116f * fy - 16f, 500f * (fx - fy), 200f * (fy - fz));
-        }
-
-        // CIELAB's cube root with its straight segment near black
-        private static float LabCurve(float t)
-        {
-            return t > 216f / 24389f ? Mathf.Pow(t, 1f / 3f) : (24389f / 27f * t + 16f) / 116f;
+            return Cielab.FromXyz(Xyz(reflectance, weights), white);
         }
 
         // A A^T for the 3 by N matrix whose columns are the weights

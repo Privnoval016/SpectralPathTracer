@@ -16,8 +16,6 @@ namespace SpectralPathTracer
 
         private const float WavelengthRange = Cie.LastWavelength - Cie.FirstWavelength; // 470 nm so it maps the fit onto [0, 1]
 
-        private const float LabDelta = 6f / 29f; // cube root is basically linear below this
-
         #endregion
 
         #region Private Fields
@@ -43,7 +41,7 @@ namespace SpectralPathTracer
             // damped least squared damped least squared
 
 
-            Vector3 target = Lab(Cie.LinearSrgbToXyz(rgb), out _);
+            Vector3 target = Cielab.FromXyz(Cie.LinearSrgbToXyz(rgb), White);
             float cost = Cost(coefficients, target, out Vector3 residual, out Matrix4x4 jacobian); // cost = |residual|^2, jacobian = d residual / d coefficients
             float damping = InitialDamping;
 
@@ -121,7 +119,7 @@ namespace SpectralPathTracer
          */
         public static Vector3 SrgbToLab(Vector3 rgb)
         {
-            return Lab(Cie.LinearSrgbToXyz(rgb), out _);
+            return Cielab.FromXyz(Cie.LinearSrgbToXyz(rgb), White);
         }
 
         #region Helpers
@@ -164,53 +162,10 @@ namespace SpectralPathTracer
 
 
             // more chain rule: d lab / d c = (d lab / d xyz) (d xyz / d c)
-            residual = Lab(xyz, out Matrix4x4 labByXyz) - target;
+            residual = Cielab.FromXyz(xyz, White, out Matrix4x4 labByXyz) - target;
             jacobian = labByXyz * xyzByCoefficients;
 
             return Vector3.Dot(residual, residual);
-        }
-
-        /**
-         * <summary>
-         * Converts XYZ to CIELAB relative to D65, with its derivative.
-         * </summary>
-         * <param name="xyz">The color in XYZ.</param>
-         * <param name="labByXyz">d lab / d xyz, rows L a b and columns X Y Z.</param>
-         * <returns>The color in CIELAB.</returns>
-         */
-        private static Vector3 Lab(Vector3 xyz, out Matrix4x4 labByXyz)
-        {
-            Vector3 f = Vector3.zero, slope = Vector3.zero;
-            for (int axis = 0; axis < 3; axis++)
-            {
-                float t = xyz[axis] / White[axis];
-
-                // a cube root for most colors and a straight line near black where the root gets too steep
-                // we do this because the exact cube root stops being differentiable at zero, which makes the jacobian blow up for black
-                if (t > LabDelta * LabDelta * LabDelta)
-                {
-                    f[axis] = Mathf.Pow(t, 1f / 3f);
-                    slope[axis] = 1f / (3f * f[axis] * f[axis] * White[axis]);
-                }
-                else
-                {
-                    f[axis] = t / (3f * LabDelta * LabDelta) + 4f / 29f;
-                    slope[axis] = 1f / (3f * LabDelta * LabDelta * White[axis]);
-                }
-            }
-
-            // L follows Y alone, a compares X with Y, b compares Y with Z
-            labByXyz = new Matrix4x4
-            {
-                m00 = 0f,                  m01 = 116f * slope.y,     m02 = 0f,
-                m10 = 500f * slope.x,      m11 = -500f * slope.y,    m12 = 0f,
-                m20 = 0f,                  m21 = 200f * slope.y,     m22 = -200f * slope.z,
-
-                m33 = 1f
-            };
-
-
-            return new Vector3(116f * f.y - 16f, 500f * (f.x - f.y), 200f * (f.y - f.z));
         }
 
         /**

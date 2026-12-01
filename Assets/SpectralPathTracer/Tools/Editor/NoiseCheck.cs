@@ -3,7 +3,6 @@ using System.IO;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using Object = UnityEngine.Object;
 
 namespace SpectralPathTracer
 {
@@ -16,9 +15,6 @@ namespace SpectralPathTracer
         private const string Folder = "Recordings/NoiseReferences"; // git-ignored, next to the movie frames
 
         #endregion
-
-        // the Game view's class is internal to the Editor, so it can only be found by name
-        private static readonly Type GameViewType = typeof(EditorWindow).Assembly.GetType("UnityEditor.GameView");
 
         /**
          * <summary>
@@ -57,8 +53,7 @@ namespace SpectralPathTracer
             AccumulationCapture.Request((means, size) => onCaptured(LinearSrgb(means), size, (int)means[0].a));
 
             // a converged image stops repainting, so draw one more frame to take the request
-            foreach (Object view in Resources.FindObjectsOfTypeAll(GameViewType))
-                ((EditorWindow)view).Repaint();
+            GameViews.Repaint();
         }
 
         /**

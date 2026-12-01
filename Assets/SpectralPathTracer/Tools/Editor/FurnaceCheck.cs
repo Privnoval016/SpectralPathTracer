@@ -9,9 +9,6 @@ namespace SpectralPathTracer
     // anything else in the furnace means a weight, a pdf or a leak is wrong
     public static class FurnaceCheck
     {
-        // the Game view's class is internal to the Editor, so it can only be found by name
-        private static readonly Type GameViewType = typeof(EditorWindow).Assembly.GetType("UnityEditor.GameView");
-
         /**
          * <summary>
          * Measures the accumulated image and logs its mean, min, max and sample counts.
@@ -23,8 +20,7 @@ namespace SpectralPathTracer
             AccumulationCapture.Request(Report);
 
             // a converged image stops repainting, so draw one more frame to take the request
-            foreach (Object view in Resources.FindObjectsOfTypeAll(GameViewType))
-                ((EditorWindow)view).Repaint();
+            GameViews.Repaint();
         }
 
         private static void Report(Color[] means, Vector2Int size)
