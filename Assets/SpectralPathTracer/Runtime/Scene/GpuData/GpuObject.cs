@@ -16,5 +16,7 @@ namespace SpectralPathTracer
         public int MediumIn; // -1 for vacuum
         public int MediumOut; // -1 for vacuum
         public int UvMapping; // UvMapping
+        public int PlaneStart; // the shape's first plane in the plane table
+        public int PlaneCount; // 0 for shapes that aren't convex
     }
 }

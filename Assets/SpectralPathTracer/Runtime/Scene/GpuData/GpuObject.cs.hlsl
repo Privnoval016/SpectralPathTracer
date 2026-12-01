@@ -16,6 +16,8 @@ struct GpuObject
     int MediumIn;
     int MediumOut;
     int UvMapping;
+    int PlaneStart;
+    int PlaneCount;
 };
 
 

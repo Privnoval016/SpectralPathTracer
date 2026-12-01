@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace SpectralPathTracer
@@ -51,6 +52,17 @@ namespace SpectralPathTracer
             light = default;
             problem = null; // shapes like planes can never be lights so there is nothing to report
             return false;
+        }
+
+        /**
+         * <summary>
+         * Adds the shape's faces as planes (n, h) in its local space, where n . x <= h inside.
+         * </summary>
+         * <param name="planes">The plane table being built.</param>
+         */
+        public virtual void AddPlanes(List<Vector4> planes)
+        {
+            // only convex solids have faces
         }
 
         protected virtual void OnEnable()

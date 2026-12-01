@@ -11,6 +11,7 @@
 #include "Common.hlsl"
 #include "Shapes/Quadric.hlsl"
 #include "Shapes/Quad.hlsl"
+#include "Shapes/Convex.hlsl"
 
 // bound together by SceneBuffers.Bind
 StructuredBuffer<GpuObject> _Objects;
@@ -25,6 +26,8 @@ uint _ObjectCount;
 StructuredBuffer<GpuLight> _Lights; // the objects next-event estimation can aim at
 uint _LightCount;
 StructuredBuffer<GpuAliasEntry> _LightAlias;
+
+StructuredBuffer<float4> _Planes; // convex faces as (n, h) in each shape's local space
 
 /**
  * <summary>
@@ -54,7 +57,7 @@ GpuMaterial LoadMaterial(StructuredBuffer<GpuMaterial> materials, uint index)
 
 /**
  * <summary>
- * Computes the intersection of a ray with an object, which can be a quadric or a quad.
+ * Computes the intersection of a ray with an object, which can be a quadric, a quad or a convex solid.
  * </summary>
  * <param name="obj">The object to test for intersection.</param>
  * <param name="origin">The origin of the ray in world space.</param>
@@ -66,13 +69,18 @@ GpuMaterial LoadMaterial(StructuredBuffer<GpuMaterial> materials, uint index)
 bool IntersectObject(GpuObject obj, float3 origin, float3 direction, float tmin, out float t)
 {
     bool hit = false;
+    t = 0.0f;
     if (obj.Type == SHAPETYPE_QUADRIC)
     {
         hit = IntersectQuadric(obj.Quadric, origin, direction, tmin, t);
     }
-    else
+    else if (obj.Type == SHAPETYPE_QUAD)
     {
         hit = IntersectQuad(obj.WorldToLocal, origin, direction, tmin, t);
+    }
+    else if (obj.Type == SHAPETYPE_CONVEX)
+    {
+        hit = IntersectConvex(_Planes, obj.WorldToLocal, obj.PlaneStart, obj.PlaneCount, origin, direction, tmin, t);
     }
 
     return hit;
@@ -80,7 +88,7 @@ bool IntersectObject(GpuObject obj, float3 origin, float3 direction, float tmin,
 
 /**
  * <summary>
- * Computes the surface normal at a given position on an object, which can be a quadric or a quad.
+ * Computes the surface normal at a given position on an object, which can be a quadric, a quad or a convex solid.
  * </summary>
  * <param name="obj">The object to compute the normal for.</param>
  * <param name="position">The position on the object's surface in world space.</param>
@@ -93,9 +101,13 @@ float3 ObjectNormal(GpuObject obj, float3 position)
     {
         normal = QuadricNormal(obj.Quadric, position);
     }
-    else
+    else if (obj.Type == SHAPETYPE_QUAD)
     {
         normal = QuadNormal(obj.WorldToLocal, position);
+    }
+    else if (obj.Type == SHAPETYPE_CONVEX)
+    {
+        normal = ConvexNormal(_Planes, obj.WorldToLocal, obj.PlaneStart, obj.PlaneCount, position);
     }
 
     return normal;

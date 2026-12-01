@@ -19,6 +19,7 @@ namespace SpectralPathTracer
         private readonly MaterialTable _materials;
         private readonly WavelengthTable _wavelengths = new WavelengthTable();
         private readonly LightTable _lights = new LightTable();
+        private readonly PlaneTable _planes = new PlaneTable();
 
         #endregion
 
@@ -62,6 +63,7 @@ namespace SpectralPathTracer
                 _objects.Upload(_objectData);
                 _materials.Upload();
                 _lights.Upload();
+                _planes.Upload();
                 _changes.Remember();
             }
 
@@ -81,7 +83,7 @@ namespace SpectralPathTracer
          */
         public SceneBuffers Import(RenderGraph renderGraph)
         {
-            return new SceneBuffers(_objects.Import(renderGraph), _materials.ImportMaterials(renderGraph), _materials.ImportSpectra(renderGraph), _materials.ImportLines(renderGraph), _wavelengths.Import(renderGraph), _materials.ImportTextureColors(renderGraph), _materials.ImportTextureCoefficients(renderGraph), ObjectCount, _lights.Import(renderGraph), _lights.Count, _lights.ImportAlias(renderGraph));
+            return new SceneBuffers(_objects.Import(renderGraph), _materials.ImportMaterials(renderGraph), _materials.ImportSpectra(renderGraph), _materials.ImportLines(renderGraph), _wavelengths.Import(renderGraph), _materials.ImportTextureColors(renderGraph), _materials.ImportTextureCoefficients(renderGraph), ObjectCount, _lights.Import(renderGraph), _lights.Count, _lights.ImportAlias(renderGraph), _planes.Import(renderGraph));
         }
 
 
@@ -91,6 +93,7 @@ namespace SpectralPathTracer
             _materials.Dispose();
             _wavelengths.Dispose();
             _lights.Dispose();
+            _planes.Dispose();
         }
 
         #region Helpers
@@ -100,12 +103,14 @@ namespace SpectralPathTracer
             _objectData.Clear();
             _materials.Clear();
             _lights.Clear();
+            _planes.Clear();
 
             IReadOnlyList<TracedShape> shapes = TracedRegistry.Shapes;
             for (int i = 0; i < shapes.Count; i++)
             {
                 TracedShape shape = shapes[i];
                 int materialIndex = _materials.IndexFor(shape); // once, since a shape with an emitter adds its own entry
+                int planeStart = _planes.Add(shape, out int planeCount);
 
                 // each shape supplies its own matrices, so every record is filled the same way
                 var gpuObject = new GpuObject
@@ -117,7 +122,9 @@ namespace SpectralPathTracer
                     LightId = _lights.Add(shape, i, _materials.EmissionOf(materialIndex)),
                     MediumIn = -1,
                     MediumOut = -1,
-                    UvMapping = (int)shape.Uv
+                    UvMapping = (int)shape.Uv,
+                    PlaneStart = planeStart,
+                    PlaneCount = planeCount
                 };
                 _objectData.Add(gpuObject);
             }
