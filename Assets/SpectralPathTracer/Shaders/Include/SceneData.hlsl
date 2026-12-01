@@ -57,7 +57,7 @@ GpuMaterial LoadMaterial(StructuredBuffer<GpuMaterial> materials, uint index)
 
 /**
  * <summary>
- * Computes the intersection of a ray with an object, which can be a quadric, a quad or a convex solid.
+ * Computes the intersection of a ray with an object which can be a quadric, a quad or a convex solid.
  * </summary>
  * <param name="obj">The object to test for intersection.</param>
  * <param name="origin">The origin of the ray in world space.</param>
@@ -71,24 +71,18 @@ bool IntersectObject(GpuObject obj, float3 origin, float3 direction, float tmin,
     bool hit = false;
     t = 0.0f;
     if (obj.Type == SHAPETYPE_QUADRIC)
-    {
         hit = IntersectQuadric(obj.Quadric, origin, direction, tmin, t);
-    }
     else if (obj.Type == SHAPETYPE_QUAD)
-    {
         hit = IntersectQuad(obj.WorldToLocal, origin, direction, tmin, t);
-    }
     else if (obj.Type == SHAPETYPE_CONVEX)
-    {
         hit = IntersectConvex(_Planes, obj.WorldToLocal, obj.PlaneStart, obj.PlaneCount, origin, direction, tmin, t);
-    }
 
     return hit;
 }
 
 /**
  * <summary>
- * Computes the surface normal at a given position on an object, which can be a quadric, a quad or a convex solid.
+ * Computes the surface normal at a given position on an object which can be a quadric, a quad or a convex solid.
  * </summary>
  * <param name="obj">The object to compute the normal for.</param>
  * <param name="position">The position on the object's surface in world space.</param>
@@ -98,17 +92,11 @@ float3 ObjectNormal(GpuObject obj, float3 position)
 {
     float3 normal = float3(0.0f, 0.0f, 0.0f);
     if (obj.Type == SHAPETYPE_QUADRIC)
-    {
         normal = QuadricNormal(obj.Quadric, position);
-    }
     else if (obj.Type == SHAPETYPE_QUAD)
-    {
         normal = QuadNormal(obj.WorldToLocal, position);
-    }
     else if (obj.Type == SHAPETYPE_CONVEX)
-    {
         normal = ConvexNormal(_Planes, obj.WorldToLocal, obj.PlaneStart, obj.PlaneCount, position);
-    }
 
     return normal;
 }

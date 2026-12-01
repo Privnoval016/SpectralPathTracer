@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace SpectralPathTracer
 {
-    // the path inspector's hook into the renderer, which records one pixel's paths and spectrum while Pixel is set
+    // the path inspector's hook into the renderer which records one pixel's paths and spectrum while Pixel is set
     public static class PathProbe
     {
         #region Properties

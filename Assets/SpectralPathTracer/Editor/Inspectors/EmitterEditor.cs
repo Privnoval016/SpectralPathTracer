@@ -19,7 +19,7 @@ namespace SpectralPathTracer
             DrawPropertiesExcluding(serializedObject, HiddenFields());
             serializedObject.ApplyModifiedProperties();
 
-            // resolved by the same code the renderer uses, so the preview can't disagree with the render
+            // resolved by the same code the renderer uses so the preview can't disagree with the render
             ResolvedEmission emission = EmissionResolver.EmitterEmission((Emitter)target);
             SpectrumPreview.Draw("Emission", lambda => emission.At(lambda, SpectrumPreview.SigmoidTable), emission.Rgb, 0f, emission.Lines?.Select(line => line.x));
         }

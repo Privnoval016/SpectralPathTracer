@@ -5,7 +5,7 @@ namespace SpectralPathTracer
 {
     /**
      * <summary>
-     * Everything outside the scene that changes the rendered image, so any change restarts the sums.
+     * Everything outside the scene that changes the rendered image so any change restarts the sums.
      * </summary>
      */
     public readonly struct RenderParams : IEquatable<RenderParams>

@@ -41,7 +41,7 @@ namespace SpectralPathTracer
             Drag.Disable();
             Point.Disable();
 
-            // the settings value takes over again, so a Play Mode drag never changes the asset
+            // the settings value takes over again so a Play Mode drag never changes the asset
             PathTracerOverrides.SplitPosition = null;
             _dragging = false;
         }
@@ -52,7 +52,7 @@ namespace SpectralPathTracer
             Vector2 pointer = Point.ReadValue<Vector2>();
             float position = PathTracerOverrides.SplitPosition ?? Settings.SplitPosition;
 
-            // a drag only starts on the line, so clicks anywhere else stay free
+            // a drag only starts on the line so clicks anywhere else stay free
             if (Drag.WasPressedThisFrame())
                 _dragging = Mathf.Abs(pointer.x - (image.x + position * image.width)) <= GrabDistance;
 
@@ -60,7 +60,7 @@ namespace SpectralPathTracer
                 _dragging = false;
 
 
-            // where the cursor is in the image, not the window, so the line stays under it
+            // where the cursor is in the image, not the window so the line stays under it
             if (_dragging)
                 PathTracerOverrides.SplitPosition = Mathf.Clamp01((pointer.x - image.x) / image.width);
         }

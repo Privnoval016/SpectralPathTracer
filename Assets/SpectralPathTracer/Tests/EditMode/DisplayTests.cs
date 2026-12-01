@@ -55,7 +55,7 @@ namespace SpectralPathTracer
         [Test]
         public void SumsAreDividedBySampleCount()
         {
-            // the inputs stand for sums of 4 samples, so the displayed mean is a quarter of each
+            // the inputs stand for sums of 4 samples so the displayed mean is a quarter of each
             float[] outputs = Run(exposureScale: 1f, applyExposure: true, showGrayRamp: false, sampleCount: 4);
             for (int i = 0; i < Inputs.Length; i++)
                 Assert.That(outputs[i], Is.EqualTo(Mathf.Clamp01(Inputs[i] / 4f)).Within(Tolerance), $"Input {Inputs[i]}");

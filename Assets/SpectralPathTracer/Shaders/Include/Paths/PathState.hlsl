@@ -1,6 +1,6 @@
 /**
  * <summary>
- * Reads and writes a path's state and flags, so kernels never touch the buffer layout directly.
+ * Reads and writes a path's state and flags so kernels never touch the buffer layout directly.
  * </summary>
  */
 
@@ -73,7 +73,7 @@ void StorePath(RWStructuredBuffer<GpuPathState> paths, uint index, GpuPathState 
 
 /**
  * <summary>
- * Ends every lane but the hero, light already gathered included, so the hero alone stands for the sample.
+ * Ends every lane but the hero, light already gathered included so the hero alone stands for the sample.
  * </summary>
  * <param name="path">The path.</param>
  */

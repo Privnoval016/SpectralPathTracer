@@ -1,6 +1,6 @@
 /**
  * <summary>
- * Ends dim paths at random and boosts the survivors, so the average stays exact.
+ * Ends dim paths at random and boosts the survivors so the average stays exact.
  * </summary>
  */
 

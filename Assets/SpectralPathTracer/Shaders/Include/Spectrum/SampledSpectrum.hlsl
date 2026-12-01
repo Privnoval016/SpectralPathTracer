@@ -1,6 +1,6 @@
 /**
  * <summary>
- * The per-lane values a path carries, which are four wavelengths in spectral mode or (r, g, b, 0) in RGB mode.
+ * The per-lane values a path carries which are four wavelengths in spectral mode or (r, g, b, 0) in RGB mode.
  * </summary>
  */
 
@@ -60,7 +60,7 @@ float3 SpectrumToColor(SampledSpectrum spectrum, SampledWavelengths wavelengths)
 uint StartingLanes()
 {
 #ifdef SPECTRAL
-    // a locked wavelength is a single wavelength, so only the hero lane carries it
+    // a locked wavelength is a single wavelength so only the hero lane carries it
     return _LockedWavelength > 0.0f ? PATHFLAGS_LANE0 : ALL_LANES;
 #else
     return ALL_LANES;

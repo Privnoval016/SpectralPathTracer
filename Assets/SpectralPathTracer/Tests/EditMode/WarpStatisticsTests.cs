@@ -41,6 +41,7 @@ namespace SpectralPathTracer
          * <summary>
          * Floor and ceiling (+-y), the basis's sign flip (+-z), a side wall (+x) and two oblique normals.
          * </summary>
+         * <returns>The normals to test.</returns>
          */
         private static IEnumerable<Vector3> Normals()
         {

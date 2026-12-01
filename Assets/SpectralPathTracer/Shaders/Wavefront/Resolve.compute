@@ -33,12 +33,12 @@ void Resolve(uint3 id : SV_DispatchThreadID)
     float3 color = path.Radiance.rgb; // aovs are data, written straight into the first three lanes
     if (_Aov == AOV_NONE)
     {
-        // lanes that ended early count as zero, so the survivors are scaled up to stand in for them
+        // lanes that ended early count as zero so the survivors are scaled up to stand in for them
         SampledSpectrum radiance = path.Radiance / AverageValue(LaneMask(path.Flags));
         color = SpectrumToColor(radiance, wavelengths);
 
 #ifdef SPECTRAL
-        // a locked wavelength is no integral to estimate, so the sample is the radiance at that wavelength
+        // a locked wavelength is no integral to estimate so the sample is the radiance at that wavelength
         if (_LockedWavelength > 0.0f)
             color = path.Radiance.xxx;
 #endif

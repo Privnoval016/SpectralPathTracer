@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 
@@ -135,7 +136,7 @@ namespace SpectralPathTracer
             float deltaE = (SigmoidFit.SrgbToLab(measured) - SigmoidFit.SrgbToLab(picked)).magnitude;
 
 
-            // a report rather than a pass, since the picked colors were never meant to match exactly
+            // a report rather than a pass since the picked colors were never meant to match exactly
             Debug.Log($"Spectrum note: measured {wall} wall is {measured.ToString("F3")}, the picked color {picked.ToString("F3")}, delta E {deltaE:F2}");
         }
 
@@ -155,7 +156,7 @@ namespace SpectralPathTracer
 
             SigmoidTable table = SigmoidTable.Read(asset.bytes);
             float whiteY = Integrate(Cie.D65At).y;
-            var random = new System.Random(2); // seeded, so the same colors every run
+            var random = new System.Random(2); // seeded so the same colors every run
 
             float worst = 0f, total = 0f;
             for (int n = 0; n < TableSamples; n++)
@@ -190,7 +191,7 @@ namespace SpectralPathTracer
             float deltaE = SigmoidFit.Fit(rgb, ref coefficients);
             Vector3 nanometres = SigmoidFit.ToNanometres(coefficients);
 
-            // rebuild the color from the nm coefficients with Cie alone, so a slip in ToNanometres shows up too
+            // rebuild the color from the nm coefficients with Cie alone so a slip in ToNanometres shows up too
             Vector3 xyz = Integrate(lambda => SigmoidSpectrum.Evaluate(nanometres, lambda) * Cie.D65At(lambda));
             Vector3 rebuilt = Cie.XyzToLinearSrgb(xyz / Integrate(Cie.D65At).y);
             Vector3 difference = rebuilt - rgb;
@@ -239,7 +240,7 @@ namespace SpectralPathTracer
          */
         private static float EstimateFlatY()
         {
-            var random = new System.Random(1); // seeded, so the check gives the same answer every run
+            var random = new System.Random(1); // seeded so the check gives the same answer every run
             const float range = Cie.LastWavelength - Cie.FirstWavelength;
             const float pdf = 1f / range; // uniform over the table's range
 
@@ -267,7 +268,7 @@ namespace SpectralPathTracer
             double sum = 0;
             for (int i = 0; i < MonteCarloSamples; i++)
             {
-                // evenly spaced u instead of random, so any mismatch between the draw and its pdf shows instead of hiding in noise
+                // evenly spaced u instead of random so any mismatch between the draw and its pdf shows instead of hiding in noise
                 float lambda = WavelengthDistribution.Sample(cdf, (i + 0.5f) / MonteCarloSamples, out float pdf);
                 sum += Cie.MatchingFunctions(lambda).y / pdf;
             }
@@ -285,14 +286,14 @@ namespace SpectralPathTracer
          */
         private static float EstimateLinesY(LineSpectrum lamp)
         {
-            var lines = new System.Collections.Generic.List<Vector4>(lamp.GpuLines(lamp.EmissionNormalization()));
+            var lines = new List<Vector4>(lamp.GpuLines(lamp.EmissionNormalization()));
             float[] light = WavelengthDistribution.LightWeights(new float[Cie.SampleCount], lines);
             float[] cdf = WavelengthDistribution.Cdf(WavelengthDistribution.WithUniformFloor(WavelengthDistribution.Mix(WavelengthDistribution.VisualWeights(), light, 1f)));
 
             double sum = 0;
             for (int i = 0; i < MonteCarloSamples; i++)
             {
-                // evenly spaced u, so a mismatch shows instead of hiding in noise
+                // evenly spaced u so a mismatch shows instead of hiding in noise
                 float lambda = WavelengthDistribution.Sample(cdf, (i + 0.5f) / MonteCarloSamples, out float pdf);
                 float radiance = 0f;
                 foreach (Vector4 line in lines)

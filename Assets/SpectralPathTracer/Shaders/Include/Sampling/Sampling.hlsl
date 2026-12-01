@@ -62,6 +62,8 @@ float3 SampleCosineHemisphere(float2 u)
  * <summary>
  * pdf from stat511 holy crap
  * </summary>
+ * <param name="cosTheta">The cosine between the direction and the normal.</param>
+ * <returns>The pdf per steradian.</returns>
  */
 float CosineHemispherePdf(float cosTheta)
 {

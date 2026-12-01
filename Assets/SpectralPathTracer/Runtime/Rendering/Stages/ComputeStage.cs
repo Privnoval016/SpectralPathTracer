@@ -82,7 +82,7 @@ namespace SpectralPathTracer
          */
         protected static void SetSpectral(ComputeCommandBuffer cmd, ComputeShader shader, in LocalKeyword keyword, bool spectral)
         {
-            // set both ways, since the state stays on the shader after the pass
+            // set both ways since the state stays on the shader after the pass
             cmd.SetKeyword(shader, keyword, spectral);
         }
 

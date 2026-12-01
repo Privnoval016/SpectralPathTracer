@@ -12,7 +12,7 @@ namespace SpectralPathTracer
     {
         #region Private Fields
 
-        // path slots per wave, so the wavefront stages can be dispatched in parallel
+        // path slots per wave so the wavefront stages can be dispatched in parallel
         private const int WaveSize = 1 << 18;
 
         private readonly PathTracerSettings _settings;
@@ -104,7 +104,7 @@ namespace SpectralPathTracer
             BufferHandle constants = _constants.Record(renderGraph, BuildConstants(renderParams));
             var frame = new FrameContext(renderParams, constants, renderParams.Spectral);
 
-            // without split screen the second image is the first buffer again, so Display always has two to bind
+            // without split screen the second image is the first buffer again so Display always has two to bind
             BufferHandle accumulation = _accumulation.Import(renderGraph);
             BufferHandle spectralAccumulation = renderParams.SplitScreen ? _spectralAccumulation.Import(renderGraph) : accumulation;
             if (accumulating)
@@ -124,7 +124,7 @@ namespace SpectralPathTracer
 
             AccumulationProgress.Report((int)_sampleCount, TargetSamples, accumulating);
 
-            // runs even while paused, so exposure works on a frozen image
+            // runs even while paused so exposure works on a frozen image
             display = _displayStage.Record(renderGraph, frame, accumulation, spectralAccumulation);
             _capture.Record(renderGraph, display, frame.RenderSize);
             _sumsCapture.Record(renderGraph, accumulation, frame.RenderSize);
@@ -150,7 +150,7 @@ namespace SpectralPathTracer
 
         /**
          * <summary>
-         * Keeps the renderer on one camera, since its sums belong to a single view.
+         * Keeps the renderer on one camera since its sums belong to a single view.
          * </summary>
          * <param name="camera">The camera asking to render.</param>
          * <returns>False if another active camera already owns the renderer.</returns>
@@ -238,7 +238,7 @@ namespace SpectralPathTracer
                 _SplitPosition = SplitPosition,
                 _SplitScreen = renderParams.SplitScreen ? 1u : 0u,
 
-                // only set while a spectral image is drawn, so Display can tell the locked image by it
+                // only set while a spectral image is drawn so Display can tell the locked image by it
                 _LockedWavelength = renderParams.Spectral || renderParams.SplitScreen ? renderParams.LockedWavelength : 0f,
                 _StratifyWavelengths = renderParams.StratifyWavelengths ? 1u : 0u,
                 _Upsampling = (uint)renderParams.Upsampling,
@@ -275,7 +275,7 @@ namespace SpectralPathTracer
                 int waveStart = _scheduler.Cursor * WaveSize;
                 if (frame.Params.SplitScreen)
                 {
-                    // the same wave twice on the same random numbers, so the halves differ only in how color is carried
+                    // the same wave twice on the same random numbers so the halves differ only in how color is carried
                     RecordWave(renderGraph, frame.InMode(false), scene, accumulation, livePaths, waveStart, probe);
                     RecordWave(renderGraph, frame.InMode(true), scene, spectralAccumulation, livePaths, waveStart, probe);
                 }
@@ -304,17 +304,17 @@ namespace SpectralPathTracer
             int waveCount = Mathf.Min(WaveSize, frame.PixelCount - waveStart);
             PathBuffers paths = _generateStage.Record(renderGraph, frame, scene, waveStart, waveCount, _sampleCount, probe);
 
-            // depth 0 is the camera ray's hit, so N bounces take N + 1 passes
+            // depth 0 is the camera ray's hit so N bounces take N + 1 passes
             for (int depth = 0; depth <= frame.MaxBounces; depth++)
             {
                 _intersectStage.Record(renderGraph, frame, paths, scene, depth);
                 _shadeStage.Record(renderGraph, frame, paths, scene, depth, probe);
 
-                // only the live paths Shade queued get dispatched next, so after the last bounce nothing needs to read the queue
+                // only the live paths Shade queued get dispatched next so after the last bounce nothing needs to read the queue
                 if (depth < frame.MaxBounces)
                 {
                     _argsStage.Record(renderGraph, paths, depth, livePaths);
-                    _shadowStage.Record(renderGraph, paths, scene, probe); // after Args, which sizes its dispatch
+                    _shadowStage.Record(renderGraph, paths, scene, probe); // after Args which sizes its dispatch
                 }
             }
 

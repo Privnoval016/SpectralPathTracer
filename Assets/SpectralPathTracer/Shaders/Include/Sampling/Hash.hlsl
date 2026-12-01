@@ -9,6 +9,8 @@
 
 /**
  * https://jcgt.org/published/0009/03/02/paper.pdf funny hash function thats pretty good apparently
+ * <param name="v">The four values to hash together.</param>
+ * <returns>Four hashed values.</returns>
  */
 uint4 Pcg4d(uint4 v)
 {

@@ -55,12 +55,12 @@ namespace SpectralPathTracer
 
         /**
          * <summary>
-         * Sums every shape's emission and the sky at each nm, as authored, so brighter lights count for more.
+         * Sums every shape's emission and the sky at each nm, as authored so brighter lights count for more.
          * </summary>
          * <param name="objects">The scene's object records.</param>
          * <param name="materials">The material table the records point into.</param>
          * <param name="sky">The scene's sky.</param>
-         * <param name="lines">Filled with every line in the scene, which are too narrow to read at each nm.</param>
+         * <param name="lines">Filled with every line in the scene which are too narrow to read at each nm.</param>
          * <returns>The smooth lights at each nm from 360 to 830.</returns>
          */
         private static float[] SceneLight(List<GpuObject> objects, MaterialTable materials, SceneSky sky, List<Vector4> lines)

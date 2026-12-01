@@ -68,7 +68,7 @@ namespace SpectralPathTracer
 
         /**
          * <summary>
-         * Records readbacks of every record, which land in PathProbe a few frames later.
+         * Records readbacks of every record which land in PathProbe a few frames later.
          * </summary>
          * <param name="renderGraph">The render graph recording this frame.</param>
          * <param name="probe">This frame's records.</param>
@@ -89,7 +89,7 @@ namespace SpectralPathTracer
             {
                 context.cmd.RequestAsyncReadback(data.Probe.Paths, data.OnPaths);
                 context.cmd.RequestAsyncReadback(data.Probe.Spectrum, data.OnSpectrum);
-                context.cmd.RequestAsyncReadback(data.Probe.Vertices, data.OnVertices); // last, since its report bumps the version
+                context.cmd.RequestAsyncReadback(data.Probe.Vertices, data.OnVertices); // last since its report bumps the version
             });
         }
 

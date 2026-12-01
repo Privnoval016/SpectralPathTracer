@@ -144,7 +144,7 @@ namespace SpectralPathTracer
             return brightest > 0f ? rgb / brightest : Vector3.zero;
         }
 
-        // the inspector draws in gamma space, so a linear color is clipped into range and encoded first
+        // the inspector draws in gamma space so a linear color is clipped into range and encoded first
         private static Color OnScreen(Vector3 linear)
         {
             linear = Vector3.Max(linear, Vector3.zero);

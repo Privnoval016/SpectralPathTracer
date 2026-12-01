@@ -28,7 +28,7 @@ namespace SpectralPathTracer
         {
             get
             {
-                // divide by the size after worldToLocal, so the GPU always tests the unit square
+                // divide by the size after worldToLocal so the GPU always tests the unit square
                 Matrix4x4 sizeToUnit = Matrix4x4.Scale(new Vector3(1f / Size.x, 1f / Size.y, 1f));
                 return sizeToUnit * transform.worldToLocalMatrix;
             }

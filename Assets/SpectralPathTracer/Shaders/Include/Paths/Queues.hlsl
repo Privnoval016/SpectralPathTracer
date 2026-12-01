@@ -48,7 +48,7 @@ uint QueueCount(RWByteAddressBuffer counters, uint countOffset)
  */
 void Enqueue(RWStructuredBuffer<uint> queue, RWByteAddressBuffer counters, uint countOffset, uint slot)
 {
-    // each thread gets its own slot, so the queue stays packed
+    // each thread gets its own slot so the queue stays packed
     uint queuePosition;
     counters.InterlockedAdd(countOffset, 1u, queuePosition);
     queue[queuePosition] = slot;

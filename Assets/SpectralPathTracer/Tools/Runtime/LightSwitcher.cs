@@ -78,7 +78,7 @@ namespace SpectralPathTracer
             Apply();
         }
 
-        // Edit Mode runs no LateUpdate, so editing the list or the index applies it here
+        // Edit Mode runs no LateUpdate so editing the list or the index applies it here
         private void OnValidate()
         {
             if (TryGetComponent(out _emitter))

@@ -93,7 +93,7 @@ namespace SpectralPathTracer
         {
             Vector3 xyz = Vector3.zero;
             for (int lambda = Cie.FirstWavelength; lambda <= Cie.LastWavelength; lambda++)
-                xyz += Evaluate(lambda) * Cie.MatchingFunctions(lambda); // 1 nm steps, so each row is worth 1 nm
+                xyz += Evaluate(lambda) * Cie.MatchingFunctions(lambda); // 1 nm steps so each row is worth 1 nm
 
             return xyz;
         }

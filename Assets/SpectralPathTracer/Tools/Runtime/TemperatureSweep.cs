@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace SpectralPathTracer
 {
-    // sweeps an emitter's temperature evenly in mireds, so Timeline only has to animate a 0 to 1 progress
+    // sweeps an emitter's temperature evenly in mireds so Timeline only has to animate a 0 to 1 progress
     [ExecuteAlways]
     [RequireComponent(typeof(Emitter))]
     public class TemperatureSweep : MonoBehaviour
@@ -57,7 +57,7 @@ namespace SpectralPathTracer
             _emitter.Temperature = Temperature;
         }
 
-        // Edit Mode runs no LateUpdate, so loading the scene or editing the sweep applies it here
+        // Edit Mode runs no LateUpdate so loading the scene or editing the sweep applies it here
         private void OnValidate()
         {
             if (TryGetComponent(out Emitter emitter))

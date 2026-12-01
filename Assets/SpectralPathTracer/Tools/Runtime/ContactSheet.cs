@@ -14,7 +14,7 @@ namespace SpectralPathTracer
         private const float FirstWavelength = 400f; // nm, the first tile
         private const float Step = 20f; // nm between tiles
         private const int Columns = 4;
-        private const int Rows = 4; // 16 tiles, so the last one is 700 nm
+        private const int Rows = 4; // 16 tiles so the last one is 700 nm
 
         private const int GlyphScale = 2; // sheet pixels per font pixel
         private const int LabelMargin = 4; // sheet pixels between a label and its tile's corner
@@ -110,7 +110,7 @@ namespace SpectralPathTracer
             if (!enabled)
                 return;
 
-            // the sheet is the size of one capture, so the grid exactly fills a frame
+            // the sheet is the size of one capture so the grid exactly fills a frame
             if (_sheet == null)
             {
                 _sheetSize = size;
@@ -154,7 +154,7 @@ namespace SpectralPathTracer
 
         /**
          * <summary>
-         * Averages each block of capture pixels into one tile pixel, so a full frame shrinks into its cell of the grid.
+         * Averages each block of capture pixels into one tile pixel so a full frame shrinks into its cell of the grid.
          * </summary>
          * <param name="pixels">The capture, bottom row first.</param>
          * <param name="size">The capture's size in pixels.</param>
@@ -204,7 +204,7 @@ namespace SpectralPathTracer
             int left = (tile % Columns) * _tileSize.x + LabelMargin;
             int top = (Rows - tile / Columns) * _tileSize.y - 1 - LabelMargin; // the tile's top row, counted from the bottom
 
-            // a black copy grown by one pixel first, so the white text reads on bright and dark tiles alike
+            // a black copy grown by one pixel first so the white text reads on bright and dark tiles alike
             DrawText(text, left, top, 1, new Color32(0, 0, 0, 255));
             DrawText(text, left, top, 0, new Color32(255, 255, 255, 255));
         }

@@ -8,7 +8,7 @@ namespace SpectralPathTracer
     {
         #region Constants
 
-        private const float SnapOffset = 1e4f; // S(10000) is 1 to within 2.5e-9, which rounds to exactly 1 in a float
+        private const float SnapOffset = 1e4f; // S(10000) is 1 to within 2.5e-9 which rounds to exactly 1 in a float
 
         #endregion
 
@@ -97,14 +97,14 @@ namespace SpectralPathTracer
 
         /**
          * <summary>
-         * The coefficients of a reflectance, which stays between 0 and 1.
+         * The coefficients of a reflectance which stays between 0 and 1.
          * </summary>
          * <param name="rgb">The linear sRGB albedo.</param>
          * <returns>c0, c1 and c2 for nm in xyz, and 1 in w.</returns>
          */
         public Vector4 Reflectance(Vector3 rgb)
         {
-            // the sigmoid only reaches 0 and 1 in the limit, so exact white and black get a flat spectrum far out on it
+            // the sigmoid only reaches 0 and 1 in the limit so exact white and black get a flat spectrum far out on it
             if (rgb.x >= 1f && rgb.y >= 1f && rgb.z >= 1f)
                 return new Vector4(0f, 0f, SnapOffset, 1f);
 
@@ -121,12 +121,12 @@ namespace SpectralPathTracer
          * <summary>
          * The coefficients and scale of an unbounded spectrum, such as a light's color times its strength.
          * </summary>
-         * <param name="rgb">The linear sRGB color, which can exceed 1.</param>
+         * <param name="rgb">The linear sRGB color which can exceed 1.</param>
          * <returns>c0, c1 and c2 for nm in xyz, and the scale to multiply the sigmoid by in w.</returns>
          */
         public Vector4 Unbounded(Vector3 rgb)
         {
-            // fit the color at half brightness, so its spectrum never has to reach the sigmoid's ceiling
+            // fit the color at half brightness so its spectrum never has to reach the sigmoid's ceiling
             float scale = 2f * Mathf.Max(rgb.x, Mathf.Max(rgb.y, rgb.z));
             if (scale <= 0f)
                 return Vector4.zero;

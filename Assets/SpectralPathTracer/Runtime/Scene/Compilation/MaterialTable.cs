@@ -212,7 +212,7 @@ namespace SpectralPathTracer
             Color linearAlbedo = albedo.linear;
             var albedoRgb = new Vector3(linearAlbedo.r, linearAlbedo.g, linearAlbedo.b);
 
-            // a measured spectrum replaces the picker color in both modes, so RGB mode shows the same material
+            // a measured spectrum replaces the picker color in both modes so RGB mode shows the same material
             if (reflectance != null)
                 albedoRgb = reflectance.ReflectanceRgb();
 

@@ -21,7 +21,7 @@ namespace SpectralPathTracer
 
         /**
          * <summary>
-         * Planck's law, which is the radiance a blackbody at a given temperature gives off at one wavelength.
+         * Planck's law which is the radiance a blackbody at a given temperature gives off at one wavelength.
          * </summary>
          * <param name="lambdaNm">The wavelength in nm.</param>
          * <param name="kelvin">The temperature in kelvin.</param>
@@ -62,7 +62,7 @@ namespace SpectralPathTracer
          * The color of a blackbody at a luminance of Y = 1.
          * </summary>
          * <param name="kelvin">The temperature in kelvin.</param>
-         * <returns>The linear sRGB color, which can be negative outside the sRGB gamut.</returns>
+         * <returns>The linear sRGB color which can be negative outside the sRGB gamut.</returns>
          */
         public static Vector3 Rgb(float kelvin)
         {

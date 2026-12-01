@@ -75,7 +75,7 @@ namespace SpectralPathTracer
             queueDesc.name = "PathTracerShadowQueue";
             BufferHandle shadowQueue = renderGraph.CreateBuffer(queueDesc);
 
-            // raw buffers, since DX12 won't take indirect args or atomics from structured ones
+            // raw buffers since DX12 won't take indirect args or atomics from structured ones
             var counterDesc = new BufferDesc(CounterCount, sizeof(uint), GraphicsBuffer.Target.Raw) { name = "PathTracerQueueCounters" };
             BufferHandle counters = renderGraph.CreateBuffer(counterDesc);
             var argsDesc = new BufferDesc(ArgsCount, sizeof(uint), GraphicsBuffer.Target.IndirectArguments | GraphicsBuffer.Target.Raw) { name = "PathTracerDispatchArgs" };

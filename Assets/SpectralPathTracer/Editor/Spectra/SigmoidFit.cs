@@ -73,7 +73,7 @@ namespace SpectralPathTracer
                         residual = trialResidual;
                         jacobian = trialJacobian;
 
-                        damping = Mathf.Max(damping * 0.5f, 1e-12f); // the step worked, so trust the linear model more
+                        damping = Mathf.Max(damping * 0.5f, 1e-12f); // the step worked so trust the linear model more
                         accepted = true;
                     }
                     else
@@ -183,7 +183,7 @@ namespace SpectralPathTracer
 
         /**
          * <summary>
-         * Builds the weights for each wavelength, which is D65 times the matching functions, scaled so D65 itself has Y = 1.
+         * Builds the weights for each wavelength which is D65 times the matching functions, scaled so D65 itself has Y = 1.
          * </summary>
          * <returns>The weights for each wavelength.</returns>
          */

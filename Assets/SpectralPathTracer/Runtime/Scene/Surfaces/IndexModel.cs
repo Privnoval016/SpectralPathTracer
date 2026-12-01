@@ -22,7 +22,7 @@ namespace SpectralPathTracer
 
         /**
          * <summary>
-         * Whether the index changes with wavelength, so a renderer needs a table instead of one number.
+         * Whether the index changes with wavelength so a renderer needs a table instead of one number.
          * </summary>
          */
         public virtual bool Disperses => true;

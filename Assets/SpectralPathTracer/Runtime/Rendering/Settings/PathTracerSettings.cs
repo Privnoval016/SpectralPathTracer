@@ -7,7 +7,7 @@ namespace SpectralPathTracer
     {
         #region Constants
 
-        public const int MaxBounceLimit = 16; // the most bounces the slider allows, which the live path stats are sized for
+        public const int MaxBounceLimit = 16; // the most bounces the slider allows which the live path stats are sized for
 
         #endregion
 

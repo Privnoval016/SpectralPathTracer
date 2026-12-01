@@ -23,7 +23,7 @@ RWStructuredBuffer<GpuPathState> _Paths;
 [numthreads(QUEUESIZES_GROUP_SIZE, 1, 1)]
 void Shadow(uint3 id : SV_DispatchThreadID)
 {
-    // the dispatch rounds up to whole groups, so extra threads exit
+    // the dispatch rounds up to whole groups so extra threads exit
     if (id.x >= _Args.Load(QUEUEOFFSETS_SHADOW_COUNT))
         return;
 
