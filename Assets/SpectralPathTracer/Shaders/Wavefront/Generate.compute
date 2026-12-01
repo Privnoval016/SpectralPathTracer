@@ -81,6 +81,7 @@ void Generate(uint3 id : SV_DispatchThreadID)
     {
         _Counters.Store(0u, _RayCount);
         _Counters.Store(4u, 0u);
+        _Counters.Store(QUEUEOFFSETS_SHADOW_QUEUE, 0u);
         _Args.Store3(0u, uint3(QueueGroups(_RayCount), 1u, 1u));
     }
 }

@@ -1,0 +1,34 @@
+/**
+ * <summary>
+ * Traces each queued shadow ray and adds its light to its path when nothing blocks it.
+ * </summary>
+ */
+
+#pragma kernel Shadow
+
+#include "../Include/Trace.hlsl"
+#include "../Include/Paths/Queues.hlsl"
+
+StructuredBuffer<GpuShadowRay> _ShadowRays;
+StructuredBuffer<uint> _ShadowQueue;
+ByteAddressBuffer _Args;
+RWStructuredBuffer<GpuPathState> _Paths;
+
+/**
+ * <summary>
+ * Adds each queued shadow ray's light to its path if the ray reaches the light.
+ * </summary>
+ */
+[numthreads(QUEUESIZES_GROUP_SIZE, 1, 1)]
+void Shadow(uint3 id : SV_DispatchThreadID)
+{
+    // the dispatch rounds up to whole groups, so extra threads exit
+    if (id.x >= _Args.Load(QUEUEOFFSETS_SHADOW_COUNT))
+        return;
+
+    uint slot = _ShadowQueue[id.x];
+    GpuShadowRay shadow = _ShadowRays[slot];
+
+    if (!Occluded(shadow.Origin, shadow.Direction, shadow.MaxDistance))
+        _Paths[slot].Radiance += shadow.Contribution;
+}

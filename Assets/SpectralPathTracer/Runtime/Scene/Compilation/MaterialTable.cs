@@ -101,6 +101,11 @@ namespace SpectralPathTracer
             return _materialData[index].LineCount > 0;
         }
 
+        public bool IsEmissive(int index)
+        {
+            return _materialData[index].Emission != Vector3.zero; // every kind of light sets its RGB color
+        }
+
         /**
          * <summary>
          * A material entry's lines, as (center, sigma, peak, 0).

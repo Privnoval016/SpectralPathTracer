@@ -34,4 +34,10 @@ void Args(uint3 id : SV_DispatchThreadID)
     
     _Args.Store3(0u, uint3(QueueGroups(count), 1u, 1u));
     _Counters.Store(_QueueInOffset, 0u);
+
+    // the Shadow kernel reads its size and count from here which frees the counter for the next bounce
+    uint shadows = QueueCount(_Counters, QUEUEOFFSETS_SHADOW_QUEUE);
+    _Args.Store3(QUEUEOFFSETS_SHADOW_ARGS, uint3(QueueGroups(shadows), 1u, 1u));
+    _Args.Store(QUEUEOFFSETS_SHADOW_COUNT, shadows);
+    _Counters.Store(QUEUEOFFSETS_SHADOW_QUEUE, 0u);
 }

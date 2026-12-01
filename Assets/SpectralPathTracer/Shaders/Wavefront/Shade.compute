@@ -19,6 +19,7 @@
 #include "../Include/Paths/RussianRoulette.hlsl"
 #include "../Include/Paths/Queues.hlsl"
 #include "../Include/Sampling/Sampler.hlsl"
+#include "../Include/Paths/NextEvent.hlsl"
 
 uint _Depth;
 RWStructuredBuffer<GpuRay> _Rays;
@@ -29,6 +30,8 @@ RWStructuredBuffer<uint> _QueueOut;
 RWByteAddressBuffer _Counters;
 uint _QueueInOffset;
 uint _QueueOutOffset;
+RWStructuredBuffer<GpuShadowRay> _ShadowRays;
+RWStructuredBuffer<uint> _ShadowQueue;
 
 /**
  * <summary>
@@ -67,12 +70,29 @@ void Shade(uint3 id : SV_DispatchThreadID)
     }
     else
     {
-        if (surface.FrontFace)
+        // the last vertex's shadow ray already counted the lights next-event estimation can reach
+        bool countedByShadowRay = (path.Flags & PATHFLAGS_SAMPLED_LIGHTS) != 0u && surface.LightId >= 0;
+        if (surface.FrontFace && !countedByShadowRay)
             path.Radiance += path.Throughput * EmissionSpectrum(surface.Material, wavelengths); // lights emit from their front only
 
         if (_Depth < _MaxBounces)
         {
             uint2 pixel = OutputPixel(ray.Pixel);
+
+            // before the bounce changes the throughput since the light reflects here and not further along
+            path.Flags &= ~PATHFLAGS_SAMPLED_LIGHTS;
+            if (_LightCount > 0u)
+            {
+                GpuShadowRay shadow;
+                if (SampleDirectLight(surface, wavelengths, path.Throughput, SampleLight3D(pixel, path.SampleIndex, _Depth), shadow))
+                {
+                    _ShadowRays[slot] = shadow;
+                    Enqueue(_ShadowQueue, _Counters, QUEUEOFFSETS_SHADOW_QUEUE, slot);
+                }
+
+                path.Flags |= PATHFLAGS_SAMPLED_LIGHTS; // a sample that adds nothing still counts
+            }
+
             BsdfSample bsdf = SampleBsdf(surface.Material, surface.Uv, surface.Facing, wavelengths, SampleBsdf2D(pixel, path.SampleIndex, _Depth));
             path.Throughput *= bsdf.Weight;
 

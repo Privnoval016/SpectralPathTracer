@@ -35,5 +35,21 @@ namespace SpectralPathTracer
         }
 
         #endregion
+
+        public override bool TryGetLight(out GpuLight light, out string problem)
+        {
+            Matrix4x4 shapeToWorld = WorldToShape.inverse; // the inverse of what intersection uses so both see the same square
+
+            light = new GpuLight
+            {
+                ShapeToWorld = shapeToWorld,
+                Shape = (int)LightShape.Quad,
+                Area = Vector3.Cross(shapeToWorld.GetColumn(0), shapeToWorld.GetColumn(1)).magnitude // the parallelogram the unit edges span
+            };
+            problem = null;
+
+
+            return true;
+        }
     }
 }

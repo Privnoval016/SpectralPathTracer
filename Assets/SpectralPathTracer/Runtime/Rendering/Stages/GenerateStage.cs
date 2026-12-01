@@ -11,6 +11,9 @@ namespace SpectralPathTracer
 
         private const string KernelName = "Generate";
 
+        private const int CounterCount = 3; // queues A, B and the shadow queue
+        private const int ArgsCount = 7; // the bounce's three group counts, the shadow dispatch's three and the shadow count
+
         #endregion
 
         private class PassData
@@ -65,10 +68,15 @@ namespace SpectralPathTracer
             queueDesc.name = "PathTracerQueueB";
             BufferHandle queueB = renderGraph.CreateBuffer(queueDesc);
 
+            var shadowDesc = new BufferDesc(count, UnsafeUtility.SizeOf<GpuShadowRay>(), GraphicsBuffer.Target.Structured) { name = "PathTracerShadowRays" };
+            BufferHandle shadowRays = renderGraph.CreateBuffer(shadowDesc);
+            queueDesc.name = "PathTracerShadowQueue";
+            BufferHandle shadowQueue = renderGraph.CreateBuffer(queueDesc);
+
             // raw buffers, since DX12 won't take indirect args or atomics from structured ones
-            var counterDesc = new BufferDesc(2, sizeof(uint), GraphicsBuffer.Target.Raw) { name = "PathTracerQueueCounters" };
+            var counterDesc = new BufferDesc(CounterCount, sizeof(uint), GraphicsBuffer.Target.Raw) { name = "PathTracerQueueCounters" };
             BufferHandle counters = renderGraph.CreateBuffer(counterDesc);
-            var argsDesc = new BufferDesc(3, sizeof(uint), GraphicsBuffer.Target.IndirectArguments | GraphicsBuffer.Target.Raw) { name = "PathTracerDispatchArgs" };
+            var argsDesc = new BufferDesc(ArgsCount, sizeof(uint), GraphicsBuffer.Target.IndirectArguments | GraphicsBuffer.Target.Raw) { name = "PathTracerDispatchArgs" };
             BufferHandle args = renderGraph.CreateBuffer(argsDesc);
 
             using var builder = renderGraph.AddComputePass("Path Tracer: Generate", out PassData passData);
@@ -119,7 +127,7 @@ namespace SpectralPathTracer
                 cmd.DispatchCompute(data.Shader, data.Kernel, data.Groups, 1, 1);
             });
 
-            return new PathBuffers(rays, hits, paths, waveStart, count, queueA, queueB, counters, args);
+            return new PathBuffers(rays, hits, paths, waveStart, count, queueA, queueB, counters, args, shadowRays, shadowQueue);
         }
     }
 }

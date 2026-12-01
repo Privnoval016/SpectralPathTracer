@@ -33,6 +33,10 @@ namespace SpectralPathTracer
         public static readonly int WavelengthCdfID = Shader.PropertyToID("_WavelengthCdf");
         public static readonly int SpectralAccumulationID = Shader.PropertyToID("_SpectralAccumulation");
         public static readonly int ObjectCountID = Shader.PropertyToID("_ObjectCount");
+        public static readonly int LightsID = Shader.PropertyToID("_Lights");
+        public static readonly int LightCountID = Shader.PropertyToID("_LightCount");
+        public static readonly int ShadowRaysID = Shader.PropertyToID("_ShadowRays");
+        public static readonly int ShadowQueueID = Shader.PropertyToID("_ShadowQueue");
 
         public static readonly int FrameConstantsID = Shader.PropertyToID("FrameConstants");
     }

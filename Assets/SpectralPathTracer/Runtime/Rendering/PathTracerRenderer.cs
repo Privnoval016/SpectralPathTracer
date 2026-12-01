@@ -21,6 +21,7 @@ namespace SpectralPathTracer
         private readonly GenerateStage _generateStage;
         private readonly IntersectStage _intersectStage;
         private readonly ShadeStage _shadeStage;
+        private readonly ShadowStage _shadowStage;
         private readonly ResolveStage _resolveStage;
         private readonly ArgsStage _argsStage;
         private readonly DisplayStage _displayStage;
@@ -70,6 +71,7 @@ namespace SpectralPathTracer
             _generateStage = new GenerateStage(shaders.Generate);
             _intersectStage = new IntersectStage(shaders.Intersect);
             _shadeStage = new ShadeStage(shaders.Shade);
+            _shadowStage = new ShadowStage(shaders.Shadow);
             _resolveStage = new ResolveStage(shaders.Resolve);
             _argsStage = new ArgsStage(shaders.Args);
             _displayStage = new DisplayStage(shaders.Display);
@@ -298,7 +300,10 @@ namespace SpectralPathTracer
 
                 // only the live paths Shade queued get dispatched next, so after the last bounce nothing needs to read the queue
                 if (depth < frame.MaxBounces)
+                {
                     _argsStage.Record(renderGraph, paths, depth, livePaths);
+                    _shadowStage.Record(renderGraph, paths, scene); // after Args, which sizes its dispatch
+                }
             }
 
             _resolveStage.Record(renderGraph, frame, paths, accumulation);

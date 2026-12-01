@@ -90,6 +90,21 @@ float UniformHemispherePdf()
 
 /**
  * <summary>
+ * Samples a point uniformly on the unit sphere.
+ * </summary>
+ * <param name="u">A 2D uniform random sample in the range [0, 1).</param>
+ * <returns>A point on the unit sphere.</returns>
+ */
+float3 SampleUniformSphere(float2 u)
+{
+    float z = 1.0f - 2.0f * u.x; // every band of equal height has equal area so z can be uniform
+    float r = sqrt(max(0.0f, 1.0f - z * z));
+    float phi = 2.0f * PI * u.y;
+    return float3(r * cos(phi), r * sin(phi), z);
+}
+
+/**
+ * <summary>
  * orthonormal basis orthonormal basis
  * </summary>
  * <param name="n">The normal vector.</param>

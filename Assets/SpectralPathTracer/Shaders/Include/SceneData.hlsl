@@ -22,6 +22,9 @@ Texture2DArray<float4> _AlbedoColors; // linear albedo per texel, one slice per 
 Texture2DArray<float4> _AlbedoCoefficients; // the same texels as sigmoid coefficients // the wavelength distribution's CDF, WAVELENGTH_BINS + 1 values from 0 to 1
 uint _ObjectCount;
 
+StructuredBuffer<GpuLight> _Lights; // the objects next-event estimation can aim at
+uint _LightCount;
+
 /**
  * <summary>
  * Reads an object record from the scene's object buffer.

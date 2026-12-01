@@ -38,6 +38,21 @@ namespace SpectralPathTracer
 
         #endregion
 
+        /**
+         * <summary>
+         * Describes the shape as a light that next-event estimation can pick points on.
+         * </summary>
+         * <param name="light">The light's shape, transform and area when this returns true.</param>
+         * <param name="problem">Why the shape can't be a light right now, or null when there is nothing to report.</param>
+         * <returns>True when a point can be picked evenly over the surface.</returns>
+         */
+        public virtual bool TryGetLight(out GpuLight light, out string problem)
+        {
+            light = default;
+            problem = null; // shapes like planes can never be lights so there is nothing to report
+            return false;
+        }
+
         protected virtual void OnEnable()
         {
             TracedRegistry.Register(this);

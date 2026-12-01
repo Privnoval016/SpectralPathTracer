@@ -16,6 +16,9 @@ namespace SpectralPathTracer
         [field: Tooltip("Turns each hit into light and the next bounce.")]
         [field: SerializeField] public ComputeShader Shade { get; private set; }
 
+        [field: Tooltip("Traces each shadow ray and adds its light when nothing blocks it.")]
+        [field: SerializeField] public ComputeShader Shadow { get; private set; }
+
         [field: Tooltip("Writes each path's gathered light to its pixel.")]
         [field: SerializeField] public ComputeShader Resolve { get; private set; }
 

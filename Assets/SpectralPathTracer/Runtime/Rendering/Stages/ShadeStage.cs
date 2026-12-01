@@ -26,6 +26,8 @@ namespace SpectralPathTracer
             public BufferHandle Args;
             public int QueueInOffset;
             public int QueueOutOffset;
+            public BufferHandle ShadowRays;
+            public BufferHandle ShadowQueue;
 
             public SceneBuffers Scene;
             public BufferHandle Constants;
@@ -67,6 +69,8 @@ namespace SpectralPathTracer
             passData.Args = paths.Args;
             passData.QueueInOffset = queueIn.CountOffset;
             passData.QueueOutOffset = queueOut.CountOffset;
+            passData.ShadowRays = paths.ShadowRays;
+            passData.ShadowQueue = paths.ShadowQueue;
 
             passData.Scene = scene;
             passData.Constants = frame.Constants;
@@ -80,6 +84,8 @@ namespace SpectralPathTracer
             builder.UseBuffer(queueOut.Slots, AccessFlags.ReadWrite);
             builder.UseBuffer(paths.Counters, AccessFlags.ReadWrite);
             builder.UseBuffer(paths.Args, AccessFlags.Read);
+            builder.UseBuffer(paths.ShadowRays, AccessFlags.Write);
+            builder.UseBuffer(paths.ShadowQueue, AccessFlags.Write);
             scene.Declare(builder);
             builder.UseBuffer(frame.Constants, AccessFlags.Read);
             builder.AllowGlobalStateModification(true); // the keyword is state on the shader, outside the graph's resources
@@ -98,6 +104,8 @@ namespace SpectralPathTracer
                 cmd.SetComputeBufferParam(data.Shader, data.Kernel, ShaderIDs.CountersID, data.Counters);
                 cmd.SetComputeIntParam(data.Shader, ShaderIDs.QueueInOffsetID, data.QueueInOffset);
                 cmd.SetComputeIntParam(data.Shader, ShaderIDs.QueueOutOffsetID, data.QueueOutOffset);
+                cmd.SetComputeBufferParam(data.Shader, data.Kernel, ShaderIDs.ShadowRaysID, data.ShadowRays);
+                cmd.SetComputeBufferParam(data.Shader, data.Kernel, ShaderIDs.ShadowQueueID, data.ShadowQueue);
                 data.Scene.Bind(cmd, data.Shader, data.Kernel);
                 SetFrameConstants(cmd, data.Shader, data.Constants);
                 cmd.DispatchCompute(data.Shader, data.Kernel, data.Args, 0); // the group count comes from the GPU

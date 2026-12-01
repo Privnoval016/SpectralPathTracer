@@ -25,6 +25,9 @@ static const uint SLOT_BSDF_U = 0u;
 static const uint SLOT_BSDF_V = 1u;
 static const uint SLOT_RUSSIAN_ROULETTE = 2u;
 static const uint SLOT_WAVELENGTH = 3u; // drawn once per sample, so only depth 0 uses it
+static const uint SLOT_LIGHT_PICK = 4u; // which light next-event estimation aims at
+static const uint SLOT_LIGHT_U = 5u; // where on that light
+static const uint SLOT_LIGHT_V = 6u;
 
 static const uint GOLDEN_RATIO_STEP = 2654435769u; // 2^32 / phi: gyro! its the golden spin! STEEL BALL RUN STEEL BALL RUN
 
@@ -58,6 +61,22 @@ float2 SampleBsdf2D(uint2 outputPixel, uint sampleIndex, uint depth)
 {
     return float2(SampleUniform(outputPixel, sampleIndex, BounceDimension(depth, SLOT_BSDF_U)),
                   SampleUniform(outputPixel, sampleIndex, BounceDimension(depth, SLOT_BSDF_V)));
+}
+
+/**
+ * <summary>
+ * Draws the three numbers that choose a light and a point on it.
+ * </summary>
+ * <param name="outputPixel">The pixel coordinates in the output buffer.</param>
+ * <param name="sampleIndex">The path's sample index.</param>
+ * <param name="depth">The bounce depth.</param>
+ * <returns>The light pick in x and the point on it in y and z, each in the range [0, 1).</returns>
+ */
+float3 SampleLight3D(uint2 outputPixel, uint sampleIndex, uint depth)
+{
+    return float3(SampleUniform(outputPixel, sampleIndex, BounceDimension(depth, SLOT_LIGHT_PICK)),
+                  SampleUniform(outputPixel, sampleIndex, BounceDimension(depth, SLOT_LIGHT_U)),
+                  SampleUniform(outputPixel, sampleIndex, BounceDimension(depth, SLOT_LIGHT_V)));
 }
 
 /**

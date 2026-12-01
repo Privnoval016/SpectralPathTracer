@@ -18,5 +18,6 @@ namespace SpectralPathTracer
         Lane1 = 4,
         Lane2 = 8,
         Lane3 = 16,
+        SampledLights = 32, // the vertex this path last left did next-event estimation
     }
 }

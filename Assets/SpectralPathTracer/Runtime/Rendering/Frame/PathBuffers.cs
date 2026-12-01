@@ -9,14 +9,6 @@ namespace SpectralPathTracer
      */
     public readonly struct PathBuffers
     {
-        #region Private Fields
-
-        // byte offsets of each queue's count in the counter buffer
-        private const int QueueAOffset = 0;
-        private const int QueueBOffset = sizeof(uint);
-
-        #endregion
-
         #region Properties
 
         public BufferHandle Rays { get; }
@@ -38,9 +30,13 @@ namespace SpectralPathTracer
         public BufferHandle Counters { get; }
         public BufferHandle Args { get; }
 
+        // shadow rays for next-event estimation and the slots that sent one this bounce
+        public BufferHandle ShadowRays { get; }
+        public BufferHandle ShadowQueue { get; }
+
         #endregion
 
-        public PathBuffers(BufferHandle rays, BufferHandle hits, BufferHandle paths, int waveStart, int count, BufferHandle queueA, BufferHandle queueB, BufferHandle counters, BufferHandle args)
+        public PathBuffers(BufferHandle rays, BufferHandle hits, BufferHandle paths, int waveStart, int count, BufferHandle queueA, BufferHandle queueB, BufferHandle counters, BufferHandle args, BufferHandle shadowRays, BufferHandle shadowQueue)
         {
             Rays = rays;
             Hits = hits;
@@ -51,6 +47,8 @@ namespace SpectralPathTracer
             QueueB = queueB;
             Counters = counters;
             Args = args;
+            ShadowRays = shadowRays;
+            ShadowQueue = shadowQueue;
         }
 
         // queues keep alternating between bounces in and out so read and write stay separate always
@@ -62,7 +60,7 @@ namespace SpectralPathTracer
          * <param name="depth">The bounce depth.</param>
          * <returns>The queue of live paths at that depth.</returns>
          */
-        public WorkQueue QueueIn(int depth) => depth % 2 == 0 ? new WorkQueue(QueueA, QueueAOffset) : new WorkQueue(QueueB, QueueBOffset);
+        public WorkQueue QueueIn(int depth) => depth % 2 == 0 ? new WorkQueue(QueueA, (int)QueueOffsets.QueueA) : new WorkQueue(QueueB, (int)QueueOffsets.QueueB);
 
         /**
          * <summary>

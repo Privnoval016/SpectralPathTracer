@@ -21,6 +21,8 @@
 #include "../../Runtime/Rendering/GpuData/GpuPathState.cs.hlsl"
 #include "../../Runtime/Rendering/GpuData/PathFlags.cs.hlsl"
 #include "../../Runtime/Rendering/GpuData/QueueSizes.cs.hlsl"
+#include "../../Runtime/Rendering/GpuData/QueueOffsets.cs.hlsl"
+#include "../../Runtime/Rendering/GpuData/GpuShadowRay.cs.hlsl"
 
 #include "../../Runtime/Scene/GpuData/ShapeType.cs.hlsl"
 #include "../../Runtime/Scene/GpuData/MaterialType.cs.hlsl"
@@ -29,6 +31,8 @@
 #include "../../Runtime/Scene/GpuData/SpectrumTables.cs.hlsl"
 #include "../../Runtime/Scene/GpuData/WavelengthBins.cs.hlsl"
 #include "../../Runtime/Scene/GpuData/UvMapping.cs.hlsl"
+#include "../../Runtime/Scene/GpuData/LightShape.cs.hlsl"
+#include "../../Runtime/Scene/GpuData/GpuLight.cs.hlsl"
 #include "../../Runtime/Scene/GpuData/AlbedoTextures.cs.hlsl"
 #include "../../Runtime/Spectra/Upsampling.cs.hlsl"
 

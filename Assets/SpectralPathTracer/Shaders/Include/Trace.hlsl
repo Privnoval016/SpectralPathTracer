@@ -18,6 +18,7 @@ struct SurfaceHit
     bool FrontFace;
     float2 Uv; // where a texture is read
     GpuMaterial Material;
+    int LightId; // the hit object's place in the light table, or -1
 };
 
 /**
@@ -63,6 +64,7 @@ SurfaceHit BuildSurfaceHit(GpuRay ray, GpuHit hit)
 {
     SurfaceHit surface = (SurfaceHit)0;
     surface.FrontFace = true;
+    surface.LightId = -1; // a zeroed hit would otherwise claim light 0
 
     if (hit.Hit != 0u)
     {
@@ -73,9 +75,32 @@ SurfaceHit BuildSurfaceHit(GpuRay ray, GpuHit hit)
         surface.Facing = surface.FrontFace ? surface.Normal : -surface.Normal;
         surface.Material = LoadMaterial(_Materials, hitObject.MaterialIndex);
         surface.Uv = ObjectUv(hitObject, surface.Position);
+        surface.LightId = hitObject.LightId;
     }
 
     return surface;
+}
+
+/**
+ * <summary>
+ * Whether anything lies between a ray's origin and a distance along it.
+ * </summary>
+ * <param name="origin">The ray's origin.</param>
+ * <param name="direction">The ray's unit direction.</param>
+ * <param name="maxDistance">How far along the ray to look.</param>
+ * <returns>True when some object is hit closer than the distance.</returns>
+ */
+bool Occluded(float3 origin, float3 direction, float maxDistance)
+{
+    // any hit before the light blocks it so the first one found is enough
+    for (uint i = 0; i < _ObjectCount; i++)
+    {
+        float t;
+        if (IntersectObject(LoadObject(_Objects, i), origin, direction, 0.0f, t) && t < maxDistance)
+            return true;
+    }
+
+    return false;
 }
 
 #endif
