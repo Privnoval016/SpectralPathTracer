@@ -18,6 +18,7 @@ struct BsdfSample
     float3 Direction;
     SampledSpectrum Weight; // f cos / pdf
     float Pdf;
+    bool SingleLane; // set when only the hero's direction is right, at dispersive glass
 };
 
 /**
@@ -51,6 +52,7 @@ BsdfSample SampleLambert(GpuMaterial material, float2 uv, float3 facing, Sampled
     bsdf.Direction = LocalToWorld(local, facing);
     bsdf.Weight = ReflectanceSpectrum(material, uv, wavelengths); // f cos / pdf for a Lambertian surface is the albedo
     bsdf.Pdf = CosineHemispherePdf(local.z);
+    bsdf.SingleLane = false;
     return bsdf;
 }
 
@@ -71,6 +73,7 @@ BsdfSample SampleMirror(GpuMaterial material, float2 uv, float3 facing, SampledW
     bsdf.Direction = reflect(incoming, facing); // d - 2 (d . n) n
     bsdf.Weight = ReflectanceSpectrum(material, uv, wavelengths); // the deltas cancel and the 1 / cos cancels the cos
     bsdf.Pdf = 1.0f; // the one direction is always the one picked
+    bsdf.SingleLane = false;
     return bsdf;
 }
 
@@ -97,6 +100,43 @@ float FresnelDielectric(float cosIn, float eta)
 
 /**
  * <summary>
+ * A glass's index at one wavelength by Cauchy's equation, n = A + B / lambda^2 with lambda in micrometres.
+ * </summary>
+ * <param name="surfaceParams">The glass's parameters, A in x and B in y.</param>
+ * <param name="lambda">The wavelength in nm.</param>
+ * <returns>The index of refraction.</returns>
+ */
+float CauchyIndex(float4 surfaceParams, float lambda)
+{
+    float micrometres = lambda * 0.001f;
+    return surfaceParams.x + surfaceParams.y / (micrometres * micrometres);
+}
+
+/**
+ * <summary>
+ * Each lane's Fresnel reflectance at dispersive glass, with its own index.
+ * </summary>
+ * <param name="surfaceParams">The glass's parameters, A in x and B in y.</param>
+ * <param name="wavelengths">The path's wavelengths.</param>
+ * <param name="entering">Whether the ray arrived from outside the glass.</param>
+ * <param name="cosIn">The cosine between the incoming ray and the facing normal.</param>
+ * <returns>The reflectance per lane.</returns>
+ */
+SampledSpectrum LaneReflectances(float4 surfaceParams, SampledWavelengths wavelengths, bool entering, float cosIn)
+{
+    SampledSpectrum reflectances;
+    for (uint lane = 0u; lane < 4u; lane++)
+    {
+        float ior = CauchyIndex(surfaceParams, wavelengths.Lambda[lane]);
+        reflectances[lane] = FresnelDielectric(cosIn, entering ? 1.0f / ior : ior);
+    }
+
+
+    return reflectances;
+}
+
+/**
+ * <summary>
  * Reflects or refracts the ray at glass, each with the share of light the Fresnel equations give it.
  * </summary>
  * <param name="material">The surface's material.</param>
@@ -110,8 +150,14 @@ float FresnelDielectric(float cosIn, float eta)
  */
 BsdfSample SampleGlass(GpuMaterial material, float2 uv, float3 facing, bool entering, SampledWavelengths wavelengths, float3 incoming, float u)
 {
-    float eta = entering ? 1.0f / material.SurfaceParams.x : material.SurfaceParams.x; // n1 / n2 with air outside
-    float reflectance = FresnelDielectric(-dot(incoming, facing), eta);
+#ifdef SPECTRAL
+    float ior = CauchyIndex(material.SurfaceParams, wavelengths.Lambda.x); // the hero's index decides where the path goes
+#else
+    float ior = CauchyIndex(material.SurfaceParams, 589.0f); // RGB glass refracts like its catalog index at the d line
+#endif
+    float eta = entering ? 1.0f / ior : ior; // n1 / n2 with air outside
+    float cosIn = -dot(incoming, facing);
+    float reflectance = FresnelDielectric(cosIn, eta);
     float3 refracted = refract(incoming, facing, eta);
 
     // reflect with the chance the surface reflects so each branch's weight is its share over its chance
@@ -121,6 +167,20 @@ BsdfSample SampleGlass(GpuMaterial material, float2 uv, float3 facing, bool ente
     bsdf.Direction = reflects ? reflect(incoming, facing) : refracted;
     bsdf.Weight = ReflectanceSpectrum(material, uv, wavelengths) * (reflects ? 1.0f : eta * eta); // F / F, or (1 - F) eta^2 / (1 - F)
     bsdf.Pdf = reflects ? reflectance : 1.0f - reflectance; // the chance of the branch taken
+    bsdf.SingleLane = false;
+
+#ifdef SPECTRAL
+    // only dispersive glass sends different wavelengths different ways
+    if (material.SurfaceParams.y > 0.0f)
+    {
+        if (reflects)
+            bsdf.Weight *= LaneReflectances(material.SurfaceParams, wavelengths, entering, cosIn) / reflectance; // each lane's F_i over the hero's F0
+        else
+            bsdf.SingleLane = true; // the other wavelengths would leave in other directions
+    }
+#endif
+
+
     return bsdf;
 }
 
@@ -175,6 +235,7 @@ BsdfSample SampleMetal(GpuMaterial material, float3 facing, SampledWavelengths w
     bsdf.Direction = reflect(incoming, facing);
     bsdf.Weight = reflectance; // always reflects and the rest is absorbed
     bsdf.Pdf = 1.0f; // the one direction is always the one picked
+    bsdf.SingleLane = false;
     return bsdf;
 }
 

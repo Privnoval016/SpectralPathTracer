@@ -71,4 +71,17 @@ void StorePath(RWStructuredBuffer<GpuPathState> paths, uint index, GpuPathState 
     paths[index] = path;
 }
 
+/**
+ * <summary>
+ * Ends every lane but the hero, light already gathered included, so the hero alone stands for the sample.
+ * </summary>
+ * <param name="path">The path.</param>
+ */
+void KeepHeroOnly(inout GpuPathState path)
+{
+    path.Radiance.yzw = 0.0f; // the hero's x4 in Resolve already covers the light they gathered so far
+    path.Throughput.yzw = 0.0f;
+    path.Flags &= ~(PATHFLAGS_LANE1 | PATHFLAGS_LANE2 | PATHFLAGS_LANE3);
+}
+
 #endif

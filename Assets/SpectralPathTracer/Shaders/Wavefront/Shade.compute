@@ -106,6 +106,10 @@ void Shade(uint3 id : SV_DispatchThreadID)
             }
 
             BsdfSample bsdf = SampleBsdf(surface.Material, surface.Uv, surface.Facing, surface.FrontFace, ray.Direction, wavelengths, SampleBsdf2D(pixel, path.SampleIndex, _Depth));
+
+            // past dispersive glass only the hero's direction is right so the other wavelengths end here
+            if (bsdf.SingleLane)
+                KeepHeroOnly(path);
             path.Throughput *= bsdf.Weight;
 
             bool continues = any(path.Throughput > 0.0f);
