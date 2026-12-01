@@ -31,7 +31,8 @@ flowchart TD
 
     plan --> gen
     resolve -- "next wave, or the next sample once the cursor wraps" --> gen
-    resolve --> readback["Read stats<br/>async readback of live paths per depth"]
+    resolve --> fold["Fold, once per frame after the last wave<br/>add the light paths' splats (fixed point uints)<br/>to the sums and empty them"]
+    fold --> readback["Read stats<br/>async readback of live paths per depth"]
     readback --> display
     decide -- no --> display
     display["Display<br/>pick the RGB or spectral image per pixel in split screen,<br/>sum / samples, XYZ to sRGB for spectral,<br/>exposure, clamp, divider line<br/>(or the gray ramp or spectrum strip)"] --> capture["Captures, only when a tool asked<br/>async readback of the display (to sRGB)<br/>or of the sums (float means)"]
@@ -46,6 +47,7 @@ flowchart TD
 | Args | one | counters | dispatch args (bounce and shadow), counters, live path counts |
 | Shadow | one per queued shadow ray (indirect) | shadow rays, the shadow queue, dispatch args, scene objects | path radiance |
 | Resolve | one per slot in the wave | path state, frame constants | accumulation sums |
+| Fold | one per pixel | splat buffer | accumulation sums, splat buffer (zeroed) |
 | Display | one per pixel | accumulation sums, frame constants | display texture |
 | Captures | none (a copy) | display texture or accumulation sums | CPU memory, on request only |
 | Present | raster blit | display texture | camera target |
@@ -76,6 +78,13 @@ flowchart TD
 - **Accumulation.** Resolve adds each sample to a per-pixel sum, and Display divides by the pixel's sample count. A
   change to the scene or to anything in `RenderParams` (camera, sizes, bounces, sky, AOV, spectral) restarts the sums; exposure
   doesn't, because it applies after averaging.
+- **Splat buffer (cp-51).** Light paths (Ch7) land on any pixel, so many threads add to one pixel at once. `Splat` in
+  `Paths/Splat.hlsl` adds XYZ (RGB in RGB mode) as fixed point, 1024 steps per unit, with `InterlockedAdd` on three
+  uints per pixel. Each splat is rounded stochastically, $\lfloor x + u \rfloor$, so the stored steps average to $x$
+  exactly, and clamped at $2^{24}$ steps so a frame's sum can't wrap. Integer sums come out the same in any order, so
+  images stay byte-identical run to run. Fold adds the steps over 1024 to the sums once a frame and zeroes them,
+  leaving the sample count alone. `SplatCheck` tests it with a million colliding threads. The devlog
+  `Docs/Checkpoints/cp-51-splat-buffer.md` has the math.
 - **Time budget.** A wave is the smallest unit of work, because its buffers only live for one frame's graph.
   `WaveScheduler` keeps a cursor into the current sample and runs as many waves as fit in Frame Budget (ms), judged
   by the smoothed milliseconds per wave and growing at most twofold per frame. Each path carries its own sample index,
