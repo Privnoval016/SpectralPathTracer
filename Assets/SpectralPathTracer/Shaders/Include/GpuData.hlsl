@@ -15,6 +15,7 @@
 
 #include "../../Runtime/Rendering/GpuData/FrameConstants.cs.hlsl"
 #include "../../Runtime/Rendering/Settings/Aov.cs.hlsl"
+#include "../../Runtime/Rendering/Settings/LightSelection.cs.hlsl"
 
 #include "../../Runtime/Rendering/GpuData/GpuRay.cs.hlsl"
 #include "../../Runtime/Rendering/GpuData/GpuHit.cs.hlsl"
@@ -33,6 +34,7 @@
 #include "../../Runtime/Scene/GpuData/UvMapping.cs.hlsl"
 #include "../../Runtime/Scene/GpuData/LightShape.cs.hlsl"
 #include "../../Runtime/Scene/GpuData/GpuLight.cs.hlsl"
+#include "../../Runtime/Scene/GpuData/GpuAliasEntry.cs.hlsl"
 #include "../../Runtime/Scene/GpuData/AlbedoTextures.cs.hlsl"
 #include "../../Runtime/Spectra/Upsampling.cs.hlsl"
 

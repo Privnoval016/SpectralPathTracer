@@ -23,10 +23,11 @@ namespace SpectralPathTracer
         public int ObjectCount { get; }
         public BufferHandle Lights { get; }
         public int LightCount { get; }
+        public BufferHandle LightAlias { get; }
 
         #endregion
 
-        public SceneBuffers(BufferHandle objects, BufferHandle materials, BufferHandle spectra, BufferHandle lines, BufferHandle wavelengthCdf, TextureHandle albedoColors, TextureHandle albedoCoefficients, int objectCount, BufferHandle lights, int lightCount)
+        public SceneBuffers(BufferHandle objects, BufferHandle materials, BufferHandle spectra, BufferHandle lines, BufferHandle wavelengthCdf, TextureHandle albedoColors, TextureHandle albedoCoefficients, int objectCount, BufferHandle lights, int lightCount, BufferHandle lightAlias)
         {
             Objects = objects;
             Materials = materials;
@@ -38,6 +39,7 @@ namespace SpectralPathTracer
             ObjectCount = objectCount;
             Lights = lights;
             LightCount = lightCount;
+            LightAlias = lightAlias;
         }
 
         /**
@@ -56,6 +58,7 @@ namespace SpectralPathTracer
             builder.UseTexture(AlbedoColors, AccessFlags.Read);
             builder.UseTexture(AlbedoCoefficients, AccessFlags.Read);
             builder.UseBuffer(Lights, AccessFlags.Read);
+            builder.UseBuffer(LightAlias, AccessFlags.Read);
         }
 
         /**
@@ -78,6 +81,7 @@ namespace SpectralPathTracer
             cmd.SetComputeIntParam(shader, ShaderIDs.ObjectCountID, ObjectCount);
             cmd.SetComputeBufferParam(shader, kernel, ShaderIDs.LightsID, Lights);
             cmd.SetComputeIntParam(shader, ShaderIDs.LightCountID, LightCount);
+            cmd.SetComputeBufferParam(shader, kernel, ShaderIDs.LightAliasID, LightAlias);
         }
     }
 }

@@ -233,7 +233,8 @@ namespace SpectralPathTracer
                 // only set while a spectral image is drawn, so Display can tell the locked image by it
                 _LockedWavelength = renderParams.Spectral || renderParams.SplitScreen ? renderParams.LockedWavelength : 0f,
                 _StratifyWavelengths = renderParams.StratifyWavelengths ? 1u : 0u,
-                _Upsampling = (uint)renderParams.Upsampling
+                _Upsampling = (uint)renderParams.Upsampling,
+                _LightSelection = (uint)renderParams.LightSelection
             };
         }
 

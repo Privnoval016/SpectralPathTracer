@@ -11,10 +11,19 @@ namespace SpectralPathTracer
      */
     public class LightTable
     {
+        #region Constants
+
+        private const float UniformShare = 0.1f; // spread evenly so no light's chance is ever 0
+
+        #endregion
+
         #region Private Fields
 
         private readonly List<GpuLight> _lightData = new List<GpuLight>();
+        private readonly List<float> _powers = new List<float>();
+        private readonly List<float> _probabilities = new List<float>();
         private readonly GrowableBuffer<GpuLight> _lights = new GrowableBuffer<GpuLight>("PathTracerLights");
+        private readonly AliasTable _alias = new AliasTable("PathTracerLightAlias");
         private readonly HashSet<TracedShape> _warned = new HashSet<TracedShape>(); // shapes already reported so a rebuild doesn't repeat it
 
         #endregion
@@ -28,6 +37,7 @@ namespace SpectralPathTracer
         public void Clear()
         {
             _lightData.Clear();
+            _powers.Clear();
         }
 
         /**
@@ -36,12 +46,12 @@ namespace SpectralPathTracer
          * </summary>
          * <param name="shape">The shape.</param>
          * <param name="objectIndex">The shape's index in the object table.</param>
-         * <param name="emits">Whether the shape's material entry gives off light.</param>
+         * <param name="emission">The linear RGB radiance of the shape's material entry.</param>
          * <returns>The shape's light index, or -1 when it isn't in the table.</returns>
          */
-        public int Add(TracedShape shape, int objectIndex, bool emits)
+        public int Add(TracedShape shape, int objectIndex, Vector3 emission)
         {
-            if (!emits)
+            if (emission == Vector3.zero)
                 return -1;
 
             if (!shape.TryGetLight(out GpuLight light, out string problem))
@@ -55,13 +65,20 @@ namespace SpectralPathTracer
             light.ObjectIndex = objectIndex; // the shape doesn't know where it sits in the object table
             _lightData.Add(light);
 
+            float luminance = Mathf.Max(Cie.LinearSrgbToXyz(emission).y, 0f);
+            _powers.Add(Mathf.PI * light.Area * luminance); // a one-sided diffuse emitter sends pi A L
+
 
             return _lightData.Count - 1;
         }
 
         public void Upload()
         {
+            AssignProbabilities();
+            _alias.Build(_probabilities);
+
             _lights.Upload(_lightData); // an empty table still gets one record so the buffer always binds
+            _alias.Upload();
         }
 
         public BufferHandle Import(RenderGraph renderGraph)
@@ -69,9 +86,43 @@ namespace SpectralPathTracer
             return _lights.Import(renderGraph);
         }
 
+        public BufferHandle ImportAlias(RenderGraph renderGraph)
+        {
+            return _alias.Import(renderGraph);
+        }
+
         public void Dispose()
         {
             _lights.Dispose();
+            _alias.Dispose();
         }
+
+        #region Helpers
+
+        /**
+         * <summary>
+         * Gives each light a chance mostly by its power and partly evenly.
+         * </summary>
+         */
+        private void AssignProbabilities()
+        {
+            float total = 0f;
+            foreach (float power in _powers)
+                total += power;
+
+            _probabilities.Clear();
+            for (int i = 0; i < _lightData.Count; i++)
+            {
+                float share = total > 0f ? _powers[i] / total : 1f / _lightData.Count; // lights with no luminance at all share evenly
+                float probability = (1f - UniformShare) * share + UniformShare / _lightData.Count;
+                _probabilities.Add(probability);
+
+                GpuLight light = _lightData[i];
+                light.PickProbability = probability;
+                _lightData[i] = light; // the list hands back a copy so it goes back in
+            }
+        }
+
+        #endregion
     }
 }

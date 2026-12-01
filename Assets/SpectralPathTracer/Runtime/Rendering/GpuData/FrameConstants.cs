@@ -50,7 +50,7 @@ namespace SpectralPathTracer
         public uint _StratifyWavelengths; // 236, 1 to spread each pixel's wavelength draws evenly over its samples
 
         public uint _Upsampling; // 240, Upsampling: how linear sRGB colors become spectra
-        public uint _Padding2; // 244
+        public uint _LightSelection; // 244, LightSelection: how next-event estimation picks a light
         public uint _Padding3; // 248
         public uint _Padding4; // 252
 

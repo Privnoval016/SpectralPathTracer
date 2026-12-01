@@ -101,9 +101,9 @@ namespace SpectralPathTracer
             return _materialData[index].LineCount > 0;
         }
 
-        public bool IsEmissive(int index)
+        public Vector3 EmissionOf(int index)
         {
-            return _materialData[index].Emission != Vector3.zero; // every kind of light sets its RGB color
+            return _materialData[index].Emission; // every kind of light sets its RGB color
         }
 
         /**

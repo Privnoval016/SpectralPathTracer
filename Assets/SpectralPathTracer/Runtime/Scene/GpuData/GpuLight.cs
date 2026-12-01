@@ -12,6 +12,6 @@ namespace SpectralPathTracer
         public int Shape; // LightShape
         public int ObjectIndex; // the object this light is, for its normal and material
         public float Area; // in square meters, so a uniform point has pdf 1 / Area
-        public int Padding; // keeps the size a multiple of 16 bytes
+        public float PickProbability; // the chance next-event estimation picks this light
     }
 }

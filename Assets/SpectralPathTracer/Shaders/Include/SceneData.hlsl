@@ -24,6 +24,7 @@ uint _ObjectCount;
 
 StructuredBuffer<GpuLight> _Lights; // the objects next-event estimation can aim at
 uint _LightCount;
+StructuredBuffer<GpuAliasEntry> _LightAlias;
 
 /**
  * <summary>

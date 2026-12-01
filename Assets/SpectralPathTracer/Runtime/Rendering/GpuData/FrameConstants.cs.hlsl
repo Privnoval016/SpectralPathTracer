@@ -33,7 +33,7 @@ CBUFFER_START(FrameConstants)
     float _LockedWavelength;
     uint _StratifyWavelengths;
     uint _Upsampling;
-    uint _Padding2;
+    uint _LightSelection;
     uint _Padding3;
     uint _Padding4;
 CBUFFER_END

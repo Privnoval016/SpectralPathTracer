@@ -81,7 +81,7 @@ namespace SpectralPathTracer
          */
         public SceneBuffers Import(RenderGraph renderGraph)
         {
-            return new SceneBuffers(_objects.Import(renderGraph), _materials.ImportMaterials(renderGraph), _materials.ImportSpectra(renderGraph), _materials.ImportLines(renderGraph), _wavelengths.Import(renderGraph), _materials.ImportTextureColors(renderGraph), _materials.ImportTextureCoefficients(renderGraph), ObjectCount, _lights.Import(renderGraph), _lights.Count);
+            return new SceneBuffers(_objects.Import(renderGraph), _materials.ImportMaterials(renderGraph), _materials.ImportSpectra(renderGraph), _materials.ImportLines(renderGraph), _wavelengths.Import(renderGraph), _materials.ImportTextureColors(renderGraph), _materials.ImportTextureCoefficients(renderGraph), ObjectCount, _lights.Import(renderGraph), _lights.Count, _lights.ImportAlias(renderGraph));
         }
 
 
@@ -114,7 +114,7 @@ namespace SpectralPathTracer
                     WorldToLocal = shape.WorldToShape,
                     Type = (int)shape.Type,
                     MaterialIndex = materialIndex,
-                    LightId = _lights.Add(shape, i, _materials.IsEmissive(materialIndex)),
+                    LightId = _lights.Add(shape, i, _materials.EmissionOf(materialIndex)),
                     MediumIn = -1,
                     MediumOut = -1,
                     UvMapping = (int)shape.Uv

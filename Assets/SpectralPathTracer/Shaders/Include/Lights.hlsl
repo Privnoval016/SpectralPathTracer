@@ -20,7 +20,7 @@ struct LightSample
 
 /**
  * <summary>
- * Picks one of the scene's lights with every light equally likely.
+ * Picks one of the scene's lights, evenly or by power as the Light Selection setting says.
  * </summary>
  * <param name="u">A uniform random number in the range [0, 1).</param>
  * <param name="pdf">The probability of the light picked.</param>
@@ -28,8 +28,16 @@ struct LightSample
  */
 uint SelectLight(float u, out float pdf)
 {
-    pdf = 1.0f / _LightCount;
-    return min((uint)(u * _LightCount), _LightCount - 1u); // u just under 1 can round up to the count
+    float scaled = u * _LightCount;
+    uint column = min((uint)scaled, _LightCount - 1u); // u just under 1 can round up to the count
+
+    // the remainder is uniform again inside the column so it decides between the column's two lights
+    GpuAliasEntry entry = _LightAlias[column];
+    bool byPower = _LightSelection == LIGHTSELECTION_POWER;
+    uint index = byPower && scaled - column >= entry.Threshold ? (uint)entry.Alias : column;
+
+    pdf = byPower ? _Lights[index].PickProbability : 1.0f / _LightCount;
+    return index;
 }
 
 /**

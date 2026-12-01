@@ -72,6 +72,9 @@ namespace SpectralPathTracer
         [field: Tooltip("How colors picked in RGB (albedos, textures, color lights, the sky) become spectra in spectral mode.")]
         [field: SerializeField] public Upsampling Upsampling { get; private set; } = Upsampling.Sigmoid;
 
+        [field: Tooltip("How next-event estimation picks a light, evenly or by how much light each one gives off.")]
+        [field: SerializeField] public LightSelection LightSelection { get; private set; } = LightSelection.Power;
+
         [field: Tooltip("Stop accumulating after this many samples per pixel; 0 keeps going forever.")]
         [field: Min(0)]
         [field: SerializeField] public int TargetSamples { get; private set; } = 1024;

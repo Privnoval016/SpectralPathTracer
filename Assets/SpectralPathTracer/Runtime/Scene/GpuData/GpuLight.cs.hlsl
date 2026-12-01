@@ -12,7 +12,7 @@ struct GpuLight
     int Shape;
     int ObjectIndex;
     float Area;
-    int Padding;
+    float PickProbability;
 };
 
 
