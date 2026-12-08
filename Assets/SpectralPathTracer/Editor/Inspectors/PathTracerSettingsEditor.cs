@@ -92,6 +92,10 @@ namespace SpectralPathTracer
                 hidden.Add("<StratifyWavelengths>k__BackingField");
             }
 
+            // camera paths alone never trace a light path
+            if (settings.Strategy == Strategy.PathTracing)
+                hidden.Add("<MaxLightVertices>k__BackingField");
+
 
             return hidden.ToArray();
         }

@@ -19,6 +19,7 @@ namespace SpectralPathTracer
             public BufferHandle Splats;
             public BufferHandle Accumulation;
             public int PixelCount;
+            public float LightWeight;
             public int Groups;
         }
 
@@ -44,6 +45,7 @@ namespace SpectralPathTracer
             passData.Splats = splats;
             passData.Accumulation = accumulation;
             passData.PixelCount = frame.PixelCount;
+            passData.LightWeight = frame.Params.LightWeight;
             passData.Groups = GroupCount(frame.PixelCount, GroupSizeX);
 
             builder.UseBuffer(splats, AccessFlags.ReadWrite);
@@ -56,6 +58,7 @@ namespace SpectralPathTracer
                 cmd.SetComputeBufferParam(data.Shader, data.Kernel, ShaderIDs.SplatsID, data.Splats);
                 cmd.SetComputeBufferParam(data.Shader, data.Kernel, ShaderIDs.AccumulationID, data.Accumulation);
                 cmd.SetComputeIntParam(data.Shader, ShaderIDs.PixelCountID, data.PixelCount);
+                cmd.SetComputeFloatParam(data.Shader, ShaderIDs.LightWeightID, data.LightWeight);
                 cmd.DispatchCompute(data.Shader, data.Kernel, data.Groups, 1, 1);
             });
         }

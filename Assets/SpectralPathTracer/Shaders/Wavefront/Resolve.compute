@@ -13,6 +13,7 @@
 #include "../Include/Paths/Probe.hlsl"
 
 uint _RayCount;
+float _CameraWeight; // the camera paths' share of the image
 StructuredBuffer<GpuPathState> _Paths;
 RWStructuredBuffer<float4> _Accumulation;
 
@@ -33,7 +34,7 @@ void Resolve(uint3 id : SV_DispatchThreadID)
     float3 color = path.Radiance.rgb; // aovs are data, written straight into the first three lanes
     if (_Aov == AOV_NONE)
     {
-        color = SampleColor(path.Radiance, path.Flags, wavelengths);
+        color = _CameraWeight * SampleColor(path.Radiance, path.Flags, wavelengths);
     }
 
     // the inspector keeps the probed pixel's finished paths and spectrum

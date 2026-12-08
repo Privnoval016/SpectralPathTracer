@@ -16,7 +16,7 @@ flowchart TD
         decide -- yes --> plan
     end
 
-    subgraph LIGHT["GPU light phase, first in each wave while Light Paths is on (cp-52)"]
+    subgraph LIGHT["GPU light phase, first in each wave unless Strategy is Path Tracing (cp-52)"]
         genlight["GenerateLight<br/>a lamp by power, a point and a cosine direction per slot,<br/>the camera path's wavelengths, beta = power / pick,<br/>the lamp point's splat ray to the camera"]
         lconnect0["Connect (depth 0)<br/>TestVisibility, then SplatVisible"]
         lisect["Intersect"]
@@ -35,7 +35,7 @@ flowchart TD
         more{"another bounce?"}
         args["Args<br/>survivor and shadow counts become the next dispatch sizes<br/>and survivors are added to the live path stats"]
         shadow["Shadow<br/>any-hit test of each shadow ray,<br/>add its light if nothing blocks it"]
-        resolve["Resolve<br/>turn each path's lanes into a color<br/>(XYZ in spectral mode, RGB otherwise)<br/>and add it to its pixel's sum, in that mode's buffer"]
+        resolve["Resolve<br/>turn each path's lanes into a color<br/>(XYZ in spectral mode, RGB otherwise),<br/>times the camera weight,<br/>and add it to its pixel's sum, in that mode's buffer"]
         gen --> isect --> shade --> more
         more -- yes --> args --> shadow --> isect
         more -- no --> resolve
@@ -43,10 +43,10 @@ flowchart TD
 
     plan --> genlight
     lmore -- no --> gen
-    gen -. "Light Tracing: no bounces" .-> resolve
-    plan -. Light Paths off .-> gen
+    gen -. "Strategy Light Tracing: no bounces" .-> resolve
+    plan -. "Strategy Path Tracing" .-> gen
     resolve -- "next wave, or the next sample once the cursor wraps" --> gen
-    resolve --> fold["Fold, once per frame after the last wave<br/>add the light paths' splats (fixed point uints)<br/>to the sums and empty them, for each image"]
+    resolve --> fold["Fold, once per frame after the last wave<br/>add the light paths' splats (fixed point uints)<br/>times the light weight<br/>to the sums and empty them, for each image"]
     fold --> readback["Read stats<br/>async readback of live paths per depth"]
     readback --> display
     decide -- no --> display
@@ -103,7 +103,7 @@ flowchart TD
   images stay byte-identical run to run. Fold adds the steps over 1024 to the sums once a frame and zeroes them,
   leaving the sample count alone. `SplatCheck` tests it with a million colliding threads. The devlog
   `Docs/Checkpoints/cp-51-splat-buffer.md` has the math.
-- **Light paths (cp-52).** With Light Paths on, every wave starts with a light phase. Slot $i$'s light path leaves a lamp
+- **Light paths (cp-52).** Unless Strategy is Path Tracing, every wave starts with a light phase. Slot $i$'s light path leaves a lamp
   picked by power from a uniform point in a cosine direction, carrying $\beta_0 = L_e\pi A/P$, the lamp's power over its
   pick. Its wavelengths come from the same `DrawWavelengths(pixel, sample)` as the camera path's, and every other number
   from the light stream (top 8 bits 1). ShadeLight stores each vertex (80 B: position, facing normal, incoming
@@ -115,9 +115,13 @@ flowchart TD
   $W_e = 1/(A\cos^4\theta)$, converted to the sums' color by `SampleColor` (Resolve's own conversion, with this connection's
   lane share). No $1/N$ is needed, since one light path per pixel per sample cancels the per-pixel importance's $N_{pix}$.
   Connect runs over every slot after each light depth: `TestVisibility` marks rays stamped with this depth that reach the
-  pinhole, and `SplatVisible` splats them. Light Tracing skips the camera's bounce loop, so the image is the light paths alone,
-  and it equals path tracing (Cornell to 4 decimals). Glass, mirrors and the sky are black in it. With Light Paths on and
-  Light Tracing off, both estimates add, twice the light, until MIS (Ch7) weighs them.
+  pinhole, and `SplatVisible` splats them. Strategy Light Tracing skips the camera's bounce loop, so the image is the light
+  paths alone, and it equals path tracing (Cornell to 4 decimals). Glass, mirrors and the sky are black in it.
+- **Strategies (cp-58).** `Strategy` picks which estimators make the image: Path Tracing, Light Tracing, Sum or Average.
+  Each is unbiased alone, so Sum doubles any light both find (MirrorBox's walls 1.9988x) but not light only camera paths
+  find (the mirror and glass 1.0000x). Average halves both, which fixes the walls and halves the mirror (0.5000x).
+  `RenderParams` turns the strategy into `CameraWeight`, applied in Resolve, and `LightWeight`, applied in Fold, both 1
+  except 0.5 for Average. Correct weights must sum to 1 path by path, which is what MIS (cp-59) computes.
 - **Beams (cp-54).** A `BeamEmitter` (with its `Emitter`, whose strength is irradiance $E$) is a light with no object:
   `LightShape.Beam`, its aperture the unit square, light only along local $+z$. Camera paths can't find it by bouncing, so
   NEE handles it exactly: `SampleBeam` follows the point back along the beam to the aperture and returns pdf 1 inside and 0
@@ -152,6 +156,8 @@ flowchart TD
   buffers; `FrameContext.InMode` tells each pass which keyword to set. Display shows RGB left of the divider and spectral
   right of it, so the divider can move across converged images without restarting anything, and each half matches its
   single-mode render pixel for pixel. The second buffer only exists while split screen is on.
+  Split Axis (cp-57a) runs the divider across the image instead: `_SplitScreen` is 0 off, 1 vertical, 2 horizontal, and
+  Display compares rows instead of columns.
 - **Wavelength lock.** Lock Wavelength (or `PathTracerOverrides.LockedWavelength`) makes every spectral path trace one
   wavelength. Resolve then accumulates the radiance itself, since a fixed wavelength is no integral to estimate, and
   Display tints it with that wavelength's hue (`WavelengthTint`). The lock only touches the spectral image, so in split

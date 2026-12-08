@@ -24,8 +24,7 @@ namespace SpectralPathTracer
         public bool StratifyWavelengths { get; }
         public Upsampling Upsampling { get; }
         public LightSelection LightSelection { get; }
-        public bool LightPaths { get; }
-        public bool LightTracing { get; } // the image comes from light paths alone
+        public Strategy Strategy { get; }
         public int MaxLightVertices { get; }
         public Aov Aov { get; }
         public Vector2 DepthRange { get; }
@@ -38,9 +37,37 @@ namespace SpectralPathTracer
          */
         public Vector2 OutputScale => new Vector2((float)OutputSize.x / RenderSize.x, (float)OutputSize.y / RenderSize.y);
 
+        /**
+         * <summary>
+         * Whether each wave traces light paths before its camera paths.
+         * </summary>
+         */
+        public bool LightPaths => Strategy != Strategy.PathTracing;
+
+        /**
+         * <summary>
+         * Whether the image comes from light paths alone.
+         * </summary>
+         */
+        public bool LightTracing => Strategy == Strategy.LightTracing;
+
+        /**
+         * <summary>
+         * The share of the image camera paths' radiance gets.
+         * </summary>
+         */
+        public float CameraWeight => Strategy == Strategy.Average ? 0.5f : 1f;
+
+        /**
+         * <summary>
+         * The share of the image light paths' splats get.
+         * </summary>
+         */
+        public float LightWeight => Strategy == Strategy.Average ? 0.5f : 1f;
+
         #endregion
 
-        private RenderParams(PinholeCamera camera, Vector2Int renderSize, Vector2Int outputSize, int maxBounces, bool pixelJitter, bool russianRoulette, bool spectral, bool splitScreen, float lockedWavelength, bool stratifyWavelengths, Upsampling upsampling, LightSelection lightSelection, bool lightPaths, bool lightTracing, int maxLightVertices, Aov aov, Vector2 depthRange, int noiseDimension)
+        private RenderParams(PinholeCamera camera, Vector2Int renderSize, Vector2Int outputSize, int maxBounces, bool pixelJitter, bool russianRoulette, bool spectral, bool splitScreen, float lockedWavelength, bool stratifyWavelengths, Upsampling upsampling, LightSelection lightSelection, Strategy strategy, int maxLightVertices, Aov aov, Vector2 depthRange, int noiseDimension)
         {
             Camera = camera;
             RenderSize = renderSize;
@@ -54,8 +81,7 @@ namespace SpectralPathTracer
             StratifyWavelengths = stratifyWavelengths;
             Upsampling = upsampling;
             LightSelection = lightSelection;
-            LightPaths = lightPaths || lightTracing; // light tracing needs light paths to make anything
-            LightTracing = lightTracing;
+            Strategy = strategy;
             MaxLightVertices = maxLightVertices;
             Aov = aov;
             DepthRange = depthRange;
@@ -78,7 +104,7 @@ namespace SpectralPathTracer
         public static RenderParams From(PathTracerSettings settings, AovSettings aovSettings, PinholeCamera camera, bool isPlaying, bool spectral, bool splitScreen, float lockedWavelength)
         {
             var depthRange = new Vector2(aovSettings.DepthNear, aovSettings.DepthFar);
-            return new RenderParams(camera, settings.RenderResolutionFor(isPlaying), settings.OutputResolution, settings.MaxBounces, settings.PixelJitter, settings.RussianRoulette, spectral, splitScreen, lockedWavelength, settings.StratifyWavelengths, settings.Upsampling, settings.LightSelection, settings.LightPaths, settings.LightTracing, settings.MaxLightVertices, aovSettings.Aov, depthRange, aovSettings.NoiseDimension);
+            return new RenderParams(camera, settings.RenderResolutionFor(isPlaying), settings.OutputResolution, settings.MaxBounces, settings.PixelJitter, settings.RussianRoulette, spectral, splitScreen, lockedWavelength, settings.StratifyWavelengths, settings.Upsampling, settings.LightSelection, settings.Strategy, settings.MaxLightVertices, aovSettings.Aov, depthRange, aovSettings.NoiseDimension);
         }
 
         public bool Equals(RenderParams other)
@@ -97,8 +123,7 @@ namespace SpectralPathTracer
                 && StratifyWavelengths == other.StratifyWavelengths
                 && Upsampling == other.Upsampling
                 && LightSelection == other.LightSelection
-                && LightPaths == other.LightPaths
-                && LightTracing == other.LightTracing
+                && Strategy == other.Strategy
                 && MaxLightVertices == other.MaxLightVertices
                 && Aov == other.Aov
                 && DepthRange == other.DepthRange

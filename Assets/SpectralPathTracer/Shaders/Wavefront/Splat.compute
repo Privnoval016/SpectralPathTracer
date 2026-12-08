@@ -13,6 +13,7 @@
 RWByteAddressBuffer _Splats;
 RWStructuredBuffer<float4> _Accumulation;
 uint _PixelCount;
+float _LightWeight; // the light paths' share of the image
 
 uint _TestSplats;
 uint _TestExact; // 1 for whole steps which must sum exactly
@@ -33,7 +34,7 @@ void Fold(uint3 id : SV_DispatchThreadID)
 
     // w keeps the camera's sample count since light paths share it
     if (any(steps != 0u))
-        _Accumulation[id.x].xyz += float3(steps) / SPLAT_SCALE;
+        _Accumulation[id.x].xyz += _LightWeight * float3(steps) / SPLAT_SCALE;
 
     _Splats.Store3(address, uint3(0u, 0u, 0u));
 }

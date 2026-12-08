@@ -78,11 +78,8 @@ namespace SpectralPathTracer
         [field: Tooltip("How next-event estimation picks a light, evenly or by how much light each one gives off.")]
         [field: SerializeField] public LightSelection LightSelection { get; private set; } = LightSelection.Power;
 
-        [field: Tooltip("Trace a light path from a lamp beside every camera path, for later checkpoints to connect to the camera.")]
-        [field: SerializeField] public bool LightPaths { get; private set; } = false;
-
-        [field: Tooltip("Make the image from light paths alone, with camera paths only counting samples. Turns on Light Paths.")]
-        [field: SerializeField] public bool LightTracing { get; private set; } = false;
+        [field: Tooltip("Which paths make the image: camera paths, light paths from the lamps, or both added or averaged.")]
+        [field: SerializeField] public Strategy Strategy { get; private set; } = Strategy.PathTracing;
 
         [field: Tooltip("How many vertices each light path stores before it stops.")]
         [field: Range(1, MaxBounceLimit)]

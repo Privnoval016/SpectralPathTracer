@@ -19,6 +19,7 @@ namespace SpectralPathTracer
             public BufferHandle Paths;
             public BufferHandle Accumulation;
             public int RayCount;
+            public float CameraWeight;
             public int Groups;
             public BufferHandle Constants;
             public LocalKeyword SpectralKeyword;
@@ -49,6 +50,7 @@ namespace SpectralPathTracer
             passData.Paths = paths.Paths;
             passData.Accumulation = accumulation;
             passData.RayCount = paths.Count;
+            passData.CameraWeight = frame.Params.CameraWeight;
             passData.Groups = GroupCount(paths.Count, GroupSizeX);
             passData.Constants = frame.Constants;
             passData.SpectralKeyword = SpectralKeyword;
@@ -69,6 +71,7 @@ namespace SpectralPathTracer
                 cmd.SetComputeBufferParam(data.Shader, data.Kernel, ShaderIDs.PathsID, data.Paths);
                 cmd.SetComputeBufferParam(data.Shader, data.Kernel, ShaderIDs.AccumulationID, data.Accumulation);
                 cmd.SetComputeIntParam(data.Shader, ShaderIDs.RayCountID, data.RayCount);
+                cmd.SetComputeFloatParam(data.Shader, ShaderIDs.CameraWeightID, data.CameraWeight);
                 data.Probe.Bind(cmd, data.Shader, data.Kernel);
                 SetFrameConstants(cmd, data.Shader, data.Constants);
                 cmd.DispatchCompute(data.Shader, data.Kernel, data.Groups, 1, 1);

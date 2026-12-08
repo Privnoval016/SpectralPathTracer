@@ -8,6 +8,8 @@ namespace SpectralPathTracer
         public static readonly int AccumulationID = Shader.PropertyToID("_Accumulation");
         public static readonly int SplatsID = Shader.PropertyToID("_Splats");
         public static readonly int PixelCountID = Shader.PropertyToID("_PixelCount");
+        public static readonly int CameraWeightID = Shader.PropertyToID("_CameraWeight");
+        public static readonly int LightWeightID = Shader.PropertyToID("_LightWeight");
         public static readonly int DisplayID = Shader.PropertyToID("_Display");
         public static readonly int GamutMappingID = Shader.PropertyToID("_GamutMapping");
         public static readonly int ToneMappingID = Shader.PropertyToID("_ToneMapping");
