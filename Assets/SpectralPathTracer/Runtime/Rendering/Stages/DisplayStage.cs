@@ -24,6 +24,8 @@ namespace SpectralPathTracer
             public int GroupsX;
             public int GroupsY;
             public BufferHandle Constants;
+            public bool GamutMapping;
+            public ToneMapping ToneMapping;
         }
 
         public DisplayStage(ComputeShader shader) : base(shader, KernelName)
@@ -38,9 +40,11 @@ namespace SpectralPathTracer
          * <param name="frame">This frame's context.</param>
          * <param name="accumulation">The per-pixel sums of linear radiance.</param>
          * <param name="spectralAccumulation">The spectral image's sums in split screen, otherwise the same buffer.</param>
+         * <param name="gamutMapping">Whether colors outside sRGB are desaturated in instead of clamped.</param>
+         * <param name="toneMapping">How bright light rolls off.</param>
          * <returns>The display texture, valid for this frame's render graph.</returns>
          */
-        public TextureHandle Record(RenderGraph renderGraph, in FrameContext frame, BufferHandle accumulation, BufferHandle spectralAccumulation)
+        public TextureHandle Record(RenderGraph renderGraph, in FrameContext frame, BufferHandle accumulation, BufferHandle spectralAccumulation, bool gamutMapping, ToneMapping toneMapping)
         {
             var desc = new TextureDesc(frame.RenderSize.x, frame.RenderSize.y)
             {
@@ -63,6 +67,8 @@ namespace SpectralPathTracer
             passData.GroupsX = GroupCount(frame.RenderSize.x, GroupSizeX);
             passData.GroupsY = GroupCount(frame.RenderSize.y, GroupSizeY);
             passData.Constants = frame.Constants;
+            passData.GamutMapping = gamutMapping;
+            passData.ToneMapping = toneMapping;
 
             builder.UseBuffer(accumulation, AccessFlags.Read);
             if (frame.Params.SplitScreen)
@@ -79,6 +85,8 @@ namespace SpectralPathTracer
                 cmd.SetComputeTextureParam(data.Shader, data.Kernel, ShaderIDs.DisplayID, data.Display);
                 cmd.SetComputeIntParams(data.Shader, ShaderIDs.ResolutionID, data.Resolution);
                 SetFrameConstants(cmd, data.Shader, data.Constants);
+                cmd.SetComputeIntParam(data.Shader, ShaderIDs.GamutMappingID, data.GamutMapping ? 1 : 0);
+                cmd.SetComputeIntParam(data.Shader, ShaderIDs.ToneMappingID, (int)data.ToneMapping);
                 cmd.DispatchCompute(data.Shader, data.Kernel, data.GroupsX, data.GroupsY, 1);
             });
 

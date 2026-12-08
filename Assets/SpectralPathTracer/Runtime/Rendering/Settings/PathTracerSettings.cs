@@ -99,6 +99,12 @@ namespace SpectralPathTracer
         [field: Range(-10f, 10f)]
         [field: SerializeField] public float Exposure { get; private set; } = 0f;
 
+        [field: Tooltip("Bring colors outside sRGB in by mixing them with gray of the same luminance instead of clamping each channel.")]
+        [field: SerializeField] public bool GamutMapping { get; private set; } = false;
+
+        [field: Tooltip("How bright light rolls off into the screen's range, after exposure.")]
+        [field: SerializeField] public ToneMapping ToneMapping { get; private set; } = ToneMapping.None;
+
         [field: Tooltip("Shows a linear gray ramp instead of the image, to check that sRGB encoding happens exactly once.")]
         [field: SerializeField] public bool ShowGrayRamp { get; private set; } = false;
 

@@ -16,6 +16,7 @@
 #include "../../Runtime/Rendering/GpuData/FrameConstants.cs.hlsl"
 #include "../../Runtime/Rendering/Settings/Aov.cs.hlsl"
 #include "../../Runtime/Rendering/Settings/LightSelection.cs.hlsl"
+#include "../../Runtime/Rendering/Settings/ToneMapping.cs.hlsl"
 
 #include "../../Runtime/Rendering/GpuData/GpuRay.cs.hlsl"
 #include "../../Runtime/Rendering/GpuData/GpuHit.cs.hlsl"

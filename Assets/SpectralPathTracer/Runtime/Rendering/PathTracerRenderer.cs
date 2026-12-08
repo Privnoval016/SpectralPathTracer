@@ -146,7 +146,7 @@ namespace SpectralPathTracer
             AccumulationProgress.Report((int)_sampleCount, TargetSamples, accumulating);
 
             // runs even while paused so exposure works on a frozen image
-            display = _displayStage.Record(renderGraph, frame, accumulation, spectralAccumulation);
+            display = _displayStage.Record(renderGraph, frame, accumulation, spectralAccumulation, _settings.GamutMapping, _settings.ToneMapping);
             _capture.Record(renderGraph, display, frame.RenderSize);
             _sumsCapture.Record(renderGraph, accumulation, frame.RenderSize);
             return true;

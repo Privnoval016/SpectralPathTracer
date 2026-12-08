@@ -9,6 +9,8 @@ namespace SpectralPathTracer
         public static readonly int SplatsID = Shader.PropertyToID("_Splats");
         public static readonly int PixelCountID = Shader.PropertyToID("_PixelCount");
         public static readonly int DisplayID = Shader.PropertyToID("_Display");
+        public static readonly int GamutMappingID = Shader.PropertyToID("_GamutMapping");
+        public static readonly int ToneMappingID = Shader.PropertyToID("_ToneMapping");
         public static readonly int ResolutionID = Shader.PropertyToID("_Resolution");
         public static readonly int RayCountID = Shader.PropertyToID("_RayCount");
         public static readonly int WaveStartID = Shader.PropertyToID("_WaveStart");
