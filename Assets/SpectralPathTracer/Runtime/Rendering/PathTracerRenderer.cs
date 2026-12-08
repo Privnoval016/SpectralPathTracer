@@ -268,7 +268,7 @@ namespace SpectralPathTracer
                 _AccumulatesXyz = renderParams.Spectral && !renderParams.SplitScreen && renderParams.Aov == Aov.None && renderParams.LockedWavelength == 0f ? 1u : 0u, // aovs stay as they are
 
                 _SplitPosition = SplitPosition,
-                _SplitScreen = renderParams.SplitScreen ? 1u : 0u,
+                _SplitScreen = !renderParams.SplitScreen ? 0u : _settings.SplitAxis == SplitAxis.Horizontal ? 2u : 1u,
 
                 // only set while a spectral image is drawn so Display can tell the locked image by it
                 _LockedWavelength = renderParams.Spectral || renderParams.SplitScreen ? renderParams.LockedWavelength : 0f,

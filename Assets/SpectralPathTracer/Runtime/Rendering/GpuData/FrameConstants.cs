@@ -45,7 +45,7 @@ namespace SpectralPathTracer
         public Vector4 _SkyGroundSpectrum; // 208 to 223
 
         public float _SplitPosition; // 224
-        public uint _SplitScreen; // 228
+        public uint _SplitScreen; // 228, 0 off, 1 for a vertical divider and 2 for a horizontal one
         public float _LockedWavelength; // 232, nm, or 0 while spectral paths draw random wavelengths
         public uint _StratifyWavelengths; // 236, 1 to spread each pixel's wavelength draws evenly over its samples
 

@@ -52,9 +52,14 @@ namespace SpectralPathTracer
             Vector2 pointer = Point.ReadValue<Vector2>();
             float position = PathTracerOverrides.SplitPosition ?? Settings.SplitPosition;
 
+            // the divider runs across the image's rows when the axis is horizontal
+            bool across = Settings.SplitAxis == SplitAxis.Horizontal;
+            float cursor = across ? pointer.y - image.y : pointer.x - image.x;
+            float extent = across ? image.height : image.width;
+
             // a drag only starts on the line so clicks anywhere else stay free
             if (Drag.WasPressedThisFrame())
-                _dragging = Mathf.Abs(pointer.x - (image.x + position * image.width)) <= GrabDistance;
+                _dragging = Mathf.Abs(cursor - position * extent) <= GrabDistance;
 
             if (Drag.WasReleasedThisFrame())
                 _dragging = false;
@@ -62,7 +67,7 @@ namespace SpectralPathTracer
 
             // where the cursor is in the image, not the window so the line stays under it
             if (_dragging)
-                PathTracerOverrides.SplitPosition = Mathf.Clamp01((pointer.x - image.x) / image.width);
+                PathTracerOverrides.SplitPosition = Mathf.Clamp01(cursor / extent);
         }
     }
 }

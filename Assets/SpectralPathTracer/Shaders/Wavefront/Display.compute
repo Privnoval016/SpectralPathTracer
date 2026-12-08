@@ -69,12 +69,14 @@ void Display(uint3 id : SV_DispatchThreadID)
 
     uint index = id.x + id.y * _Resolution.x;
     float column = (id.x + 0.5f) / _Resolution.x;
+    bool across = _SplitScreen == 2u; // a horizontal divider splits rows instead of columns
+    float along = across ? (id.y + 0.5f) / _Resolution.y : column;
     float4 sum = _Accumulation[index];
     bool xyz = _AccumulatesXyz != 0u;
     bool spectralSide = _SplitScreen == 0u; // without split screen the locked wavelength is only set in spectral mode
 
     // right of the divider shows the spectral image, whose sums are XYZ unless an aov is showing or the wavelength is locked
-    if (_SplitScreen != 0u && column >= _SplitPosition)
+    if (_SplitScreen != 0u && along >= _SplitPosition)
     {
         sum = _SpectralAccumulation[index];
         xyz = _Aov == AOV_NONE && _LockedWavelength == 0.0f;
@@ -104,7 +106,9 @@ void Display(uint3 id : SV_DispatchThreadID)
             color = MapToDisplay(color * _ExposureScale);
 
         // a one pixel white line marks the divider, in the column it falls in
-        if (_SplitScreen != 0u && id.x == min((uint)(_SplitPosition * _Resolution.x), _Resolution.x - 1u))
+        uint cell = across ? id.y : id.x;
+        uint extent = across ? _Resolution.y : _Resolution.x;
+        if (_SplitScreen != 0u && cell == min((uint)(_SplitPosition * extent), extent - 1u))
             color = 1.0f;
     }
 

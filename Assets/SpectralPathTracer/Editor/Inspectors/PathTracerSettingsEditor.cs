@@ -68,7 +68,10 @@ namespace SpectralPathTracer
             if (settings.SplitScreen)
                 hidden.Add("<Spectral>k__BackingField");
             else
+            {
                 hidden.Add("<SplitPosition>k__BackingField");
+                hidden.Add("<SplitAxis>k__BackingField");
+            }
 
             // the lock only affects spectral paths so it's hidden while no spectral image is drawn
             bool drawsSpectral = settings.Spectral || settings.SplitScreen;

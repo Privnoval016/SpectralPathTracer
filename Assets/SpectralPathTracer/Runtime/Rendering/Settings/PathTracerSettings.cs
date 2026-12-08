@@ -51,6 +51,9 @@ namespace SpectralPathTracer
         [field: Tooltip("Render both modes every frame, RGB left of the divider and spectral right of it.")]
         [field: SerializeField] public bool SplitScreen { get; private set; } = false;
 
+        [field: Tooltip("Whether the divider runs down the image or across it.")]
+        [field: SerializeField] public SplitAxis SplitAxis { get; private set; } = SplitAxis.Vertical;
+
         [field: Tooltip("Where the divider sits, as a fraction of the image width from the left.")]
         [field: Range(0f, 1f)]
         [field: SerializeField] public float SplitPosition { get; private set; } = 0.5f;
