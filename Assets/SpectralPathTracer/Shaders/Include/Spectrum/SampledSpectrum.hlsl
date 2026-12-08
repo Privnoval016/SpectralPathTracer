@@ -107,4 +107,28 @@ float AverageValue(SampledSpectrum spectrum)
     return dot(spectrum, 1.0f) / ACTIVE_LANES;
 }
 
+/**
+ * <summary>
+ * The color a sample adds to the sums, from its lanes and the lanes still alive.
+ * </summary>
+ * <param name="radiance">The sample's light per lane.</param>
+ * <param name="flags">The path's flags, whose lane bits say which lanes are alive.</param>
+ * <param name="wavelengths">The path's wavelengths.</param>
+ * <returns>XYZ in spectral mode and linear sRGB in RGB mode.</returns>
+ */
+float3 SampleColor(SampledSpectrum radiance, uint flags, SampledWavelengths wavelengths)
+{
+    // lanes that ended early count as zero so the survivors are scaled up to stand in for them
+    float3 color = SpectrumToColor(radiance / AverageValue(LaneMask(flags)), wavelengths);
+
+#ifdef SPECTRAL
+    // a locked wavelength is no integral to estimate so the sample is the radiance at that wavelength
+    if (_LockedWavelength > 0.0f)
+        color = radiance.xxx;
+#endif
+
+
+    return color;
+}
+
 #endif
