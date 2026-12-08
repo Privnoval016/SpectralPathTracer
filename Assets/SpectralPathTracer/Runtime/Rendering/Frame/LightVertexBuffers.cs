@@ -15,13 +15,17 @@ namespace SpectralPathTracer
 
         public BufferHandle Vertices { get; } // slot i's vertices sit at i * MaxLightVertices
         public BufferHandle Counts { get; }
+        public BufferHandle SplatRays { get; } // each slot's latest connection to the camera
+        public BufferHandle Visible { get; } // whether each slot's connection reaches the pinhole
 
         #endregion
 
-        public LightVertexBuffers(BufferHandle vertices, BufferHandle counts)
+        public LightVertexBuffers(BufferHandle vertices, BufferHandle counts, BufferHandle splatRays, BufferHandle visible)
         {
             Vertices = vertices;
             Counts = counts;
+            SplatRays = splatRays;
+            Visible = visible;
         }
 
         /**
@@ -41,8 +45,14 @@ namespace SpectralPathTracer
             var countDesc = new BufferDesc(count, sizeof(uint), GraphicsBuffer.Target.Structured) { name = "PathTracerLightVertexCounts" };
             BufferHandle counts = renderGraph.CreateBuffer(countDesc);
 
+            var splatDesc = new BufferDesc(count, UnsafeUtility.SizeOf<GpuSplatRay>(), GraphicsBuffer.Target.Structured) { name = "PathTracerSplatRays" };
+            BufferHandle splatRays = renderGraph.CreateBuffer(splatDesc);
 
-            return new LightVertexBuffers(vertices, counts);
+            var visibleDesc = new BufferDesc(count, sizeof(uint), GraphicsBuffer.Target.Structured) { name = "PathTracerSplatVisible" };
+            BufferHandle visible = renderGraph.CreateBuffer(visibleDesc);
+
+
+            return new LightVertexBuffers(vertices, counts, splatRays, visible);
         }
     }
 }

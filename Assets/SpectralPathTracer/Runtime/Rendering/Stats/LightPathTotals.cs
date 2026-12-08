@@ -6,7 +6,7 @@ namespace SpectralPathTracer
 {
     /**
      * <summary>
-     * Light path counts and throughputs added up since the sums last restarted, for the light furnace check.
+     * Light path counts and throughputs added up since the sums last restarted.
      * </summary>
      */
     public static class LightPathTotals

@@ -44,4 +44,40 @@ float3 CameraForward()
     return normalize(mul(_CameraToWorld, float4(0.0f, 0.0f, 1.0f, 0.0f)).xyz);
 }
 
+/**
+ * <summary>
+ * Finds where a point lands on the image.
+ * </summary>
+ * <param name="position">The point in world space.</param>
+ * <param name="ndc">The point's normalized device coordinates, where (-1,-1) is the bottom-left and (1,1) is the top-right.</param>
+ * <returns>True if the point is in front of the camera and inside the image.</returns>
+ */
+bool ProjectToCamera(float3 position, out float2 ndc)
+{
+    // a row vector times the matrix applies its transpose
+    float3 local = mul(position - CameraRayOrigin(), (float3x3)_CameraToWorld);
+
+    // dividing by z lands the point on the plane at z = 1
+    ndc = local.xy / (local.z * float2(_AspectRatio * _TanHalfFov, _TanHalfFov));
+
+
+    return local.z > 0.0f && all(abs(ndc) < 1.0f);
+}
+
+/**
+ * <summary>
+ * How much a direction through the pinhole counts toward the image.
+ * </summary>
+ * <param name="cosCamera">The cosine between the direction and the camera's forward axis.</param>
+ * <returns>W_e = 1 / (A cos^4) with A the image plane's area at z = 1.</returns>
+ */
+float CameraImportance(float cosCamera)
+{
+    float imageArea = 4.0f * _AspectRatio * _TanHalfFov * _TanHalfFov; // 2 aspect tan by 2 tan
+    float cos2 = cosCamera * cosCamera;
+
+
+    return 1.0f / (imageArea * cos2 * cos2);
+}
+
 #endif

@@ -36,7 +36,7 @@ void StoreLightVertex(RWStructuredBuffer<GpuLightVertex> vertices, uint slot, ui
     vertex.Throughput = throughput;
 
 
-    // each slot owns a run of vertices so no two threads write the same one
+    // each slot owns its run so no threads share a vertex
     vertices[slot * _MaxLightVertices + depth - 1u] = vertex;
 }
 

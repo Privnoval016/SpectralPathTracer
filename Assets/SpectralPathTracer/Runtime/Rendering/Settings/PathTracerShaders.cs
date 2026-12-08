@@ -25,6 +25,9 @@ namespace SpectralPathTracer
         [field: Tooltip("Stores each light path's vertex and samples its next bounce.")]
         [field: SerializeField] public ComputeShader ShadeLight { get; private set; }
 
+        [field: Tooltip("Splats each light vertex's light into its pixel when nothing blocks the camera.")]
+        [field: SerializeField] public ComputeShader Connect { get; private set; }
+
         [field: Tooltip("Writes each path's gathered light to its pixel.")]
         [field: SerializeField] public ComputeShader Resolve { get; private set; }
 
@@ -41,7 +44,7 @@ namespace SpectralPathTracer
 
         #region Properties
 
-        public bool IsComplete => Generate != null && Intersect != null && Shade != null && Shadow != null && GenerateLight != null && ShadeLight != null && Resolve != null && Args != null && Splat != null && Display != null;
+        public bool IsComplete => Generate != null && Intersect != null && Shade != null && Shadow != null && GenerateLight != null && ShadeLight != null && Connect != null && Resolve != null && Args != null && Splat != null && Display != null;
 
         #endregion
     }

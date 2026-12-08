@@ -25,6 +25,7 @@ namespace SpectralPathTracer
         public Upsampling Upsampling { get; }
         public LightSelection LightSelection { get; }
         public bool LightPaths { get; }
+        public bool LightTracing { get; } // the image comes from light paths alone
         public int MaxLightVertices { get; }
         public Aov Aov { get; }
         public Vector2 DepthRange { get; }
@@ -39,7 +40,7 @@ namespace SpectralPathTracer
 
         #endregion
 
-        private RenderParams(PinholeCamera camera, Vector2Int renderSize, Vector2Int outputSize, int maxBounces, bool pixelJitter, bool russianRoulette, bool spectral, bool splitScreen, float lockedWavelength, bool stratifyWavelengths, Upsampling upsampling, LightSelection lightSelection, bool lightPaths, int maxLightVertices, Aov aov, Vector2 depthRange, int noiseDimension)
+        private RenderParams(PinholeCamera camera, Vector2Int renderSize, Vector2Int outputSize, int maxBounces, bool pixelJitter, bool russianRoulette, bool spectral, bool splitScreen, float lockedWavelength, bool stratifyWavelengths, Upsampling upsampling, LightSelection lightSelection, bool lightPaths, bool lightTracing, int maxLightVertices, Aov aov, Vector2 depthRange, int noiseDimension)
         {
             Camera = camera;
             RenderSize = renderSize;
@@ -53,7 +54,8 @@ namespace SpectralPathTracer
             StratifyWavelengths = stratifyWavelengths;
             Upsampling = upsampling;
             LightSelection = lightSelection;
-            LightPaths = lightPaths;
+            LightPaths = lightPaths || lightTracing; // light tracing needs light paths to make anything
+            LightTracing = lightTracing;
             MaxLightVertices = maxLightVertices;
             Aov = aov;
             DepthRange = depthRange;
@@ -76,7 +78,7 @@ namespace SpectralPathTracer
         public static RenderParams From(PathTracerSettings settings, AovSettings aovSettings, PinholeCamera camera, bool isPlaying, bool spectral, bool splitScreen, float lockedWavelength)
         {
             var depthRange = new Vector2(aovSettings.DepthNear, aovSettings.DepthFar);
-            return new RenderParams(camera, settings.RenderResolutionFor(isPlaying), settings.OutputResolution, settings.MaxBounces, settings.PixelJitter, settings.RussianRoulette, spectral, splitScreen, lockedWavelength, settings.StratifyWavelengths, settings.Upsampling, settings.LightSelection, settings.LightPaths, settings.MaxLightVertices, aovSettings.Aov, depthRange, aovSettings.NoiseDimension);
+            return new RenderParams(camera, settings.RenderResolutionFor(isPlaying), settings.OutputResolution, settings.MaxBounces, settings.PixelJitter, settings.RussianRoulette, spectral, splitScreen, lockedWavelength, settings.StratifyWavelengths, settings.Upsampling, settings.LightSelection, settings.LightPaths, settings.LightTracing, settings.MaxLightVertices, aovSettings.Aov, depthRange, aovSettings.NoiseDimension);
         }
 
         public bool Equals(RenderParams other)
@@ -96,6 +98,7 @@ namespace SpectralPathTracer
                 && Upsampling == other.Upsampling
                 && LightSelection == other.LightSelection
                 && LightPaths == other.LightPaths
+                && LightTracing == other.LightTracing
                 && MaxLightVertices == other.MaxLightVertices
                 && Aov == other.Aov
                 && DepthRange == other.DepthRange

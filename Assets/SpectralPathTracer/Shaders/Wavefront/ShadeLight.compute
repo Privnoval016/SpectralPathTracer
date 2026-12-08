@@ -18,6 +18,7 @@
 #include "../Include/Paths/LightVertices.hlsl"
 #include "../Include/Sampling/Sampler.hlsl"
 #include "../Include/Paths/Splat.hlsl"
+#include "../Include/Paths/CameraConnection.hlsl"
 
 uint _Depth; // from 1 at the light path's first hit
 RWStructuredBuffer<GpuRay> _Rays;
@@ -31,6 +32,8 @@ RWByteAddressBuffer _Counters;
 uint _QueueInOffset;
 uint _QueueOutOffset;
 RWByteAddressBuffer _LightSums; // per depth, what the light paths carry there
+uint2 _Resolution;
+RWStructuredBuffer<GpuSplatRay> _SplatRays;
 
 /**
  * <summary>
@@ -69,6 +72,18 @@ void ShadeLight(uint3 id : SV_DispatchThreadID)
 
         uint2 pixel = OutputPixel(ray.Pixel);
         Splat(_LightSums, _Depth, path.Throughput.xyz, SampleLightStream(pixel, path.SampleIndex, _Depth, SLOT_SPLAT_ROUNDING));
+
+        // a diffuse vertex sends some of its light straight to the camera
+        if (!IsDelta(surface.Material))
+        {
+            float3 toCamera = normalize(CameraRayOrigin() - surface.Position);
+            SampledSpectrum f = EvalBsdf(surface.Material, surface.Uv, surface.Facing, wavelengths, toCamera);
+
+            // Connect skips rays stamped with an older depth
+            GpuSplatRay splat;
+            if (BuildSplatRay(surface.Position, surface.Facing, path.Throughput * f, path, wavelengths, _Resolution, _Depth, splat))
+                _SplatRays[slot] = splat;
+        }
 
         if (_Depth < _MaxLightVertices)
         {

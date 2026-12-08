@@ -23,6 +23,7 @@ namespace SpectralPathTracer
             public BufferHandle Counters;
             public BufferHandle Args;
             public BufferHandle Sums;
+            public BufferHandle SplatRays;
             public readonly int[] Resolution = new int[2];
             public int WaveStart;
             public int RayCount;
@@ -68,6 +69,7 @@ namespace SpectralPathTracer
             passData.Counters = paths.Counters;
             passData.Args = paths.Args;
             passData.Sums = sums;
+            passData.SplatRays = vertices.SplatRays;
             passData.Resolution[0] = frame.RenderSize.x;
             passData.Resolution[1] = frame.RenderSize.y;
             passData.WaveStart = waveStart;
@@ -86,6 +88,7 @@ namespace SpectralPathTracer
             builder.UseBuffer(paths.Counters, AccessFlags.Write);
             builder.UseBuffer(paths.Args, AccessFlags.Write);
             builder.UseBuffer(sums, AccessFlags.ReadWrite);
+            builder.UseBuffer(vertices.SplatRays, AccessFlags.Write);
             builder.UseBuffer(frame.Constants, AccessFlags.Read);
             scene.Declare(builder); // the lamps, their alias table and their emission
             builder.AllowGlobalStateModification(true); // the keyword is state on the shader, outside the graph's resources
@@ -102,6 +105,7 @@ namespace SpectralPathTracer
                 cmd.SetComputeBufferParam(data.Shader, data.Kernel, ShaderIDs.CountersID, data.Counters);
                 cmd.SetComputeBufferParam(data.Shader, data.Kernel, ShaderIDs.ArgsID, data.Args);
                 cmd.SetComputeBufferParam(data.Shader, data.Kernel, ShaderIDs.LightSumsID, data.Sums);
+                cmd.SetComputeBufferParam(data.Shader, data.Kernel, ShaderIDs.SplatRaysID, data.SplatRays);
                 cmd.SetComputeIntParams(data.Shader, ShaderIDs.ResolutionID, data.Resolution);
                 cmd.SetComputeIntParam(data.Shader, ShaderIDs.WaveStartID, data.WaveStart);
                 cmd.SetComputeIntParam(data.Shader, ShaderIDs.RayCountID, data.RayCount);

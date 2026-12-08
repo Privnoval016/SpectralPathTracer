@@ -186,7 +186,7 @@ LightEmission SampleLightEmission(SampledWavelengths wavelengths, float pickU, f
     emission.Position = LightAreaPoint(light, pointU);
     emission.Normal = ObjectNormal(obj, emission.Position);
 
-    // a lambertian lamp sends its light out by the cosine so sampling the same way cancels it
+    // cosine sampling cancels a lambertian lamp's cosine
     emission.Direction = LocalToWorld(SampleCosineHemisphere(directionU), emission.Normal);
 
     // L_e cos / (P (1/A) (cos/pi)) which is the lamp's power over P

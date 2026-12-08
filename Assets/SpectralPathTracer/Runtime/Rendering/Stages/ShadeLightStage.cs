@@ -29,6 +29,8 @@ namespace SpectralPathTracer
             public int QueueInOffset;
             public int QueueOutOffset;
             public BufferHandle Sums;
+            public BufferHandle SplatRays;
+            public readonly int[] Resolution = new int[2];
 
             public SceneBuffers Scene;
             public BufferHandle Constants;
@@ -57,7 +59,7 @@ namespace SpectralPathTracer
         {
             using var builder = renderGraph.AddComputePass("Path Tracer: Shade Light", out PassData passData);
 
-            // vertex d reads the queue the camera's bounce d - 1 would since both start in queue A
+            // both phases start in queue A so vertex d uses bounce d - 1
             WorkQueue queueIn = paths.QueueIn(depth - 1);
             WorkQueue queueOut = paths.QueueOut(depth - 1);
 
@@ -76,6 +78,9 @@ namespace SpectralPathTracer
             passData.QueueInOffset = queueIn.CountOffset;
             passData.QueueOutOffset = queueOut.CountOffset;
             passData.Sums = sums;
+            passData.SplatRays = vertices.SplatRays;
+            passData.Resolution[0] = frame.RenderSize.x;
+            passData.Resolution[1] = frame.RenderSize.y;
 
             passData.Scene = scene;
             passData.Constants = frame.Constants;
@@ -92,6 +97,7 @@ namespace SpectralPathTracer
             builder.UseBuffer(paths.Counters, AccessFlags.ReadWrite);
             builder.UseBuffer(paths.Args, AccessFlags.Read);
             builder.UseBuffer(sums, AccessFlags.ReadWrite);
+            builder.UseBuffer(vertices.SplatRays, AccessFlags.Write);
             scene.Declare(builder);
             builder.UseBuffer(frame.Constants, AccessFlags.Read);
             builder.AllowPassCulling(false); // nothing reads the vertices until cp-53 connects them
@@ -114,6 +120,8 @@ namespace SpectralPathTracer
                 cmd.SetComputeIntParam(data.Shader, ShaderIDs.QueueInOffsetID, data.QueueInOffset);
                 cmd.SetComputeIntParam(data.Shader, ShaderIDs.QueueOutOffsetID, data.QueueOutOffset);
                 cmd.SetComputeBufferParam(data.Shader, data.Kernel, ShaderIDs.LightSumsID, data.Sums);
+                cmd.SetComputeBufferParam(data.Shader, data.Kernel, ShaderIDs.SplatRaysID, data.SplatRays);
+                cmd.SetComputeIntParams(data.Shader, ShaderIDs.ResolutionID, data.Resolution);
                 data.Scene.Bind(cmd, data.Shader, data.Kernel);
                 SetFrameConstants(cmd, data.Shader, data.Constants);
                 cmd.DispatchCompute(data.Shader, data.Kernel, data.Args, 0); // the group count comes from the GPU

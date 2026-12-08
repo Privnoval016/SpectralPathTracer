@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace SpectralPathTracer
 {
-    // every surface in the light furnace keeps half the light so each vertex receives half of what the one before did
+    // every surface keeps half so each vertex gets half the last
     public static class LightFurnaceCheck
     {
         private const string SceneName = "LightFurnace";
@@ -24,7 +24,7 @@ namespace SpectralPathTracer
 
             float start = Mean(LightPathTotals.MeanThroughput(0));
 
-            // spectral lanes carry their own wavelength's emission so only RGB starts at the lamps' power itself
+            // only RGB lanes start at the lamps' power itself
             if (!LightPathTotals.Spectral)
                 Report("mean starting throughput over the lamps' power", start / LightPathTotals.ScenePower, 1f);
 

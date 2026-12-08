@@ -78,6 +78,9 @@ namespace SpectralPathTracer
         [field: Tooltip("Trace a light path from a lamp beside every camera path, for later checkpoints to connect to the camera.")]
         [field: SerializeField] public bool LightPaths { get; private set; } = false;
 
+        [field: Tooltip("Make the image from light paths alone, with camera paths only counting samples. Turns on Light Paths.")]
+        [field: SerializeField] public bool LightTracing { get; private set; } = false;
+
         [field: Tooltip("How many vertices each light path stores before it stops.")]
         [field: Range(1, MaxBounceLimit)]
         [field: SerializeField] public int MaxLightVertices { get; private set; } = 6;

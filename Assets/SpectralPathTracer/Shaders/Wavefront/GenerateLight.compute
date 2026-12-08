@@ -16,6 +16,7 @@
 #include "../Include/Spectrum/SampledSpectrum.hlsl"
 #include "../Include/Sampling/Sampler.hlsl"
 #include "../Include/Paths/Splat.hlsl"
+#include "../Include/Paths/CameraConnection.hlsl"
 
 uint2 _Resolution;
 uint _WaveStart;
@@ -28,6 +29,7 @@ RWStructuredBuffer<uint> _QueueOut;
 RWByteAddressBuffer _Counters;
 RWByteAddressBuffer _Args;
 RWByteAddressBuffer _LightSums; // per depth, what the light paths carry there
+RWStructuredBuffer<GpuSplatRay> _SplatRays;
 
 /**
  * <summary>
@@ -75,6 +77,11 @@ void GenerateLight(uint3 id : SV_DispatchThreadID)
 
     // the light furnace check compares these with the lamps' power
     Splat(_LightSums, 0u, path.Throughput.xyz, SampleLightStream(outputPixel, _SampleIndex, 0u, SLOT_SPLAT_ROUNDING));
+
+    // the lamp itself reaches the camera with a lambertian 1/pi
+    GpuSplatRay splat;
+    BuildSplatRay(emission.Position, emission.Normal, path.Throughput / PI, path, wavelengths, _Resolution, 0u, splat);
+    _SplatRays[id.x] = splat; // every slot writes one so no earlier wave's ray survives
 
 
     StartFullQueue(_QueueOut, _Counters, _Args, id.x, _RayCount);

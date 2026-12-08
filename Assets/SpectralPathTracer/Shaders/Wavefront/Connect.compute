@@ -1,0 +1,55 @@
+/**
+ * <summary>
+ * Tests each slot's connection to the pinhole, then splats the light of the ones nothing blocks into their pixels.
+ * </summary>
+ */
+
+#pragma kernel TestVisibility
+#pragma kernel SplatVisible
+
+#include "../Include/Trace.hlsl"
+#include "../Include/Paths/Splat.hlsl"
+#include "../Include/Sampling/Hash.hlsl"
+
+StructuredBuffer<GpuSplatRay> _SplatRays; // read only since Metal reads these structs back empty from a writable buffer
+RWStructuredBuffer<uint> _Visible; // 1 where this depth's connection reaches the pinhole
+RWByteAddressBuffer _Splats;
+uint _RayCount;
+uint _SampleIndex;
+uint _Depth; // 0 for the lamps, then each vertex from 1
+
+/**
+ * <summary>
+ * Marks each slot whose connection from this depth reaches the pinhole unblocked.
+ * </summary>
+ */
+[numthreads(64, 1, 1)]
+void TestVisibility(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x >= _RayCount)
+        return;
+
+    GpuSplatRay splat = _SplatRays[id.x];
+
+    // earlier depths had their turn and empty rays didn't connect
+    bool current = splat.Depth == _Depth && splat.MaxDistance > 0.0f;
+    _Visible[id.x] = current && !Occluded(splat.Origin, splat.Direction, splat.MaxDistance) ? 1u : 0u;
+}
+
+/**
+ * <summary>
+ * Splats each visible connection's light into its pixel.
+ * </summary>
+ */
+[numthreads(64, 1, 1)]
+void SplatVisible(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x >= _RayCount || _Visible[id.x] == 0u)
+        return;
+
+    GpuSplatRay splat = _SplatRays[id.x];
+    float u = UintToUnitFloat(Pcg4d(uint4(id.x, _SampleIndex, _Depth, 53u)).x);
+
+
+    Splat(_Splats, splat.PixelIndex, splat.Color, u);
+}
