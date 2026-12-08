@@ -19,7 +19,7 @@ accumulation has got, `PathTracerOverrides` to override the target, the budget o
   at the emitter's own luminance. Press L in Play Mode for the next one, with its name in the corner, or animate its
   Index in a Timeline. `Scenes/ColorChecker.unity` switches between nine lamps, from D65 to F11 and sodium.
 - `SplitDivider` drags the split screen divider in Play Mode: press the left button within a few pixels of the line and
-  drag. It maps the cursor through the same letterbox as Present (`PresentStage.FitInside`), so the line stays under
+  drag, sideways for a vertical divider and up or down for a horizontal one (Split Axis, cp-57a). It maps the cursor through the same letterbox as Present (`PresentStage.FitInside`), so the line stays under
   it, and sets `PathTracerOverrides.SplitPosition`, which clears when the component is disabled or Play Mode ends.
 - `PathInspector` draws the last 16 paths behind one render pixel in the Scene view (bounces in the hero wavelength's
   hue, counted lights yellow, lights skipped by suppression orange, shadow rays yellow when they reach the light and
