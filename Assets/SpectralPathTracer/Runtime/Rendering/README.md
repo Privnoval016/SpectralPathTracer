@@ -17,12 +17,14 @@ flowchart TD
     end
 
     subgraph LIGHT["GPU light phase, first in each wave while Light Paths is on (cp-52)"]
-        genlight["GenerateLight<br/>a lamp by power, a point and a cosine direction per slot,<br/>the camera path's wavelengths, beta = power / pick"]
+        genlight["GenerateLight<br/>a lamp by power, a point and a cosine direction per slot,<br/>the camera path's wavelengths, beta = power / pick,<br/>the lamp point's splat ray to the camera"]
+        lconnect0["Connect (depth 0)<br/>TestVisibility, then SplatVisible"]
         lisect["Intersect"]
-        shadelight["ShadeLight<br/>store the vertex, sample the bounce (no eta^2),<br/>roulette on beta / beta_0"]
+        shadelight["ShadeLight<br/>store the vertex, a splat ray from diffuse vertices,<br/>sample the bounce (no eta^2), roulette on beta / beta_0"]
+        lconnect["Connect<br/>test this depth's rays to the pinhole,<br/>splat the visible ones into the image's splat buffer"]
         lmore{"another vertex?<br/>up to Max Light Vertices"}
         largs["Args"]
-        genlight --> lisect --> shadelight --> lmore
+        genlight --> lconnect0 --> lisect --> shadelight --> lconnect --> lmore
         lmore -- yes --> largs --> lisect
     end
 
@@ -41,6 +43,7 @@ flowchart TD
 
     plan --> genlight
     lmore -- no --> gen
+    gen -. "Light Tracing: no bounces" .-> resolve
     plan -. Light Paths off .-> gen
     resolve -- "next wave, or the next sample once the cursor wraps" --> gen
     resolve --> fold["Fold, once per frame after the last wave<br/>add the light paths' splats (fixed point uints)<br/>to the sums and empty them, for each image"]
@@ -55,7 +58,8 @@ flowchart TD
 |---|---|---|---|
 | Generate | one per slot in the wave | frame constants, the wavelength CDF (scene buffers) | rays, path state, queue A, counters, dispatch args |
 | GenerateLight | one per slot in the wave | frame constants, lights, alias table, materials | rays, light path state, queue A, counters, dispatch args, vertex counts, light stats |
-| ShadeLight | one per queued light path (indirect) | hits, rays, light path state, scene, materials | light vertices, vertex counts, light path state, rays, the other queue, light stats |
+| ShadeLight | one per queued light path (indirect) | hits, rays, light path state, scene, materials | light vertices, vertex counts, light path state, rays, the other queue, light stats, splat rays |
+| Connect (TestVisibility, SplatVisible) | one per slot in the wave, two dispatches | splat rays, scene objects | visibility flags, the image's splat buffer |
 | Intersect | one per queued path (indirect) | rays, queue, scene objects | hits |
 | Shade | one per queued path (indirect) | hits, rays, path state, scene, materials, lights, frame constants | path state, rays, the other queue, shadow rays, the shadow queue |
 | Args | one | counters | dispatch args (bounce and shadow), counters, live path counts |
@@ -105,8 +109,17 @@ flowchart TD
   from the light stream (top 8 bits 1). ShadeLight stores each vertex (80 B: position, facing normal, incoming
   direction, uv, object, flags, the arriving throughput) in the slot's own run of `MaxLightVertices`, samples the
   BSDF in importance mode (refraction skips $\eta^2$, since a light path carries power), and rolls roulette on
-  $\beta/\beta_0$. Nothing reaches the image yet: cp-53 connects the vertices to the camera. The light furnace
-  (`Tools/README.md`) checks the throughput at every depth.
+  $\beta/\beta_0$. The light furnace (`Tools/README.md`) checks the throughput at every depth.
+- **Connecting to the camera (cp-53).** Every diffuse light vertex, and each lamp point, projects onto the image
+  (`ProjectToCamera`) and becomes a splat ray carrying $\beta f |\cos\theta_v|\cos\theta_c W_e/d^2$, with the pinhole's
+  $W_e = 1/(A\cos^4\theta)$, converted to the sums' color by `SampleColor` (Resolve's own conversion, with this connection's
+  lane share). No $1/N$ is needed, since one light path per pixel per sample cancels the per-pixel importance's $N_{pix}$.
+  Connect runs over every slot after each light depth: `TestVisibility` marks rays stamped with this depth that reach the
+  pinhole, and `SplatVisible` splats them. Light Tracing skips the camera's bounce loop, so the image is the light paths alone,
+  and it equals path tracing (Cornell to 4 decimals). Glass, mirrors and the sky are black in it. With Light Paths on and
+  Light Tracing off, both estimates add, twice the light, until MIS (Ch7) weighs them.
+- **Metal limits (cp-53).** At most 8 writable buffers per kernel. Structs with `float3` fields must be read from read-only
+  buffers. A kernel that traces a ray and splats from it drops its writes, hence two connect kernels. All three fail silently.
 - **Time budget.** A wave is the smallest unit of work, because its buffers only live for one frame's graph.
   `WaveScheduler` keeps a cursor into the current sample and runs as many waves as fit in Frame Budget (ms), judged
   by the smoothed milliseconds per wave and growing at most twofold per frame. Each path carries its own sample index,
