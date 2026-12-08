@@ -118,6 +118,11 @@ flowchart TD
   pinhole, and `SplatVisible` splats them. Light Tracing skips the camera's bounce loop, so the image is the light paths alone,
   and it equals path tracing (Cornell to 4 decimals). Glass, mirrors and the sky are black in it. With Light Paths on and
   Light Tracing off, both estimates add, twice the light, until MIS (Ch7) weighs them.
+- **Beams (cp-54).** A `BeamEmitter` (with its `Emitter`, whose strength is irradiance $E$) is a light with no object:
+  `LightShape.Beam`, its aperture the unit square, light only along local $+z$. Camera paths can't find it by bouncing, so
+  NEE handles it exactly: `SampleBeam` follows the point back along the beam to the aperture and returns pdf 1 inside and 0
+  outside, giving $fE\cos\theta/P$. Light paths leave from a uniform aperture point along the beam with $\beta_0 = EA/P$,
+  and its own vertex never connects to the camera. Every light reads its emission through `GpuLight.MaterialIndex`.
 - **Metal limits (cp-53).** At most 8 writable buffers per kernel. Structs with `float3` fields must be read from read-only
   buffers. A kernel that traces a ray and splats from it drops its writes, hence two connect kernels. All three fail silently.
 - **Time budget.** A wave is the smallest unit of work, because its buffers only live for one frame's graph.

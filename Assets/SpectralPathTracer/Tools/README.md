@@ -86,6 +86,10 @@ the mean, min and max radiance and the sample counts. Run both after every check
 | `Furnace` | albedo 1 sphere in a uniform sky of 1 | exactly 1 | every pixel, tolerance $10^{-4}$ |
 | `FurnacePlanes` | two facing planes, emission 1, linear albedo 0.5, black sky | $2 - 2^{-16} = 1.99998$ at 16 bounces | the mean, tolerance $2 \times 10^{-3}$ |
 
+`BeamFloor` (cp-54) has no expectation component. A collimated beam of irradiance 1 at 30 degrees on a 50% floor must light
+its footprint at $\frac{0.5}{\pi}\cos 30^\circ = 0.13783$, path traced (NEE alone finds a beam) and light traced. At cp-54 both
+gave 0.13783 over the footprint's 10,375 interior pixels at 512 samples.
+
 ### Light furnace
 
 `Furnaces/LightFurnace.unity` checks light paths, which never reach the image before cp-53. It is a 2 m sphere seen

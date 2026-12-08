@@ -31,7 +31,7 @@ flowchart LR
         lines["lines<br/>Gaussian lines, (center, sigma, peak, 0)"]
         tex["albedo texture arrays<br/>linear colors and sigmoid coefficients,<br/>1024 by 1024 per slice"]
         cdf["wavelength CDF<br/>23,501 values from 0 to 1"]
-        ltab["lights<br/>ShapeToWorld, Shape, ObjectIndex, Area,<br/>PickProbability"]
+        ltab["lights<br/>ShapeToWorld, Shape, ObjectIndex, Area,<br/>PickProbability, MaterialIndex<br/>(shapes and beams)"]
         atab["light alias table<br/>Threshold, Alias per column"]
     end
 
