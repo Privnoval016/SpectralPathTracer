@@ -1,0 +1,102 @@
+/**
+ * <summary>
+ * Stores each queued light path's vertex, then samples its next bounce or finishes it.
+ * </summary>
+ */
+
+#pragma kernel ShadeLight
+#pragma multi_compile_local _ SPECTRAL
+
+#include "../Include/GpuData.hlsl"
+#include "../Include/Paths/Rays.hlsl"
+#include "../Include/Paths/PathState.hlsl"
+#include "../Include/Spectrum/SampledSpectrum.hlsl"
+#include "../Include/Trace.hlsl"
+#include "../Include/Materials/Bsdf.hlsl"
+#include "../Include/Paths/RussianRoulette.hlsl"
+#include "../Include/Paths/Queues.hlsl"
+#include "../Include/Paths/LightVertices.hlsl"
+#include "../Include/Sampling/Sampler.hlsl"
+#include "../Include/Paths/Splat.hlsl"
+
+uint _Depth; // from 1 at the light path's first hit
+RWStructuredBuffer<GpuRay> _Rays;
+StructuredBuffer<GpuHit> _Hits;
+RWStructuredBuffer<GpuPathState> _LightPaths;
+RWStructuredBuffer<GpuLightVertex> _LightVertices;
+RWStructuredBuffer<uint> _LightVertexCounts;
+StructuredBuffer<uint> _QueueIn;
+RWStructuredBuffer<uint> _QueueOut;
+RWByteAddressBuffer _Counters;
+uint _QueueInOffset;
+uint _QueueOutOffset;
+RWByteAddressBuffer _LightSums; // per depth, what the light paths carry there
+
+/**
+ * <summary>
+ * Stores the vertex each light path reaches, then samples the path's next bounce or finishes it.
+ * </summary>
+ */
+[numthreads(QUEUESIZES_GROUP_SIZE, 1, 1)]
+void ShadeLight(uint3 id : SV_DispatchThreadID)
+{
+    // the dispatch rounds up to whole groups so extra threads exit
+    if (id.x >= QueueCount(_Counters, _QueueInOffset))
+        return;
+
+    uint slot = _QueueIn[id.x];
+    GpuPathState path = LoadPath(_LightPaths, slot);
+    if (!IsActive(path))
+        return;
+
+    SampledWavelengths wavelengths = LoadWavelengths(path);
+
+    GpuRay ray = LoadRay(_Rays, slot);
+    GpuHit hit = LoadHit(_Hits, slot);
+
+    if (hit.Hit == 0u)
+        Finish(path); // light leaving the scene reaches no camera
+    else
+    {
+        SurfaceHit surface = BuildSurfaceHit(ray, hit);
+
+        // light crossing absorbing glass fades with the distance it traveled inside
+        if (!surface.FrontFace && IsAbsorbing(surface.Material))
+            path.Throughput *= GlassTransmittance(surface.Material, surface.Uv, wavelengths, hit.T);
+
+        StoreLightVertex(_LightVertices, slot, _Depth, surface, hit, -ray.Direction, path.Throughput);
+        _LightVertexCounts[slot] = _Depth;
+
+        uint2 pixel = OutputPixel(ray.Pixel);
+        Splat(_LightSums, _Depth, path.Throughput.xyz, SampleLightStream(pixel, path.SampleIndex, _Depth, SLOT_SPLAT_ROUNDING));
+
+        if (_Depth < _MaxLightVertices)
+        {
+            float2 u = float2(SampleLightStream(pixel, path.SampleIndex, _Depth, SLOT_BSDF_U),
+                              SampleLightStream(pixel, path.SampleIndex, _Depth, SLOT_BSDF_V));
+            BsdfSample bsdf = SampleBsdf(surface.Material, surface.Uv, surface.Facing, surface.FrontFace, ray.Direction, wavelengths, u, true);
+
+            // past dispersive glass only the hero's direction is right so the other wavelengths end here
+            if (bsdf.SingleLane)
+                KeepHeroOnly(path);
+            path.Throughput *= bsdf.Weight;
+
+            // from the second hit, the same point camera paths start at
+            bool continues = any(path.Throughput > 0.0f);
+            if (continues && _RussianRoulette != 0u && _Depth >= 2u)
+                continues = SurvivesRouletteFrom(path.Throughput, path.Radiance, SampleLightStream(pixel, path.SampleIndex, _Depth, SLOT_RUSSIAN_ROULETTE));
+
+            if (continues)
+            {
+                StoreRay(_Rays, slot, BounceRay(ray, surface, bsdf.Direction));
+                Enqueue(_QueueOut, _Counters, _QueueOutOffset, slot);
+            }
+            else
+                Finish(path); // out of light, or stopped by roulette
+        }
+        else
+            Finish(path);
+    }
+
+    StorePath(_LightPaths, slot, path);
+}

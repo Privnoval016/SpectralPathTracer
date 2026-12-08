@@ -109,7 +109,7 @@ void Shade(uint3 id : SV_DispatchThreadID)
                 path.Flags |= PATHFLAGS_SAMPLED_LIGHTS; // a sample that adds nothing still counts
             }
 
-            BsdfSample bsdf = SampleBsdf(surface.Material, surface.Uv, surface.Facing, surface.FrontFace, ray.Direction, wavelengths, SampleBsdf2D(pixel, path.SampleIndex, _Depth));
+            BsdfSample bsdf = SampleBsdf(surface.Material, surface.Uv, surface.Facing, surface.FrontFace, ray.Direction, wavelengths, SampleBsdf2D(pixel, path.SampleIndex, _Depth), false);
 
             // past dispersive glass only the hero's direction is right so the other wavelengths end here
             if (bsdf.SingleLane)

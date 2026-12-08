@@ -32,6 +32,24 @@ namespace SpectralPathTracer
 
         public int Count => _lightData.Count;
 
+        /**
+         * <summary>
+         * The luminance power every light in the table gives off together.
+         * </summary>
+         */
+        public float TotalPower
+        {
+            get
+            {
+                float total = 0f;
+                foreach (float power in _powers)
+                    total += power;
+
+
+                return total;
+            }
+        }
+
         #endregion
 
         public void Clear()

@@ -27,6 +27,7 @@ namespace SpectralPathTracer
 
         public int ObjectCount { get; private set; }
         public SceneSky Sky { get; }
+        public float LightPower => _lights.TotalPower;
 
         #endregion
 

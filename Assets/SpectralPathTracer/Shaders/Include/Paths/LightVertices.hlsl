@@ -1,0 +1,43 @@
+/**
+ * <summary>
+ * Storing the points light paths reach, a fixed run of vertices per slot.
+ * </summary>
+ */
+
+#ifndef SPT_LIGHT_VERTICES_INCLUDED
+#define SPT_LIGHT_VERTICES_INCLUDED
+
+#include "../GpuData.hlsl"
+#include "../Trace.hlsl"
+#include "../Materials/Bsdf.hlsl"
+
+/**
+ * <summary>
+ * Stores where a light path is and what it carries, for later connections.
+ * </summary>
+ * <param name="vertices">The light vertex buffer.</param>
+ * <param name="slot">The light path's slot.</param>
+ * <param name="depth">The vertex's depth, from 1 at the first hit.</param>
+ * <param name="surface">The hit.</param>
+ * <param name="hit">The hit's object.</param>
+ * <param name="incoming">The direction back toward the previous vertex.</param>
+ * <param name="throughput">The light arriving at the vertex.</param>
+ */
+void StoreLightVertex(RWStructuredBuffer<GpuLightVertex> vertices, uint slot, uint depth, SurfaceHit surface, GpuHit hit, float3 incoming, SampledSpectrum throughput)
+{
+    GpuLightVertex vertex = (GpuLightVertex)0;
+    vertex.Position = surface.Position;
+    vertex.ObjectIndex = hit.ObjectIndex;
+    vertex.Facing = surface.Facing;
+    vertex.Flags = (surface.FrontFace ? LIGHTVERTEXFLAGS_FRONT_FACE : 0u) | (IsDelta(surface.Material) ? LIGHTVERTEXFLAGS_DELTA : 0u);
+    vertex.Incoming = incoming;
+    vertex.Depth = depth;
+    vertex.Uv = surface.Uv;
+    vertex.Throughput = throughput;
+
+
+    // each slot owns a run of vertices so no two threads write the same one
+    vertices[slot * _MaxLightVertices + depth - 1u] = vertex;
+}
+
+#endif

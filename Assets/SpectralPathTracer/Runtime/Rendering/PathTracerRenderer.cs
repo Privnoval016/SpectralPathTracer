@@ -19,8 +19,10 @@ namespace SpectralPathTracer
         private readonly AovSettings _aovSettings;
 
         private readonly GenerateStage _generateStage;
+        private readonly GenerateLightStage _generateLightStage;
         private readonly IntersectStage _intersectStage;
         private readonly ShadeStage _shadeStage;
+        private readonly ShadeLightStage _shadeLightStage;
         private readonly ShadowStage _shadowStage;
         private readonly ResolveStage _resolveStage;
         private readonly FoldStage _foldStage;
@@ -31,8 +33,10 @@ namespace SpectralPathTracer
         private readonly AccumulationBuffer _accumulation = new AccumulationBuffer();
         private readonly AccumulationBuffer _spectralAccumulation = new AccumulationBuffer(); // the second image in split screen
         private readonly SplatBuffer _splats = new SplatBuffer();
+        private readonly SplatBuffer _spectralSplats = new SplatBuffer(); // the spectral image's light in split screen
         private readonly FrameConstantsBuffer _constants = new FrameConstantsBuffer();
         private readonly LivePathStats _liveStats = new LivePathStats();
+        private readonly LightPathStats _lightStats = new LightPathStats();
         private readonly DisplayCapture _capture = new DisplayCapture();
         private readonly AccumulationCapture _sumsCapture = new AccumulationCapture();
         private readonly ProbeRecorder _probe = new ProbeRecorder();
@@ -72,8 +76,10 @@ namespace SpectralPathTracer
             _sceneCompiler = new SceneCompiler(spectra);
 
             _generateStage = new GenerateStage(shaders.Generate);
+            _generateLightStage = new GenerateLightStage(shaders.GenerateLight);
             _intersectStage = new IntersectStage(shaders.Intersect);
             _shadeStage = new ShadeStage(shaders.Shade);
+            _shadeLightStage = new ShadeLightStage(shaders.ShadeLight);
             _shadowStage = new ShadowStage(shaders.Shadow);
             _resolveStage = new ResolveStage(shaders.Resolve);
             _foldStage = new FoldStage(shaders.Splat);
@@ -113,11 +119,17 @@ namespace SpectralPathTracer
             if (accumulating)
             {
                 BufferHandle livePaths = _liveStats.RecordClear(renderGraph);
+                LightStatsBuffers lightStats = renderParams.LightPaths ? _lightStats.RecordClear(renderGraph) : default;
                 uint probePixel = PathProbe.PixelIndex(renderParams.RenderSize);
                 ProbeBuffers probe = _probe.Import(renderGraph, probePixel);
-                RecordWavefront(renderGraph, frame, accumulation, spectralAccumulation, livePaths, probe);
+                RecordWavefront(renderGraph, frame, accumulation, spectralAccumulation, livePaths, lightStats, probe);
                 _foldStage.Record(renderGraph, frame, _splats.Import(renderGraph), accumulation); // after every wave so the light paths' light joins this frame's sums
+                if (renderParams.SplitScreen)
+                    _foldStage.Record(renderGraph, frame, _spectralSplats.Import(renderGraph), spectralAccumulation);
+
                 _liveStats.RecordReadback(renderGraph, livePaths);
+                if (renderParams.LightPaths)
+                    _lightStats.RecordReadback(renderGraph, lightStats);
 
                 // the inspector only reads back while it watches a pixel
                 if (probePixel != uint.MaxValue)
@@ -145,6 +157,8 @@ namespace SpectralPathTracer
             _accumulation.Dispose();
             _spectralAccumulation.Dispose();
             _splats.Dispose();
+            _spectralSplats.Dispose();
+            _lightStats.Dispose();
             _constants.Dispose();
             _liveStats.Dispose();
             _probe.Dispose();
@@ -191,15 +205,22 @@ namespace SpectralPathTracer
 
             // the second image only exists while split screen is on
             if (renderParams.SplitScreen)
+            {
                 resized |= _spectralAccumulation.Ensure(renderParams.RenderSize);
+                _spectralSplats.Ensure(renderParams.RenderSize);
+            }
             else
+            {
                 _spectralAccumulation.Dispose();
+                _spectralSplats.Dispose();
+            }
 
             if (resized || sceneChanged || requested || !renderParams.Equals(_params))
             {
                 _sampleCount = 0;
                 _scheduler.Restart();
                 _params = renderParams;
+                LightPathTotals.Reset(_sceneCompiler.LightPower, renderParams.MaxLightVertices, renderParams.Spectral);
             }
         }
 
@@ -249,7 +270,8 @@ namespace SpectralPathTracer
                 _StratifyWavelengths = renderParams.StratifyWavelengths ? 1u : 0u,
                 _Upsampling = (uint)renderParams.Upsampling,
                 _LightSelection = (uint)renderParams.LightSelection,
-                _ProbePixel = PathProbe.PixelIndex(renderParams.RenderSize)
+                _ProbePixel = PathProbe.PixelIndex(renderParams.RenderSize),
+                _MaxLightVertices = (uint)renderParams.MaxLightVertices
             };
         }
 
@@ -262,9 +284,10 @@ namespace SpectralPathTracer
          * <param name="accumulation">The running sums to add this frame's samples to.</param>
          * <param name="spectralAccumulation">The spectral image's sums in split screen.</param>
          * <param name="livePaths">The per-depth live path counts, cleared this frame.</param>
+         * <param name="lightStats">The light paths' counts and sums, cleared this frame.</param>
          * <param name="probe">The path inspector's records.</param>
          */
-        private void RecordWavefront(RenderGraph renderGraph, in FrameContext frame, BufferHandle accumulation, BufferHandle spectralAccumulation, BufferHandle livePaths, in ProbeBuffers probe)
+        private void RecordWavefront(RenderGraph renderGraph, in FrameContext frame, BufferHandle accumulation, BufferHandle spectralAccumulation, BufferHandle livePaths, in LightStatsBuffers lightStats, in ProbeBuffers probe)
         {
             SceneBuffers scene = _sceneCompiler.Import(renderGraph);
 
@@ -282,11 +305,11 @@ namespace SpectralPathTracer
                 if (frame.Params.SplitScreen)
                 {
                     // the same wave twice on the same random numbers so the halves differ only in how color is carried
-                    RecordWave(renderGraph, frame.InMode(false), scene, accumulation, livePaths, waveStart, probe);
-                    RecordWave(renderGraph, frame.InMode(true), scene, spectralAccumulation, livePaths, waveStart, probe);
+                    RecordWave(renderGraph, frame.InMode(false), scene, accumulation, livePaths, lightStats, waveStart, probe);
+                    RecordWave(renderGraph, frame.InMode(true), scene, spectralAccumulation, livePaths, lightStats, waveStart, probe);
                 }
                 else
-                    RecordWave(renderGraph, frame, scene, accumulation, livePaths, waveStart, probe);
+                    RecordWave(renderGraph, frame, scene, accumulation, livePaths, lightStats, waveStart, probe);
 
                 if (_scheduler.Advance(wavesPerSample))
                     _sampleCount++;
@@ -302,12 +325,18 @@ namespace SpectralPathTracer
          * <param name="scene">The scene's buffers, imported this frame.</param>
          * <param name="accumulation">The running sums to add this wave's samples to.</param>
          * <param name="livePaths">The per-depth live path counts.</param>
+         * <param name="lightStats">The light paths' counts and sums.</param>
          * <param name="waveStart">The first pixel the wave covers.</param>
          * <param name="probe">The path inspector's records.</param>
          */
-        private void RecordWave(RenderGraph renderGraph, in FrameContext frame, in SceneBuffers scene, BufferHandle accumulation, BufferHandle livePaths, int waveStart, in ProbeBuffers probe)
+        private void RecordWave(RenderGraph renderGraph, in FrameContext frame, in SceneBuffers scene, BufferHandle accumulation, BufferHandle livePaths, in LightStatsBuffers lightStats, int waveStart, in ProbeBuffers probe)
         {
             int waveCount = Mathf.Min(WaveSize, frame.PixelCount - waveStart);
+
+            // light paths go first so the wave's camera paths can meet them
+            if (frame.Params.LightPaths && scene.LightCount > 0)
+                RecordLightPhase(renderGraph, frame, scene, lightStats, waveStart, waveCount);
+
             PathBuffers paths = _generateStage.Record(renderGraph, frame, scene, waveStart, waveCount, _sampleCount, probe);
 
             // depth 0 is the camera ray's hit so N bounces take N + 1 passes
@@ -325,6 +354,32 @@ namespace SpectralPathTracer
             }
 
             _resolveStage.Record(renderGraph, frame, paths, accumulation, probe);
+        }
+
+        /**
+         * <summary>
+         * Records one wave's light paths from their lamps through every vertex they store.
+         * </summary>
+         * <param name="renderGraph">The render graph recording this frame.</param>
+         * <param name="frame">This frame's context.</param>
+         * <param name="scene">The scene's buffers, imported this frame.</param>
+         * <param name="lightStats">The light paths' counts and sums.</param>
+         * <param name="waveStart">The first pixel the wave covers.</param>
+         * <param name="count">How many path slots the wave holds.</param>
+         */
+        private void RecordLightPhase(RenderGraph renderGraph, in FrameContext frame, in SceneBuffers scene, in LightStatsBuffers lightStats, int waveStart, int count)
+        {
+            PathBuffers lightPaths = _generateLightStage.Record(renderGraph, frame, scene, waveStart, count, _sampleCount, lightStats.Sums, out LightVertexBuffers vertices);
+
+            // depth counts vertices from the first hit and the queues count bounces from 0
+            for (int depth = 1; depth <= frame.Params.MaxLightVertices; depth++)
+            {
+                _intersectStage.Record(renderGraph, frame, lightPaths, scene, depth - 1);
+                _shadeLightStage.Record(renderGraph, frame, lightPaths, vertices, scene, depth, lightStats.Sums);
+
+                if (depth < frame.Params.MaxLightVertices)
+                    _argsStage.Record(renderGraph, lightPaths, depth - 1, lightStats.Counts);
+            }
         }
 
         #endregion

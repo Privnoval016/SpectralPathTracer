@@ -35,7 +35,7 @@ CBUFFER_START(FrameConstants)
     uint _Upsampling;
     uint _LightSelection;
     uint _ProbePixel;
-    uint _Padding4;
+    uint _MaxLightVertices;
 CBUFFER_END
 
 

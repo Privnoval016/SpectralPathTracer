@@ -21,6 +21,8 @@
 #include "../../Runtime/Rendering/GpuData/GpuHit.cs.hlsl"
 #include "../../Runtime/Rendering/GpuData/GpuPathState.cs.hlsl"
 #include "../../Runtime/Rendering/GpuData/PathFlags.cs.hlsl"
+#include "../../Runtime/Rendering/GpuData/GpuLightVertex.cs.hlsl"
+#include "../../Runtime/Rendering/GpuData/LightVertexFlags.cs.hlsl"
 #include "../../Runtime/Rendering/GpuData/QueueSizes.cs.hlsl"
 #include "../../Runtime/Rendering/GpuData/QueueOffsets.cs.hlsl"
 #include "../../Runtime/Rendering/GpuData/GpuShadowRay.cs.hlsl"

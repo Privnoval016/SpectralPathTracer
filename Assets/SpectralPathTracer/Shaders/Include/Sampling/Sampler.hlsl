@@ -28,12 +28,30 @@ static const uint SLOT_WAVELENGTH = 3u; // drawn once per sample so only depth 0
 static const uint SLOT_LIGHT_PICK = 4u; // which light next-event estimation aims at
 static const uint SLOT_LIGHT_U = 5u; // where on that light
 static const uint SLOT_LIGHT_V = 6u;
+static const uint SLOT_SPLAT_ROUNDING = 7u; // the stochastic rounding of anything a path splats
 
 static const uint GOLDEN_RATIO_STEP = 2654435769u; // 2^32 / phi: gyro! its the golden spin! STEEL BALL RUN STEEL BALL RUN
 
 uint BounceDimension(uint depth, uint slot)
 {
     return DIMENSION_BOUNCE_BASE + depth * DIMENSIONS_PER_BOUNCE + slot;
+}
+
+static const uint STREAM_LIGHT = 1u; // light paths draw their own numbers instead of the camera's
+
+/**
+ * <summary>
+ * Draws one number for a light path's decision.
+ * </summary>
+ * <param name="outputPixel">The pixel coordinates in the output buffer.</param>
+ * <param name="sampleIndex">The path's sample index.</param>
+ * <param name="depth">The light vertex's depth.</param>
+ * <param name="slot">The decision's slot.</param>
+ * <returns>A uniform random number in the range [0, 1).</returns>
+ */
+float SampleLightStream(uint2 outputPixel, uint sampleIndex, uint depth, uint slot)
+{
+    return SampleUniform(outputPixel, sampleIndex, BounceDimension(depth, slot) | (STREAM_LIGHT << DIMENSION_STREAM_SHIFT));
 }
 
 /**

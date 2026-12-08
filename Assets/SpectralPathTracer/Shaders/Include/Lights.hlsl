@@ -9,6 +9,15 @@
 
 #include "SceneData.hlsl"
 #include "Sampling/Sampling.hlsl"
+#include "Spectrum/MaterialSpectra.hlsl"
+
+struct LightEmission
+{
+    float3 Position;
+    float3 Normal; // the light's front normal at the point
+    float3 Direction;
+    SampledSpectrum Throughput; // the lamp's power over its pick probability
+};
 
 struct LightSample
 {
@@ -155,6 +164,37 @@ LightSample SampleLightPoint(GpuLight light, float3 shadedPoint, float2 u)
 
     lightSample.ObjectIndex = light.ObjectIndex;
     return lightSample;
+}
+
+/**
+ * <summary>
+ * Picks a light, a point on it and a direction leaving it, for a light path's start.
+ * </summary>
+ * <param name="wavelengths">The path's wavelengths.</param>
+ * <param name="pickU">A uniform random number for the light pick.</param>
+ * <param name="pointU">A 2D uniform random sample for the point.</param>
+ * <param name="directionU">A 2D uniform random sample for the direction.</param>
+ * <returns>Where the path starts, where it goes and what it carries.</returns>
+ */
+LightEmission SampleLightEmission(SampledWavelengths wavelengths, float pickU, float2 pointU, float2 directionU)
+{
+    float pickPdf;
+    GpuLight light = _Lights[SelectLight(pickU, pickPdf)];
+    GpuObject obj = LoadObject(_Objects, light.ObjectIndex);
+
+    LightEmission emission;
+    emission.Position = LightAreaPoint(light, pointU);
+    emission.Normal = ObjectNormal(obj, emission.Position);
+
+    // a lambertian lamp sends its light out by the cosine so sampling the same way cancels it
+    emission.Direction = LocalToWorld(SampleCosineHemisphere(directionU), emission.Normal);
+
+    // L_e cos / (P (1/A) (cos/pi)) which is the lamp's power over P
+    SampledSpectrum emitted = EmissionSpectrum(LoadMaterial(_Materials, obj.MaterialIndex), wavelengths);
+    emission.Throughput = emitted * PI * light.Area / pickPdf;
+
+
+    return emission;
 }
 
 #endif

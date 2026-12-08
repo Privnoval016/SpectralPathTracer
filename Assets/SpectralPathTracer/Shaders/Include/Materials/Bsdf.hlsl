@@ -157,9 +157,10 @@ SampledSpectrum LaneReflectances(SampledSpectrum iors, bool entering, float cosI
  * <param name="wavelengths">The path's wavelengths.</param>
  * <param name="incoming">The direction the ray arrived along.</param>
  * <param name="u">A uniform random number in the range [0, 1) that picks the branch.</param>
+ * <param name="importance">Whether the path carries light from a lamp instead of gathering it for the camera.</param>
  * <returns>The reflected or refracted direction, its weight and the chance of its branch.</returns>
  */
-BsdfSample SampleGlass(GpuMaterial material, float2 uv, float3 facing, bool entering, SampledWavelengths wavelengths, float3 incoming, float u)
+BsdfSample SampleGlass(GpuMaterial material, float2 uv, float3 facing, bool entering, SampledWavelengths wavelengths, float3 incoming, float u, bool importance)
 {
     bool dispersive = material.SurfaceParams.y >= 0.0f;
 #ifdef SPECTRAL
@@ -180,7 +181,7 @@ BsdfSample SampleGlass(GpuMaterial material, float2 uv, float3 facing, bool ente
     BsdfSample bsdf;
     bsdf.Direction = reflects ? reflect(incoming, facing) : refracted;
     SampledSpectrum tint = IsAbsorbing(material) ? (SampledSpectrum)1.0f : ReflectanceSpectrum(material, uv, wavelengths); // absorbing glass colors by distance instead
-    bsdf.Weight = tint * (reflects ? 1.0f : eta * eta); // F / F, or (1 - F) eta^2 / (1 - F)
+    bsdf.Weight = tint * (reflects || importance ? 1.0f : eta * eta); // F / F, or (1 - F) eta^2 / (1 - F)
     bsdf.Pdf = reflects ? reflectance : 1.0f - reflectance; // the chance of the branch taken
     bsdf.SingleLane = false;
 
@@ -265,13 +266,14 @@ BsdfSample SampleMetal(GpuMaterial material, float3 facing, SampledWavelengths w
  * <param name="incoming">The direction the ray arrived along.</param>
  * <param name="wavelengths">The path's wavelengths.</param>
  * <param name="u">A 2D uniform random sample in the range [0, 1).</param>
+ * <param name="importance">Whether the path carries light from a lamp instead of gathering it for the camera.</param>
  * <returns>The bounce direction, its weight and its pdf.</returns>
  */
-BsdfSample SampleBsdf(GpuMaterial material, float2 uv, float3 facing, bool frontFace, float3 incoming, SampledWavelengths wavelengths, float2 u)
+BsdfSample SampleBsdf(GpuMaterial material, float2 uv, float3 facing, bool frontFace, float3 incoming, SampledWavelengths wavelengths, float2 u, bool importance)
 {
     BsdfSample bsdf;
     if (material.Type == MATERIALTYPE_GLASS)
-        bsdf = SampleGlass(material, uv, facing, frontFace, wavelengths, incoming, u.x);
+        bsdf = SampleGlass(material, uv, facing, frontFace, wavelengths, incoming, u.x, importance);
     else if (material.Type == MATERIALTYPE_METAL)
         bsdf = SampleMetal(material, facing, wavelengths, incoming);
     else if (material.Type == MATERIALTYPE_MIRROR)

@@ -75,6 +75,13 @@ namespace SpectralPathTracer
         [field: Tooltip("How next-event estimation picks a light, evenly or by how much light each one gives off.")]
         [field: SerializeField] public LightSelection LightSelection { get; private set; } = LightSelection.Power;
 
+        [field: Tooltip("Trace a light path from a lamp beside every camera path, for later checkpoints to connect to the camera.")]
+        [field: SerializeField] public bool LightPaths { get; private set; } = false;
+
+        [field: Tooltip("How many vertices each light path stores before it stops.")]
+        [field: Range(1, MaxBounceLimit)]
+        [field: SerializeField] public int MaxLightVertices { get; private set; } = 6;
+
         [field: Tooltip("Stop accumulating after this many samples per pixel; 0 keeps going forever.")]
         [field: Min(0)]
         [field: SerializeField] public int TargetSamples { get; private set; } = 1024;
