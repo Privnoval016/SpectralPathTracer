@@ -50,7 +50,7 @@ flowchart TD
     fold --> readback["Read stats<br/>async readback of live paths per depth"]
     readback --> display
     decide -- no --> display
-    display["Display<br/>pick the RGB or spectral image per pixel in split screen,<br/>sum / samples, XYZ to sRGB for spectral,<br/>exposure, clamp, divider line<br/>(or the gray ramp or spectrum strip)"] --> capture["Captures, only when a tool asked<br/>async readback of the display (to sRGB)<br/>or of the sums (float means)"]
+    display["Display<br/>pick the RGB or spectral image per pixel in split screen,<br/>sum / samples, XYZ to sRGB for spectral,<br/>exposure, gamut mapping and AgX when on, clamp, divider line<br/>(or the gray ramp or spectrum strip)"] --> capture["Captures, only when a tool asked<br/>async readback of the display (to sRGB)<br/>or of the sums (float means)"]
     capture --> present["Present<br/>letterboxed blit to the camera"]
 ```
 
@@ -123,6 +123,11 @@ flowchart TD
   NEE handles it exactly: `SampleBeam` follows the point back along the beam to the aperture and returns pdf 1 inside and 0
   outside, giving $fE\cos\theta/P$. Light paths leave from a uniform aperture point along the beam with $\beta_0 = EA/P$,
   and its own vertex never connects to the camera. Every light reads its emission through `GpuLight.MaterialIndex`.
+- **Display transform (cp-55).** After exposure, Display can bring out-of-gamut colors in at equal luminance
+  (`DesaturateIntoGamut`: mix toward gray $(Y, Y, Y)$ by $t = c/(c - Y)$, where $c$ is the lowest channel) and tone map with
+  AgX (log2 between $-12.47$ and $4.03$, a polynomial sigmoid, back to linear for the sRGB blit). Both are display settings,
+  off by default, and AOVs skip them. On BacklitPrism the clamp showed out-of-gamut pixels 25% too bright at the median, and
+  gamut mapping holds them within 0.5%.
 - **Metal limits (cp-53).** At most 8 writable buffers per kernel. Structs with `float3` fields must be read from read-only
   buffers. A kernel that traces a ray and splats from it drops its writes, hence two connect kernels. All three fail silently.
 - **Time budget.** A wave is the smallest unit of work, because its buffers only live for one frame's graph.
