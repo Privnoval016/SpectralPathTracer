@@ -71,6 +71,18 @@ namespace SpectralPathTracer
 
         /**
          * <summary>
+         * A beam's own material entry that only its light uses.
+         * </summary>
+         * <param name="beam">The beam.</param>
+         * <returns>The entry's index.</returns>
+         */
+        public int IndexFor(BeamEmitter beam)
+        {
+            return AddEmitterMaterial(null, beam.Emitter);
+        }
+
+        /**
+         * <summary>
          * A material entry's emitted radiance at one wavelength, chosen the way EmissionSpectrum chooses on the GPU.
          * </summary>
          * <param name="index">The entry's index.</param>

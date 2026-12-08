@@ -39,10 +39,10 @@ bool SampleDirectLight(SurfaceHit surface, SampledWavelengths wavelengths, Sampl
     float cosLight = dot(lightSample.Normal, -direction);
 
     // light from below can't reach the front and a light's back gives off nothing
-    bool facing = cosSurface > 0.0f && cosLight > 0.0f;
+    bool facing = cosSurface > 0.0f && cosLight > 0.0f && lightSample.Pdf > 0.0f; // a beam that misses the point has no pdf
     if (facing)
     {
-        GpuMaterial lightMaterial = LoadMaterial(_Materials, LoadObject(_Objects, lightSample.ObjectIndex).MaterialIndex);
+        GpuMaterial lightMaterial = LoadMaterial(_Materials, lightSample.MaterialIndex);
         SampledSpectrum emitted = EmissionSpectrum(lightMaterial, wavelengths);
         SampledSpectrum f = EvalBsdf(surface.Material, surface.Uv, surface.Facing, wavelengths, direction);
 

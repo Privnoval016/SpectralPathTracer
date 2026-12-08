@@ -12,7 +12,6 @@ namespace SpectralPathTracer
 
     // overrides the emission of the shape's material, on a component so Timeline can animate it
     [DisallowMultipleComponent]
-    [RequireComponent(typeof(TracedShape))]
     public class Emitter : MonoBehaviour
     {
         #region Inspector Fields

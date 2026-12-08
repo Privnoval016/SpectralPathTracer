@@ -20,6 +20,7 @@ namespace SpectralPathTracer
         private readonly WavelengthTable _wavelengths = new WavelengthTable();
         private readonly LightTable _lights = new LightTable();
         private readonly PlaneTable _planes = new PlaneTable();
+        private readonly List<int> _beamMaterials = new List<int>(); // beams' emission for the wavelength distribution
 
         #endregion
 
@@ -69,7 +70,7 @@ namespace SpectralPathTracer
             }
 
             // the distribution follows the lights and the sky so it's rebuilt when either changes, or the share does
-            bool distributionChanged = _wavelengths.Update(sceneChanged || skyChanged, lightShare, _objectData, _materials, Sky);
+            bool distributionChanged = _wavelengths.Update(sceneChanged || skyChanged, lightShare, _objectData, _beamMaterials, _materials, Sky);
 
             changed = skyChanged || sceneChanged || distributionChanged;
             return true;
@@ -105,6 +106,7 @@ namespace SpectralPathTracer
             _materials.Clear();
             _lights.Clear();
             _planes.Clear();
+            _beamMaterials.Clear();
 
             IReadOnlyList<TracedShape> shapes = TracedRegistry.Shapes;
             for (int i = 0; i < shapes.Count; i++)
@@ -120,7 +122,7 @@ namespace SpectralPathTracer
                     WorldToLocal = shape.WorldToShape,
                     Type = (int)shape.Type,
                     MaterialIndex = materialIndex,
-                    LightId = _lights.Add(shape, i, _materials.EmissionOf(materialIndex)),
+                    LightId = _lights.Add(shape, i, materialIndex, _materials.EmissionOf(materialIndex)),
                     MediumIn = -1,
                     MediumOut = -1,
                     UvMapping = (int)shape.Uv,
@@ -131,6 +133,15 @@ namespace SpectralPathTracer
             }
 
             ObjectCount = _objectData.Count;
+
+            // beams light the scene without being objects in it
+            IReadOnlyList<BeamEmitter> beams = TracedRegistry.Beams;
+            for (int i = 0; i < beams.Count; i++)
+            {
+                int materialIndex = _materials.IndexFor(beams[i]);
+                _lights.Add(beams[i], materialIndex, _materials.EmissionOf(materialIndex));
+                _beamMaterials.Add(materialIndex);
+            }
         }
 
         #endregion

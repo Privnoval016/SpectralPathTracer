@@ -78,9 +78,10 @@ void GenerateLight(uint3 id : SV_DispatchThreadID)
     // the light furnace check compares these with the lamps' power
     Splat(_LightSums, 0u, path.Throughput.xyz, SampleLightStream(outputPixel, _SampleIndex, 0u, SLOT_SPLAT_ROUNDING));
 
-    // the lamp itself reaches the camera with a lambertian 1/pi
-    GpuSplatRay splat;
-    BuildSplatRay(emission.Position, emission.Normal, path.Throughput / PI, path, wavelengths, _Resolution, 0u, splat);
+    // lamps connect with a lambertian 1/pi but beams never reach the pinhole
+    GpuSplatRay splat = (GpuSplatRay)0;
+    if (!emission.Delta)
+        BuildSplatRay(emission.Position, emission.Normal, path.Throughput / PI, path, wavelengths, _Resolution, 0u, splat);
     _SplatRays[id.x] = splat; // every slot writes one so no earlier wave's ray survives
 
 

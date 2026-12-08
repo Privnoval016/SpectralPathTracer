@@ -17,14 +17,15 @@ struct LightEmission
     float3 Normal; // the light's front normal at the point
     float3 Direction;
     SampledSpectrum Throughput; // the lamp's power over its pick probability
+    bool Delta; // one direction so no vertex can reach the camera
 };
 
 struct LightSample
 {
     float3 Position;
     float3 Normal; // the light's front normal at the point
-    float Pdf; // per steradian seen from the shaded point
-    int ObjectIndex;
+    float Pdf; // per steradian, or 1 for a beam and 0 on a miss
+    int MaterialIndex; // where the light's emission lives
 };
 
 /**
@@ -73,7 +74,7 @@ float AreaToSolidAngle(float pdfArea, float distanceSquared, float cosLight)
  */
 float3 LightAreaPoint(GpuLight light, float2 u)
 {
-    float3 local = light.Shape == LIGHTSHAPE_QUAD ? float3(u - 0.5f, 0.0f) : SampleUniformSphere(u);
+    float3 local = light.Shape == LIGHTSHAPE_SPHERE ? SampleUniformSphere(u) : float3(u - 0.5f, 0.0f); // quads and beams are squares
     return mul(light.ShapeToWorld, float4(local, 1.0f)).xyz;
 }
 
@@ -140,6 +141,48 @@ LightSample SampleSphereCone(float3 center, float radius, float3 shadedPoint, fl
 
 /**
  * <summary>
+ * The direction a beam's light travels in.
+ * </summary>
+ * <param name="light">The beam.</param>
+ * <returns>The unit direction along the beam's local +z.</returns>
+ */
+float3 BeamDirection(GpuLight light)
+{
+    return normalize(mul((float3x3)light.ShapeToWorld, float3(0.0f, 0.0f, 1.0f)));
+}
+
+/**
+ * <summary>
+ * Finds the point of a beam's aperture whose light reaches a shaded point.
+ * </summary>
+ * <param name="light">The beam.</param>
+ * <param name="shadedPoint">The point the light is sampled for.</param>
+ * <returns>The aperture point, the beam's direction as its normal, and pdf 1, or pdf 0 outside the beam.</returns>
+ */
+LightSample SampleBeam(GpuLight light, float3 shadedPoint)
+{
+    float3 center = mul(light.ShapeToWorld, float4(0.0f, 0.0f, 0.0f, 1.0f)).xyz;
+    float3 across = mul((float3x3)light.ShapeToWorld, float3(1.0f, 0.0f, 0.0f)); // the aperture's width
+    float3 up = mul((float3x3)light.ShapeToWorld, float3(0.0f, 1.0f, 0.0f)); // and its height
+    float3 direction = BeamDirection(light);
+
+    // follow the beam back from the point to the aperture's plane
+    float ahead = dot(shadedPoint - center, direction);
+    float3 onAperture = shadedPoint - ahead * direction;
+    float3 offset = onAperture - center;
+    float2 local = float2(dot(offset, across) / dot(across, across), dot(offset, up) / dot(up, up));
+
+    LightSample lightSample;
+    lightSample.Position = onAperture;
+    lightSample.Normal = direction;
+    lightSample.Pdf = ahead > 0.0f && all(abs(local) <= 0.5f) ? 1.0f : 0.0f; // a fixed direction has no density to divide by
+
+
+    return lightSample;
+}
+
+/**
+ * <summary>
  * Picks a point on a light as seen from a shaded point.
  * </summary>
  * <param name="light">The light.</param>
@@ -157,12 +200,14 @@ LightSample SampleLightPoint(GpuLight light, float3 shadedPoint, float2 u)
     bool cone = light.Shape == LIGHTSHAPE_SPHERE && dot(toCenter, toCenter) > radius * radius;
 
     LightSample lightSample;
-    if (cone)
+    if (light.Shape == LIGHTSHAPE_BEAM)
+        lightSample = SampleBeam(light, shadedPoint);
+    else if (cone)
         lightSample = SampleSphereCone(center, radius, shadedPoint, u);
     else
         lightSample = SampleLightArea(light, shadedPoint, u);
 
-    lightSample.ObjectIndex = light.ObjectIndex;
+    lightSample.MaterialIndex = light.MaterialIndex;
     return lightSample;
 }
 
@@ -180,18 +225,25 @@ LightEmission SampleLightEmission(SampledWavelengths wavelengths, float pickU, f
 {
     float pickPdf;
     GpuLight light = _Lights[SelectLight(pickU, pickPdf)];
-    GpuObject obj = LoadObject(_Objects, light.ObjectIndex);
-
     LightEmission emission;
     emission.Position = LightAreaPoint(light, pointU);
-    emission.Normal = ObjectNormal(obj, emission.Position);
+    emission.Delta = light.Shape == LIGHTSHAPE_BEAM;
 
-    // cosine sampling cancels a lambertian lamp's cosine
-    emission.Direction = LocalToWorld(SampleCosineHemisphere(directionU), emission.Normal);
+    // a beam leaves along its axis while cosine sampling cancels a lambertian lamp's cosine
+    if (emission.Delta)
+    {
+        emission.Normal = BeamDirection(light);
+        emission.Direction = emission.Normal;
+    }
+    else
+    {
+        emission.Normal = ObjectNormal(LoadObject(_Objects, light.ObjectIndex), emission.Position);
+        emission.Direction = LocalToWorld(SampleCosineHemisphere(directionU), emission.Normal);
+    }
 
-    // L_e cos / (P (1/A) (cos/pi)) which is the lamp's power over P
-    SampledSpectrum emitted = EmissionSpectrum(LoadMaterial(_Materials, obj.MaterialIndex), wavelengths);
-    emission.Throughput = emitted * PI * light.Area / pickPdf;
+    // E A / P for a beam and L_e pi A / P for a lamp
+    SampledSpectrum emitted = EmissionSpectrum(LoadMaterial(_Materials, light.MaterialIndex), wavelengths);
+    emission.Throughput = emitted * (emission.Delta ? 1.0f : PI) * light.Area / pickPdf;
 
 
     return emission;

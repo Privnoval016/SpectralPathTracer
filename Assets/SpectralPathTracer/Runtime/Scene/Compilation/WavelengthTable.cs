@@ -27,17 +27,18 @@ namespace SpectralPathTracer
          * <param name="lightChanged">True if the shapes, their materials or the sky changed.</param>
          * <param name="lightShare">How much of the distribution follows the scene's light, from 0 to 1.</param>
          * <param name="objects">The scene's object records, one per shape.</param>
+         * <param name="beams">The beams' material entries.</param>
          * <param name="materials">The material table the records point into.</param>
          * <param name="sky">The scene's sky.</param>
          * <returns>True if a new distribution was uploaded.</returns>
          */
-        public bool Update(bool lightChanged, float lightShare, List<GpuObject> objects, MaterialTable materials, SceneSky sky)
+        public bool Update(bool lightChanged, float lightShare, List<GpuObject> objects, List<int> beams, MaterialTable materials, SceneSky sky)
         {
             if (!lightChanged && lightShare == _lightShare)
                 return false;
 
             _lightShare = lightShare;
-            Upload(SceneLight(objects, materials, sky, _lines));
+            Upload(SceneLight(objects, beams, materials, sky, _lines));
             return true;
         }
 
@@ -58,12 +59,13 @@ namespace SpectralPathTracer
          * Sums every shape's emission and the sky at each nm, as authored so brighter lights count for more.
          * </summary>
          * <param name="objects">The scene's object records.</param>
+         * <param name="beams">The beams' material entries.</param>
          * <param name="materials">The material table the records point into.</param>
          * <param name="sky">The scene's sky.</param>
          * <param name="lines">Filled with every line in the scene which are too narrow to read at each nm.</param>
          * <returns>The smooth lights at each nm from 360 to 830.</returns>
          */
-        private static float[] SceneLight(List<GpuObject> objects, MaterialTable materials, SceneSky sky, List<Vector4> lines)
+        private static float[] SceneLight(List<GpuObject> objects, List<int> beams, MaterialTable materials, SceneSky sky, List<Vector4> lines)
         {
             float d65Scale = Cie.D65Scale();
             lines.Clear();
@@ -71,22 +73,38 @@ namespace SpectralPathTracer
             // every shape's emission and the sky at each nm
             var light = new float[Cie.SampleCount];
             foreach (GpuObject gpuObject in objects)
-            {
-                if (materials.HasLines(gpuObject.MaterialIndex))
-                {
-                    lines.AddRange(materials.LinesOf(gpuObject.MaterialIndex));
-                    continue;
-                }
+                AddEmission(light, lines, materials, gpuObject.MaterialIndex, d65Scale);
 
-                for (int i = 0; i < light.Length; i++)
-                    light[i] += materials.EmissionAt(gpuObject.MaterialIndex, Cie.FirstWavelength + i, d65Scale);
-            }
+            foreach (int beam in beams)
+                AddEmission(light, lines, materials, beam, d65Scale);
 
             for (int i = 0; i < light.Length; i++)
                 light[i] += sky.RadianceAt(Cie.FirstWavelength + i, d65Scale);
 
 
             return light;
+        }
+
+        /**
+         * <summary>
+         * Adds one material entry's emission to the scene's light, or its lines to the line list.
+         * </summary>
+         * <param name="light">The smooth light at each nm, added to.</param>
+         * <param name="lines">The scene's lines, added to.</param>
+         * <param name="materials">The material table.</param>
+         * <param name="index">The entry's index.</param>
+         * <param name="d65Scale">The factor that puts D65 at Y = 1.</param>
+         */
+        private static void AddEmission(float[] light, List<Vector4> lines, MaterialTable materials, int index, float d65Scale)
+        {
+            if (materials.HasLines(index))
+            {
+                lines.AddRange(materials.LinesOf(index));
+                return;
+            }
+
+            for (int i = 0; i < light.Length; i++)
+                light[i] += materials.EmissionAt(index, Cie.FirstWavelength + i, d65Scale);
         }
 
         private void Upload(float[] light)

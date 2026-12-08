@@ -9,6 +9,7 @@
 //
 #define LIGHTSHAPE_QUAD (0)
 #define LIGHTSHAPE_SPHERE (1)
+#define LIGHTSHAPE_BEAM (2)
 
 
 #endif

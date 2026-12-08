@@ -15,6 +15,8 @@ namespace SpectralPathTracer
 
         private readonly List<Matrix4x4> _transforms = new List<Matrix4x4>();
         private readonly List<EmitterState?> _emitters = new List<EmitterState?>();
+        private readonly List<Matrix4x4> _beamTransforms = new List<Matrix4x4>();
+        private readonly List<EmitterState> _beamEmitters = new List<EmitterState>();
 
         private int _builtVersion = -1;
 
@@ -45,7 +47,8 @@ namespace SpectralPathTracer
                     return true;
             }
 
-            return false;
+
+            return BeamsChanged();
         }
 
         /**
@@ -65,10 +68,42 @@ namespace SpectralPathTracer
                 _emitters.Add(StateOf(shapes[i]));
             }
 
+            _beamTransforms.Clear();
+            _beamEmitters.Clear();
+
+            IReadOnlyList<BeamEmitter> beams = TracedRegistry.Beams;
+            for (int i = 0; i < beams.Count; i++)
+            {
+                _beamTransforms.Add(beams[i].transform.localToWorldMatrix);
+                _beamEmitters.Add(beams[i].Emitter.State);
+            }
+
             _builtVersion = TracedRegistry.Version;
         }
 
         #region Helpers
+
+        /**
+         * <summary>
+         * Compares the registered beams against the last build, the same way as shapes.
+         * </summary>
+         * <returns>True if a beam was added, removed, moved or had its emitter changed.</returns>
+         */
+        private bool BeamsChanged()
+        {
+            IReadOnlyList<BeamEmitter> beams = TracedRegistry.Beams;
+            if (beams.Count != _beamTransforms.Count)
+                return true;
+
+            for (int i = 0; i < beams.Count; i++)
+            {
+                if (!beams[i].transform.localToWorldMatrix.Equals(_beamTransforms[i]) || !beams[i].Emitter.State.Equals(_beamEmitters[i]))
+                    return true;
+            }
+
+
+            return false;
+        }
 
         /**
          * <summary>

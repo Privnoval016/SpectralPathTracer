@@ -64,10 +64,11 @@ namespace SpectralPathTracer
          * </summary>
          * <param name="shape">The shape.</param>
          * <param name="objectIndex">The shape's index in the object table.</param>
+         * <param name="materialIndex">The shape's material entry, where its emission lives.</param>
          * <param name="emission">The linear RGB radiance of the shape's material entry.</param>
          * <returns>The shape's light index, or -1 when it isn't in the table.</returns>
          */
-        public int Add(TracedShape shape, int objectIndex, Vector3 emission)
+        public int Add(TracedShape shape, int objectIndex, int materialIndex, Vector3 emission)
         {
             if (emission == Vector3.zero)
                 return -1;
@@ -81,6 +82,7 @@ namespace SpectralPathTracer
             }
 
             light.ObjectIndex = objectIndex; // the shape doesn't know where it sits in the object table
+            light.MaterialIndex = materialIndex;
             _lightData.Add(light);
 
             float luminance = Mathf.Max(Cie.LinearSrgbToXyz(emission).y, 0f);
@@ -88,6 +90,24 @@ namespace SpectralPathTracer
 
 
             return _lightData.Count - 1;
+        }
+
+        /**
+         * <summary>
+         * Adds a collimated beam to the table.
+         * </summary>
+         * <param name="beam">The beam.</param>
+         * <param name="materialIndex">The beam's material entry, where its emission lives.</param>
+         * <param name="emission">The linear RGB irradiance across the beam.</param>
+         */
+        public void Add(BeamEmitter beam, int materialIndex, Vector3 emission)
+        {
+            GpuLight light = beam.Light;
+            light.MaterialIndex = materialIndex;
+            _lightData.Add(light);
+
+            float luminance = Mathf.Max(Cie.LinearSrgbToXyz(emission).y, 0f);
+            _powers.Add(light.Area * luminance); // a beam sends E A with no pi since it has one direction
         }
 
         public void Upload()
