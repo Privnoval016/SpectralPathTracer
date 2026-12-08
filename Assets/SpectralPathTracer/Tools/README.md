@@ -28,6 +28,7 @@ accumulation has got, `PathTracerOverrides` to override the target, the budget o
   pixel. Every demo scene has a disabled "Path Inspector" object; while it's off the renderer records nothing.
 - Tools > Spectral Path Tracer > Furnace Check reads the accumulated radiance back as floats and judges it against
   the scene's `FurnaceExpectation`.
+- Tools > Spectral Path Tracer > Light Furnace Check judges the light paths' throughput per depth (cp-52), see below.
 - Tools > Spectral Path Tracer > Noise Check > Save Reference stores the accumulated image of the open scene, ideally
   at a few thousand samples, in `Recordings/NoiseReferences/<scene>.bin`; Compare reports the current image's RMSE and
   relative MSE against it, in linear sRGB. Turn split screen off first.
@@ -84,6 +85,21 @@ the mean, min and max radiance and the sample counts. Run both after every check
 |---|---|---|---|
 | `Furnace` | albedo 1 sphere in a uniform sky of 1 | exactly 1 | every pixel, tolerance $10^{-4}$ |
 | `FurnacePlanes` | two facing planes, emission 1, linear albedo 0.5, black sky | $2 - 2^{-16} = 1.99998$ at 16 bounces | the mean, tolerance $2 \times 10^{-3}$ |
+
+### Light furnace
+
+`Furnaces/LightFurnace.unity` checks light paths, which never reach the image before cp-53. It is a 2 m sphere seen
+from inside with a 10 cm lamp sphere, every surface at linear albedo 0.5 and the lamp at exactly 1 W. Turn on Light
+Paths, let it render, and run Tools > Spectral Path Tracer > Light Furnace Check. The light kernels add every depth's
+throughput into fixed point sums (`LightPathTotals`), and the check expects:
+
+| Measured | Expected | Mode |
+|---|---|---|
+| mean starting throughput over the lamps' power | 1 | RGB only, since a spectral lane is its wavelength's emission before $1/p(\lambda)$ |
+| mean throughput reaching vertex $k$, over the start | $0.5^{k-1}$ | both, tolerance 1% |
+
+At cp-52 RGB gave 1.00000 and every vertex within 0.21% over 17.1 million light paths. Vertices 1 and 2 are exact,
+since nothing roulettes before vertex 2.
 
 With the wavelength locked, the check expects white light's radiance at that wavelength, $D65(\lambda_0)$ times
 `CIE_D65_SCALE`, and judges every pixel again, since nothing about the color is random.

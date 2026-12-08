@@ -16,6 +16,16 @@ flowchart TD
         decide -- yes --> plan
     end
 
+    subgraph LIGHT["GPU light phase, first in each wave while Light Paths is on (cp-52)"]
+        genlight["GenerateLight<br/>a lamp by power, a point and a cosine direction per slot,<br/>the camera path's wavelengths, beta = power / pick"]
+        lisect["Intersect"]
+        shadelight["ShadeLight<br/>store the vertex, sample the bounce (no eta^2),<br/>roulette on beta / beta_0"]
+        lmore{"another vertex?<br/>up to Max Light Vertices"}
+        largs["Args"]
+        genlight --> lisect --> shadelight --> lmore
+        lmore -- yes --> largs --> lisect
+    end
+
     subgraph WAVE["GPU, for each planned wave from the cursor, up to 2^18 paths each<br/>(twice in split screen: RGB, then spectral)"]
         gen["Generate<br/>camera ray, path state and wavelength per slot,<br/>queue A = every slot"]
         isect["Intersect<br/>nearest hit for each queued path"]
@@ -29,9 +39,11 @@ flowchart TD
         more -- no --> resolve
     end
 
-    plan --> gen
+    plan --> genlight
+    lmore -- no --> gen
+    plan -. Light Paths off .-> gen
     resolve -- "next wave, or the next sample once the cursor wraps" --> gen
-    resolve --> fold["Fold, once per frame after the last wave<br/>add the light paths' splats (fixed point uints)<br/>to the sums and empty them"]
+    resolve --> fold["Fold, once per frame after the last wave<br/>add the light paths' splats (fixed point uints)<br/>to the sums and empty them, for each image"]
     fold --> readback["Read stats<br/>async readback of live paths per depth"]
     readback --> display
     decide -- no --> display
@@ -42,6 +54,8 @@ flowchart TD
 | Stage | Threads | Reads | Writes |
 |---|---|---|---|
 | Generate | one per slot in the wave | frame constants, the wavelength CDF (scene buffers) | rays, path state, queue A, counters, dispatch args |
+| GenerateLight | one per slot in the wave | frame constants, lights, alias table, materials | rays, light path state, queue A, counters, dispatch args, vertex counts, light stats |
+| ShadeLight | one per queued light path (indirect) | hits, rays, light path state, scene, materials | light vertices, vertex counts, light path state, rays, the other queue, light stats |
 | Intersect | one per queued path (indirect) | rays, queue, scene objects | hits |
 | Shade | one per queued path (indirect) | hits, rays, path state, scene, materials, lights, frame constants | path state, rays, the other queue, shadow rays, the shadow queue |
 | Args | one | counters | dispatch args (bounce and shadow), counters, live path counts |
@@ -85,6 +99,14 @@ flowchart TD
   images stay byte-identical run to run. Fold adds the steps over 1024 to the sums once a frame and zeroes them,
   leaving the sample count alone. `SplatCheck` tests it with a million colliding threads. The devlog
   `Docs/Checkpoints/cp-51-splat-buffer.md` has the math.
+- **Light paths (cp-52).** With Light Paths on, every wave starts with a light phase. Slot $i$'s light path leaves a lamp
+  picked by power from a uniform point in a cosine direction, carrying $\beta_0 = L_e\pi A/P$, the lamp's power over its
+  pick. Its wavelengths come from the same `DrawWavelengths(pixel, sample)` as the camera path's, and every other number
+  from the light stream (top 8 bits 1). ShadeLight stores each vertex (80 B: position, facing normal, incoming
+  direction, uv, object, flags, the arriving throughput) in the slot's own run of `MaxLightVertices`, samples the
+  BSDF in importance mode (refraction skips $\eta^2$, since a light path carries power), and rolls roulette on
+  $\beta/\beta_0$. Nothing reaches the image yet: cp-53 connects the vertices to the camera. The light furnace
+  (`Tools/README.md`) checks the throughput at every depth.
 - **Time budget.** A wave is the smallest unit of work, because its buffers only live for one frame's graph.
   `WaveScheduler` keeps a cursor into the current sample and runs as many waves as fit in Frame Budget (ms), judged
   by the smoothed milliseconds per wave and growing at most twofold per frame. Each path carries its own sample index,
