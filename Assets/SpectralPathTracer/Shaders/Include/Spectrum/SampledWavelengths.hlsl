@@ -9,6 +9,7 @@
 
 #include "../GpuData.hlsl"
 #include "../SceneData.hlsl"
+#include "../Sampling/Sampler.hlsl"
 #include "Cie.hlsl"
 
 static const uint WAVELENGTH_BINS = WAVELENGTHBINS_COUNT; // from the WavelengthBins enum so the CPU and the GPU can't disagree
@@ -85,6 +86,26 @@ SampledWavelengths SampleWavelengths(float u)
 #endif
 
     return wavelengths;
+}
+
+/**
+ * <summary>
+ * Draws a slot's four wavelengths from its pixel and sample.
+ * </summary>
+ * <param name="outputPixel">The pixel coordinates in the output buffer.</param>
+ * <param name="sampleIndex">The path's sample index.</param>
+ * <returns>The sampled wavelengths.</returns>
+ */
+SampledWavelengths DrawWavelengths(uint2 outputPixel, uint sampleIndex)
+{
+    // stratified draws spread each pixel's wavelengths evenly over its samples
+    uint wavelengthDimension = BounceDimension(0u, SLOT_WAVELENGTH);
+    float u = _StratifyWavelengths != 0u
+        ? SampleStratified(outputPixel, sampleIndex, wavelengthDimension)
+        : SampleUniform(outputPixel, sampleIndex, wavelengthDimension);
+
+
+    return SampleWavelengths(u);
 }
 
 /**

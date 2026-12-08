@@ -1,3 +1,5 @@
+using Unity.Collections.LowLevel.Unsafe;
+using UnityEngine;
 using UnityEngine.Rendering.RenderGraphModule;
 
 namespace SpectralPathTracer
@@ -9,6 +11,13 @@ namespace SpectralPathTracer
      */
     public readonly struct PathBuffers
     {
+        #region Constants
+
+        private const int CounterCount = 3; // queues A, B and the shadow queue
+        private const int ArgsCount = 7; // the bounce's three group counts, the shadow dispatch's three and the shadow count
+
+        #endregion
+
         #region Properties
 
         public BufferHandle Rays { get; }
@@ -49,6 +58,46 @@ namespace SpectralPathTracer
             Args = args;
             ShadowRays = shadowRays;
             ShadowQueue = shadowQueue;
+        }
+
+        /**
+         * <summary>
+         * Creates one wave's rays, hits, path states, queues, counters and dispatch arguments for this frame's graph.
+         * </summary>
+         * <param name="renderGraph">The render graph recording this frame.</param>
+         * <param name="waveStart">The first pixel the wave covers.</param>
+         * <param name="count">How many path slots the wave holds.</param>
+         * <returns>The wave's buffers.</returns>
+         */
+        public static PathBuffers Create(RenderGraph renderGraph, int waveStart, int count)
+        {
+            var desc = new BufferDesc(count, UnsafeUtility.SizeOf<GpuRay>(), GraphicsBuffer.Target.Structured) { name = "PathTracerRays" };
+            BufferHandle rays = renderGraph.CreateBuffer(desc);
+
+            var hitDesc = new BufferDesc(count, UnsafeUtility.SizeOf<GpuHit>(), GraphicsBuffer.Target.Structured) { name = "PathTracerHits" };
+            BufferHandle hits = renderGraph.CreateBuffer(hitDesc);
+
+            var pathDesc = new BufferDesc(count, UnsafeUtility.SizeOf<GpuPathState>(), GraphicsBuffer.Target.Structured) { name = "PathTracerPaths" };
+            BufferHandle paths = renderGraph.CreateBuffer(pathDesc);
+
+            var queueDesc = new BufferDesc(count, sizeof(uint), GraphicsBuffer.Target.Structured) { name = "PathTracerQueueA" };
+            BufferHandle queueA = renderGraph.CreateBuffer(queueDesc);
+            queueDesc.name = "PathTracerQueueB";
+            BufferHandle queueB = renderGraph.CreateBuffer(queueDesc);
+
+            var shadowDesc = new BufferDesc(count, UnsafeUtility.SizeOf<GpuShadowRay>(), GraphicsBuffer.Target.Structured) { name = "PathTracerShadowRays" };
+            BufferHandle shadowRays = renderGraph.CreateBuffer(shadowDesc);
+            queueDesc.name = "PathTracerShadowQueue";
+            BufferHandle shadowQueue = renderGraph.CreateBuffer(queueDesc);
+
+            // raw buffers since DX12 won't take indirect args or atomics from structured ones
+            var counterDesc = new BufferDesc(CounterCount, sizeof(uint), GraphicsBuffer.Target.Raw) { name = "PathTracerQueueCounters" };
+            BufferHandle counters = renderGraph.CreateBuffer(counterDesc);
+            var argsDesc = new BufferDesc(ArgsCount, sizeof(uint), GraphicsBuffer.Target.IndirectArguments | GraphicsBuffer.Target.Raw) { name = "PathTracerDispatchArgs" };
+            BufferHandle args = renderGraph.CreateBuffer(argsDesc);
+
+
+            return new PathBuffers(rays, hits, paths, waveStart, count, queueA, queueB, counters, args, shadowRays, shadowQueue);
         }
 
         // queues keep alternating between bounces in and out so read and write stay separate always

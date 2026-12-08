@@ -1,4 +1,3 @@
-using Unity.Collections.LowLevel.Unsafe;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.RenderGraphModule;
@@ -10,9 +9,6 @@ namespace SpectralPathTracer
         #region Private Fields
 
         private const string KernelName = "Generate";
-
-        private const int CounterCount = 3; // queues A, B and the shadow queue
-        private const int ArgsCount = 7; // the bounce's three group counts, the shadow dispatch's three and the shadow count
 
         #endregion
 
@@ -56,40 +52,17 @@ namespace SpectralPathTracer
          */
         public PathBuffers Record(RenderGraph renderGraph, in FrameContext frame, in SceneBuffers scene, int waveStart, int count, uint sampleIndex, in ProbeBuffers probe)
         {
-            var desc = new BufferDesc(count, UnsafeUtility.SizeOf<GpuRay>(), GraphicsBuffer.Target.Structured) { name = "PathTracerRays" };
-            BufferHandle rays = renderGraph.CreateBuffer(desc);
-
-            var hitDesc = new BufferDesc(count, UnsafeUtility.SizeOf<GpuHit>(), GraphicsBuffer.Target.Structured) { name = "PathTracerHits" };
-            BufferHandle hits = renderGraph.CreateBuffer(hitDesc);
-
-            var pathDesc = new BufferDesc(count, UnsafeUtility.SizeOf<GpuPathState>(), GraphicsBuffer.Target.Structured) { name = "PathTracerPaths" };
-            BufferHandle paths = renderGraph.CreateBuffer(pathDesc);
-
-            var queueDesc = new BufferDesc(count, sizeof(uint), GraphicsBuffer.Target.Structured) { name = "PathTracerQueueA" };
-            BufferHandle queueA = renderGraph.CreateBuffer(queueDesc);
-            queueDesc.name = "PathTracerQueueB";
-            BufferHandle queueB = renderGraph.CreateBuffer(queueDesc);
-
-            var shadowDesc = new BufferDesc(count, UnsafeUtility.SizeOf<GpuShadowRay>(), GraphicsBuffer.Target.Structured) { name = "PathTracerShadowRays" };
-            BufferHandle shadowRays = renderGraph.CreateBuffer(shadowDesc);
-            queueDesc.name = "PathTracerShadowQueue";
-            BufferHandle shadowQueue = renderGraph.CreateBuffer(queueDesc);
-
-            // raw buffers since DX12 won't take indirect args or atomics from structured ones
-            var counterDesc = new BufferDesc(CounterCount, sizeof(uint), GraphicsBuffer.Target.Raw) { name = "PathTracerQueueCounters" };
-            BufferHandle counters = renderGraph.CreateBuffer(counterDesc);
-            var argsDesc = new BufferDesc(ArgsCount, sizeof(uint), GraphicsBuffer.Target.IndirectArguments | GraphicsBuffer.Target.Raw) { name = "PathTracerDispatchArgs" };
-            BufferHandle args = renderGraph.CreateBuffer(argsDesc);
+            PathBuffers paths = PathBuffers.Create(renderGraph, waveStart, count);
 
             using var builder = renderGraph.AddComputePass("Path Tracer: Generate", out PassData passData);
 
             passData.Shader = Shader;
             passData.Kernel = Kernel;
-            passData.Rays = rays;
-            passData.Paths = paths;
-            passData.QueueA = queueA;
-            passData.Counters = counters;
-            passData.Args = args;
+            passData.Rays = paths.Rays;
+            passData.Paths = paths.Paths;
+            passData.QueueA = paths.QueueA;
+            passData.Counters = paths.Counters;
+            passData.Args = paths.Args;
             passData.Resolution[0] = frame.RenderSize.x;
             passData.Resolution[1] = frame.RenderSize.y;
             passData.WaveStart = waveStart;
@@ -102,11 +75,11 @@ namespace SpectralPathTracer
             passData.Scene = scene;
             passData.Probe = probe;
 
-            builder.UseBuffer(rays, AccessFlags.Write);
-            builder.UseBuffer(paths, AccessFlags.Write);
-            builder.UseBuffer(queueA, AccessFlags.Write);
-            builder.UseBuffer(counters, AccessFlags.Write);
-            builder.UseBuffer(args, AccessFlags.Write);
+            builder.UseBuffer(paths.Rays, AccessFlags.Write);
+            builder.UseBuffer(paths.Paths, AccessFlags.Write);
+            builder.UseBuffer(paths.QueueA, AccessFlags.Write);
+            builder.UseBuffer(paths.Counters, AccessFlags.Write);
+            builder.UseBuffer(paths.Args, AccessFlags.Write);
             builder.UseBuffer(frame.Constants, AccessFlags.Read);
             scene.Declare(builder); // spectral paths draw their wavelength from the scene's distribution
             probe.Declare(builder);
@@ -132,7 +105,7 @@ namespace SpectralPathTracer
                 cmd.DispatchCompute(data.Shader, data.Kernel, data.Groups, 1, 1);
             });
 
-            return new PathBuffers(rays, hits, paths, waveStart, count, queueA, queueB, counters, args, shadowRays, shadowQueue);
+            return paths;
         }
     }
 }

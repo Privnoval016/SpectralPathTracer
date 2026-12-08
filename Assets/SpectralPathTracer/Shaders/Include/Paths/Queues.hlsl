@@ -66,4 +66,27 @@ uint QueueGroups(uint count)
     return (count + QUEUESIZES_GROUP_SIZE - 1u) / QUEUESIZES_GROUP_SIZE;
 }
 
+/**
+ * <summary>
+ * Puts every slot of a wave in the first queue and resets the counters and the first dispatch.
+ * </summary>
+ * <param name="queue">The first queue.</param>
+ * <param name="counters">The counter buffer.</param>
+ * <param name="args">The indirect dispatch arguments.</param>
+ * <param name="slot">This thread's path slot.</param>
+ * <param name="count">The number of slots in the wave.</param>
+ */
+void StartFullQueue(RWStructuredBuffer<uint> queue, RWByteAddressBuffer counters, RWByteAddressBuffer args, uint slot, uint count)
+{
+    // every slot starts alive so queue A holds the whole wave
+    queue[slot] = slot;
+    if (slot == 0u)
+    {
+        counters.Store(0u, count);
+        counters.Store(4u, 0u);
+        counters.Store(QUEUEOFFSETS_SHADOW_QUEUE, 0u);
+        args.Store3(0u, uint3(QueueGroups(count), 1u, 1u));
+    }
+}
+
 #endif

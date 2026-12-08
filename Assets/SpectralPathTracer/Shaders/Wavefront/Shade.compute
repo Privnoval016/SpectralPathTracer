@@ -122,11 +122,7 @@ void Shade(uint3 id : SV_DispatchThreadID)
 
             if (continues)
             {
-                // a transmitted ray leaves from the far side so it doesn't hit the surface it just crossed
-                float3 side = dot(bsdf.Direction, surface.Facing) > 0.0f ? surface.Facing : -surface.Facing;
-                ray.Origin = OffsetRayOrigin(surface.Position, side);
-                ray.Direction = bsdf.Direction;
-                StoreRay(_Rays, slot, ray);
+                StoreRay(_Rays, slot, BounceRay(ray, surface, bsdf.Direction));
                 Enqueue(_QueueOut, _Counters, _QueueOutOffset, slot);
             }
             else

@@ -56,6 +56,20 @@ float AreaToSolidAngle(float pdfArea, float distanceSquared, float cosLight)
 
 /**
  * <summary>
+ * A uniform point on a light's surface.
+ * </summary>
+ * <param name="light">The light.</param>
+ * <param name="u">A 2D uniform random sample in the range [0, 1).</param>
+ * <returns>The point in world space.</returns>
+ */
+float3 LightAreaPoint(GpuLight light, float2 u)
+{
+    float3 local = light.Shape == LIGHTSHAPE_QUAD ? float3(u - 0.5f, 0.0f) : SampleUniformSphere(u);
+    return mul(light.ShapeToWorld, float4(local, 1.0f)).xyz;
+}
+
+/**
+ * <summary>
  * Picks a point uniformly over a light's surface.
  * </summary>
  * <param name="light">The light.</param>
@@ -65,10 +79,8 @@ float AreaToSolidAngle(float pdfArea, float distanceSquared, float cosLight)
  */
 LightSample SampleLightArea(GpuLight light, float3 shadedPoint, float2 u)
 {
-    float3 local = light.Shape == LIGHTSHAPE_QUAD ? float3(u - 0.5f, 0.0f) : SampleUniformSphere(u);
-
     LightSample lightSample;
-    lightSample.Position = mul(light.ShapeToWorld, float4(local, 1.0f)).xyz;
+    lightSample.Position = LightAreaPoint(light, u);
     lightSample.Normal = ObjectNormal(LoadObject(_Objects, light.ObjectIndex), lightSample.Position);
 
     float3 toLight = lightSample.Position - shadedPoint;

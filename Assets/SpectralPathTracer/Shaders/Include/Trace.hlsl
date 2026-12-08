@@ -8,6 +8,7 @@
 #define SPT_TRACE_INCLUDED
 
 #include "Paths/Rays.hlsl"
+#include "Paths/RayOffset.hlsl"
 #include "SceneData.hlsl"
 
 struct SurfaceHit
@@ -79,6 +80,26 @@ SurfaceHit BuildSurfaceHit(GpuRay ray, GpuHit hit)
     }
 
     return surface;
+}
+
+/**
+ * <summary>
+ * Sends a ray on from a surface in a new direction.
+ * </summary>
+ * <param name="ray">The ray that reached the surface.</param>
+ * <param name="surface">The surface it hit.</param>
+ * <param name="direction">The direction to continue in.</param>
+ * <returns>The ray leaving the surface.</returns>
+ */
+GpuRay BounceRay(GpuRay ray, SurfaceHit surface, float3 direction)
+{
+    // a transmitted ray leaves from the far side so it doesn't hit the surface it just crossed
+    float3 side = dot(direction, surface.Facing) > 0.0f ? surface.Facing : -surface.Facing;
+    ray.Origin = OffsetRayOrigin(surface.Position, side);
+    ray.Direction = direction;
+
+
+    return ray;
 }
 
 /**

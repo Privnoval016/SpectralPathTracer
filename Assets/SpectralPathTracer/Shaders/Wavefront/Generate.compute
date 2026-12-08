@@ -66,13 +66,7 @@ void Generate(uint3 id : SV_DispatchThreadID)
     path.Flags = PATHFLAGS_ACTIVE | StartingLanes();
     path.SampleIndex = _SampleIndex;
 
-    // stratified draws spread each pixel's wavelengths evenly over its samples
-    uint2 outputPixel = OutputPixel(pixel);
-    uint wavelengthDimension = BounceDimension(0u, SLOT_WAVELENGTH);
-    float u = _StratifyWavelengths != 0u
-        ? SampleStratified(outputPixel, _SampleIndex, wavelengthDimension)
-        : SampleUniform(outputPixel, _SampleIndex, wavelengthDimension);
-    StoreWavelengths(path, SampleWavelengths(u));
+    StoreWavelengths(path, DrawWavelengths(OutputPixel(pixel), _SampleIndex));
 
     StorePath(_Paths, id.x, path);
 
@@ -80,13 +74,5 @@ void Generate(uint3 id : SV_DispatchThreadID)
     if (IsProbed(path))
         StartProbe(path, ray.Origin);
 
-    // every slot starts alive so queue A holds the whole wave
-    _QueueOut[id.x] = id.x;
-    if (id.x == 0u)
-    {
-        _Counters.Store(0u, _RayCount);
-        _Counters.Store(4u, 0u);
-        _Counters.Store(QUEUEOFFSETS_SHADOW_QUEUE, 0u);
-        _Args.Store3(0u, uint3(QueueGroups(_RayCount), 1u, 1u));
-    }
+    StartFullQueue(_QueueOut, _Counters, _Args, id.x, _RayCount);
 }
