@@ -8,7 +8,7 @@
 // SpectralPathTracer.ProbeSizes:  static fields
 //
 #define PROBESIZES_PATHS (16)
-#define PROBESIZES_VERTICES (17)
+#define PROBESIZES_VERTICES (65)
 #define PROBESIZES_SPECTRUM_START (360)
 #define PROBESIZES_BIN_WIDTH (5)
 #define PROBESIZES_SPECTRUM_BINS (94)
