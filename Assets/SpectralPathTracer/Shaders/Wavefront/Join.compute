@@ -70,7 +70,7 @@ SampledSpectrum JoinLight(Scatterer camera, float3 incoming, GpuPathState path, 
     uint sharedLanes = cameraLanes & vertex.Lanes;
     float laneScale = sharedLanes != 0u ? (float)countbits(cameraLanes) / countbits(sharedLanes) : 0.0f;
 
-    float fog = Transmittance(camera.Position, direction, sqrt(distanceSquared));
+    SampledSpectrum fog = Transmittance(camera.Position, direction, sqrt(distanceSquared), wavelengths);
     SampledSpectrum lightAdded = path.Throughput * fCamera * geometry * fog * fLight * vertex.Throughput * weight * LaneMask(sharedLanes) * laneScale;
 
     // both ends step off their surfaces so neither one counts as a blocker
@@ -105,12 +105,14 @@ void JoinVertices(uint3 id : SV_DispatchThreadID)
     if (!IsActive(path))
         return;
 
+    SampledWavelengths wavelengths = LoadWavelengths(path);
+
     // the same draw as Shade's so both find the same vertex
     uint2 pixel = OutputPixel(ray.Pixel);
     float reach = hit.Hit != 0u ? hit.T : ESCAPE_DISTANCE;
     float distance;
     uint volumeIndex;
-    bool inFog = SamplePathScatter(path, ray.Origin, ray.Direction, reach, pixel, BounceDimension(_Depth, SLOT_FREE_FLIGHT), distance, volumeIndex);
+    bool inFog = SamplePathScatter(path, ray.Origin, ray.Direction, reach, pixel, BounceDimension(_Depth, SLOT_FREE_FLIGHT), wavelengths, distance, volumeIndex);
 
     // rebuild the hit from the ray instead of storing it
     SurfaceHit surface = BuildSurfaceHit(ray, hit);
@@ -123,8 +125,7 @@ void JoinVertices(uint3 id : SV_DispatchThreadID)
 
     // Shade crosses this segment later so the join does it here too
     MisHit(path, distance, ScatterCosine(camera, ray.Direction), false);
-    path.Throughput *= PathAbsorption(path, ray.Origin, ray.Direction, distance);
-    SampledWavelengths wavelengths = LoadWavelengths(path);
+    path.Throughput *= PathFlightWeight(path, ray.Origin, ray.Direction, distance, inFog, volumeIndex, wavelengths);
 
     // joins stop at the length the other strategies reach
     int lightDepths = min((int)_MaxLightVertices, (int)_MaxBounces - 1 - (int)_Depth);

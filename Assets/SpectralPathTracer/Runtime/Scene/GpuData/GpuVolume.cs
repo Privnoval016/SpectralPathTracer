@@ -6,7 +6,7 @@ namespace SpectralPathTracer
 {
     /**
      * <summary>
-     * A fog volume as the GPU reads it, padded to 80 bytes.
+     * A fog volume as the GPU reads it, padded to 96 bytes.
      * </summary>
      */
     [GenerateHLSL(needAccessors: false)]
@@ -18,7 +18,11 @@ namespace SpectralPathTracer
         public float Extinction; // sigma_t per meter
         public float Albedo; // the share of extinction that scatters, sigma_s over sigma_t
         public float Anisotropy; // Henyey-Greenstein g, the mean cosine of a scattering turn
+        public float WavelengthExponent; // p in sigma(lambda) = sigma(550) (550 / lambda)^p
+        public float Padding0;
+        public float Padding1;
+        public float Padding2;
 
-        // size = 80, a multiple of 16
+        // size = 96, a multiple of 16
     }
 }

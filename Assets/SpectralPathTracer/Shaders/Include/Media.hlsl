@@ -10,6 +10,8 @@
 #include "SceneData.hlsl"
 #include "Sampling/Sampler.hlsl"
 #include "Sampling/Sampling.hlsl"
+#include "Spectrum/SampledSpectrum.hlsl"
+#include "Spectrum/SampledWavelengths.hlsl"
 
 static const float ESCAPE_DISTANCE = 1e30f; // past every fog volume, for a ray that leaves the scene
 
@@ -79,46 +81,98 @@ float2 VolumeInterval(GpuVolume volume, float3 origin, float3 direction, float m
 
 /**
  * <summary>
- * The fraction of light a segment keeps after crossing every fog volume, by Beer-Lambert.
+ * How much a volume's coefficients grow in each lane, relative to 550 nm.
  * </summary>
- * <param name="origin">The segment's start.</param>
- * <param name="direction">The segment's unit direction.</param>
- * <param name="maxDistance">The segment's length, or a huge value for a ray that leaves the scene.</param>
- * <param name="absorptionOnly">True to count only absorption, for a segment whose scattering was sampled.</param>
- * <returns>exp(-sigma d) summed over the volumes, 1 with no fog.</returns>
+ * <param name="volume">The volume.</param>
+ * <param name="wavelengths">The path's wavelengths, unused in RGB mode.</param>
+ * <returns>(550 / lambda)^p per lane, with RGB mode's channels at the sRGB primaries' dominant wavelengths.</returns>
  */
-float Attenuation(float3 origin, float3 direction, float maxDistance, bool absorptionOnly)
+SampledSpectrum FogLaneScale(GpuVolume volume, SampledWavelengths wavelengths)
 {
-    float opticalDepth = 0.0f;
-    for (uint i = 0; i < _VolumeCount; i++)
-    {
-        GpuVolume volume = _Volumes[i];
-        float2 range = VolumeInterval(volume, origin, direction, maxDistance);
-        float sigma = absorptionOnly ? volume.Extinction * (1.0f - volume.Albedo) : volume.Extinction;
-        opticalDepth += sigma * max(range.y - range.x, 0.0f);
-    }
+#ifdef SPECTRAL
+    float4 lambda = wavelengths.Lambda;
+#else
+    float4 lambda = float4(612.0f, 549.0f, 465.0f, 549.0f); // red, green and blue, the fourth lane unused
+#endif
 
 
-    return exp(-opticalDepth);
+    return pow(550.0f / lambda, volume.WavelengthExponent);
 }
 
 /**
  * <summary>
- * The fraction of light a fixed segment keeps, every fog volume absorbing and scattering it away.
+ * The optical depths of extinction and of scattering along a segment, per lane.
  * </summary>
  * <param name="origin">The segment's start.</param>
  * <param name="direction">The segment's unit direction.</param>
  * <param name="maxDistance">The segment's length.</param>
- * <returns>exp(-sigma_t d) summed over the volumes.</returns>
+ * <param name="wavelengths">The path's wavelengths.</param>
+ * <param name="extinction">sigma_t times the distance inside, summed over the volumes.</param>
+ * <param name="scattering">sigma_s times the distance inside, summed over the volumes.</param>
  */
-float Transmittance(float3 origin, float3 direction, float maxDistance)
+void OpticalDepths(float3 origin, float3 direction, float maxDistance, SampledWavelengths wavelengths, out SampledSpectrum extinction, out SampledSpectrum scattering)
 {
-    return Attenuation(origin, direction, maxDistance, false);
+    extinction = 0.0f;
+    scattering = 0.0f;
+    for (uint i = 0; i < _VolumeCount; i++)
+    {
+        GpuVolume volume = _Volumes[i];
+        float2 range = VolumeInterval(volume, origin, direction, maxDistance);
+        SampledSpectrum depth = volume.Extinction * FogLaneScale(volume, wavelengths) * max(range.y - range.x, 0.0f);
+
+        extinction += depth;
+        scattering += volume.Albedo * depth;
+    }
 }
 
 /**
  * <summary>
- * Picks where along a segment the fog first scatters it, each volume racing its own exponential distance.
+ * The fraction of light a fixed segment keeps per lane, every fog volume absorbing and scattering it away.
+ * </summary>
+ * <param name="origin">The segment's start.</param>
+ * <param name="direction">The segment's unit direction.</param>
+ * <param name="maxDistance">The segment's length.</param>
+ * <param name="wavelengths">The path's wavelengths.</param>
+ * <returns>exp(-sigma_t d) per lane, summed over the volumes.</returns>
+ */
+SampledSpectrum Transmittance(float3 origin, float3 direction, float maxDistance, SampledWavelengths wavelengths)
+{
+    SampledSpectrum extinction;
+    SampledSpectrum scattering;
+    OpticalDepths(origin, direction, maxDistance, wavelengths, extinction, scattering);
+
+
+    return exp(-extinction);
+}
+
+/**
+ * <summary>
+ * Picks one of a path's lanes evenly.
+ * </summary>
+ * <param name="lanes">The PathFlags lane bits still carrying light.</param>
+ * <param name="u">A uniform random number in the range [0, 1).</param>
+ * <returns>The lane's index, 0 to 3.</returns>
+ */
+uint PickLane(uint lanes, float u)
+{
+    uint target = min((uint)(u * countbits(lanes)), countbits(lanes) - 1u);
+    uint lane = 0u;
+    uint seen = 0u;
+    for (uint k = 0u; k < 4u; k++)
+    {
+        bool active = (lanes & (PATHFLAGS_LANE0 << k)) != 0u;
+        if (active && seen == target)
+            lane = k;
+        seen += active ? 1u : 0u;
+    }
+
+
+    return lane;
+}
+
+/**
+ * <summary>
+ * Picks where along a segment the fog first scatters it in one lane, each volume racing its own exponential distance.
  * </summary>
  * <param name="origin">The segment's start.</param>
  * <param name="direction">The segment's unit direction.</param>
@@ -126,11 +180,13 @@ float Transmittance(float3 origin, float3 direction, float maxDistance)
  * <param name="pixel">The output pixel whose stream seeds the draws.</param>
  * <param name="sampleIndex">The path's sample index.</param>
  * <param name="dimension">The draw's dimension, each volume's index added in its own bits.</param>
+ * <param name="wavelengths">The path's wavelengths.</param>
+ * <param name="lane">The lane whose coefficients set the distances.</param>
  * <param name="distance">Where it scatters, or maxDistance.</param>
  * <param name="volumeIndex">The volume that scatters it.</param>
  * <returns>True if the segment scatters before maxDistance.</returns>
  */
-bool SampleScatter(float3 origin, float3 direction, float maxDistance, uint2 pixel, uint sampleIndex, uint dimension, out float distance, out uint volumeIndex)
+bool SampleScatter(float3 origin, float3 direction, float maxDistance, uint2 pixel, uint sampleIndex, uint dimension, SampledWavelengths wavelengths, uint lane, out float distance, out uint volumeIndex)
 {
     distance = maxDistance;
     volumeIndex = 0u;
@@ -139,7 +195,7 @@ bool SampleScatter(float3 origin, float3 direction, float maxDistance, uint2 pix
     for (uint i = 0; i < _VolumeCount; i++)
     {
         GpuVolume volume = _Volumes[i];
-        float sigmaS = volume.Extinction * volume.Albedo;
+        float sigmaS = volume.Extinction * volume.Albedo * FogLaneScale(volume, wavelengths)[lane];
         float2 range = VolumeInterval(volume, origin, direction, maxDistance);
 
         float u = SampleUniform(pixel, sampleIndex, dimension | (i << VOLUME_DIMENSION_SHIFT));
@@ -157,22 +213,26 @@ bool SampleScatter(float3 origin, float3 direction, float maxDistance, uint2 pix
 
 /**
  * <summary>
- * Picks where fog first scatters a path's segment, with no fog inside glass.
+ * Picks where fog first scatters a path's segment, by a lane chosen evenly, with no fog inside glass.
  * </summary>
- * <param name="path">The path, whose flags say whether it's inside glass.</param>
+ * <param name="path">The path, whose flags give its lanes and whether it's inside glass.</param>
  * <param name="origin">The segment's start.</param>
  * <param name="direction">The segment's unit direction.</param>
  * <param name="reach">The segment's length.</param>
  * <param name="pixel">The output pixel whose stream seeds the draws.</param>
  * <param name="dimension">The draw's dimension.</param>
+ * <param name="wavelengths">The path's wavelengths.</param>
  * <param name="distance">Where it scatters, or reach.</param>
  * <param name="volumeIndex">The volume that scatters it.</param>
  * <returns>True if the segment scatters before reach.</returns>
  */
-bool SamplePathScatter(GpuPathState path, float3 origin, float3 direction, float reach, uint2 pixel, uint dimension, out float distance, out uint volumeIndex)
+bool SamplePathScatter(GpuPathState path, float3 origin, float3 direction, float reach, uint2 pixel, uint dimension, SampledWavelengths wavelengths, out float distance, out uint volumeIndex)
 {
     bool inGlass = (path.Flags & PATHFLAGS_IN_GLASS) != 0u;
-    bool scatters = SampleScatter(origin, direction, inGlass ? 0.0f : reach, pixel, path.SampleIndex, dimension, distance, volumeIndex);
+
+    // the lane draw takes the volume bits no volume uses
+    uint lane = PickLane(path.Flags & ALL_LANES, SampleUniform(pixel, path.SampleIndex, dimension | (255u << VOLUME_DIMENSION_SHIFT)));
+    bool scatters = SampleScatter(origin, direction, inGlass ? 0.0f : reach, pixel, path.SampleIndex, dimension, wavelengths, lane, distance, volumeIndex);
     distance = scatters ? distance : reach;
 
 
@@ -181,17 +241,35 @@ bool SamplePathScatter(GpuPathState path, float3 origin, float3 direction, float
 
 /**
  * <summary>
- * The absorption a path's segment takes from fog up to a distance, none inside glass.
+ * The weight per lane of a sampled segment, spectral MIS over the lane that set its distance.
  * </summary>
- * <param name="path">The path, whose flags say whether it's inside glass.</param>
+ * <param name="path">The path, whose flags give its lanes and whether it's inside glass.</param>
  * <param name="origin">The segment's start.</param>
  * <param name="direction">The segment's unit direction.</param>
- * <param name="distance">How far along the segment.</param>
- * <returns>exp(-sigma_a d) over the volumes, or 1 inside glass.</returns>
+ * <param name="distance">Where the segment scattered or reached its surface.</param>
+ * <param name="scattered">True if fog scattered it at distance.</param>
+ * <param name="volumeIndex">The volume that scattered it.</param>
+ * <param name="wavelengths">The path's wavelengths.</param>
+ * <returns>f over the mean of every lane's pdf, 1 inside glass.</returns>
  */
-float PathAbsorption(GpuPathState path, float3 origin, float3 direction, float distance)
+SampledSpectrum PathFlightWeight(GpuPathState path, float3 origin, float3 direction, float distance, bool scattered, uint volumeIndex, SampledWavelengths wavelengths)
 {
-    return (path.Flags & PATHFLAGS_IN_GLASS) != 0u ? 1.0f : Attenuation(origin, direction, distance, true);
+    SampledSpectrum extinction;
+    SampledSpectrum scattering;
+    OpticalDepths(origin, direction, distance, wavelengths, extinction, scattering);
+
+    // a scattering scales light and pdf by that lane's sigma_s
+    GpuVolume volume = _Volumes[volumeIndex];
+    SampledSpectrum sigmaS = scattered ? volume.Extinction * volume.Albedo * FogLaneScale(volume, wavelengths) : (SampledSpectrum)1.0f;
+    SampledSpectrum light = sigmaS * exp(-extinction);
+    SampledSpectrum pdf = sigmaS * exp(-scattering);
+
+    // any lane could have set the distance so divide by their mean pdf
+    SampledSpectrum lanes = LaneMask(path.Flags);
+    float meanPdf = dot(pdf, lanes) / max(dot(lanes, 1.0f), 1.0f);
+
+
+    return (path.Flags & PATHFLAGS_IN_GLASS) != 0u ? (SampledSpectrum)1.0f : light / max(meanPdf, 1e-30f);
 }
 
 /**

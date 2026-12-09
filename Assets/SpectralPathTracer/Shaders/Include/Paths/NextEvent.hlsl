@@ -52,7 +52,7 @@ bool SampleDirectLight(Scatterer scatterer, SampledWavelengths wavelengths, GpuP
         SampledSpectrum f = ScatterValue(scatterer, wavelengths, incoming, direction);
 
         float pdf = lightSample.Pdf * lightPdf; // per steradian with the light's pick
-        shadow.Contribution = path.Throughput * f * emitted * cosSurface / pdf * Transmittance(scatterer.Position, direction, sqrt(distanceSquared));
+        shadow.Contribution = path.Throughput * f * emitted * cosSurface / pdf * Transmittance(scatterer.Position, direction, sqrt(distanceSquared), wavelengths);
 
         // lamp hits and light paths can find the same light
         if (_Mis != 0u)

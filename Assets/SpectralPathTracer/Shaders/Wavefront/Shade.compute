@@ -142,8 +142,9 @@ void Shade(uint3 id : SV_DispatchThreadID)
     float reach = hit.Hit != 0u ? hit.T : ESCAPE_DISTANCE;
     float distance;
     uint volumeIndex;
-    bool inFog = SamplePathScatter(path, ray.Origin, ray.Direction, reach, pixel, BounceDimension(_Depth, SLOT_FREE_FLIGHT), distance, volumeIndex) && _Aov == AOV_NONE;
-    path.Throughput *= PathAbsorption(path, ray.Origin, ray.Direction, distance); // fog absorbs up to the vertex since its scattering was sampled
+    bool inFog = SamplePathScatter(path, ray.Origin, ray.Direction, reach, pixel, BounceDimension(_Depth, SLOT_FREE_FLIGHT), wavelengths, distance, volumeIndex);
+    path.Throughput *= PathFlightWeight(path, ray.Origin, ray.Direction, distance, inFog, volumeIndex, wavelengths); // the fog up to the vertex, its distance sampled
+    inFog = inFog && _Aov == AOV_NONE;
 
     if (_Depth == 0u && _Aov != AOV_NONE)
     {

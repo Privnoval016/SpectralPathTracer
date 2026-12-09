@@ -131,3 +131,12 @@ A path's `PathFlags.InGlass` flips whenever a bounce crosses a surface (`CrossSu
 skip fog while it's set (`SamplePathScatter`, `PathAbsorption`). A fog volume can then overlap glass without filling it.
 Shadow rays, camera connections and joins can't pass through glass, so they never need the flag.
 
+### Spectral fog (cp-64)
+
+A volume's WavelengthExponent $p$ makes its coefficients $\sigma(\lambda) = \sigma_{550}\,(550/\lambda)^p$ in every lane
+(`FogLaneScale`): 0 is gray, about 1.3 haze, 4 Rayleigh. RGB mode puts its channels at the sRGB primaries' dominant
+wavelengths (612, 549 and 465 nm). Each segment's scattering distance is sampled with one lane picked evenly from the
+path's lanes, and every lane is weighted by $f_k / \overline{p}$, its light over the mean of all lanes' pdfs
+(`PathFlightWeight`). That's spectral one-sample MIS: unbiased, never more than the lane count times $f_k/p_k$, and the same
+in RGB and spectral mode. Fixed segments (shadow rays, camera connections, joins) take $e^{-\tau_t}$ per lane.
+
