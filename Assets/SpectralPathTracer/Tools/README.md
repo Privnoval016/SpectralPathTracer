@@ -99,6 +99,11 @@ gave 0.13783 over the footprint's 10,375 interior pixels at 512 samples.
 $0.13783\, e^{-0.4/\cos 30^\circ} e^{-0.4/|d_y|}$, the beam's crossing times the camera ray's, with $d_y$ that pixel's ray
 direction. At cp-62 path tracing, light tracing and BDPT all gave 1.0000 of it over 11,151 pixels at 256 samples.
 
+`FogFurnace` (cp-63) is the white furnace sky seen through a fog sphere that only scatters (albedo 1, $g = 0.5$, optical
+radius 2). Energy is conserved, so every pixel must read 1 (it did, in path tracing and BDPT, at 64 bounces). This only
+checks energy conservation: fog that scatters nothing reads 1 too. `FogCornell` checks scattering itself: path tracing,
+light tracing and BDPT must agree on the fogged box.
+
 ### Light furnace
 
 `Furnaces/LightFurnace.unity` checks light paths, which never reach the image before cp-53. It is a 2 m sphere seen

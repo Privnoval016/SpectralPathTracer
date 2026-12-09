@@ -150,6 +150,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: SpectralPathTracer::SpectralPathTracer.FogVolume
   <Shape>k__BackingField: 0
   <Extinction>k__BackingField: 1
+  <Albedo>k__BackingField: 0
+  <Anisotropy>k__BackingField: 0
 --- !u!4 &140121032
 Transform:
   m_ObjectHideFlags: 0

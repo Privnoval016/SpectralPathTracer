@@ -104,6 +104,24 @@ GpuRay BounceRay(GpuRay ray, SurfaceHit surface, float3 direction)
 
 /**
  * <summary>
+ * Builds the ray leaving a point in fog that has no surface to step off.
+ * </summary>
+ * <param name="ray">The ray that reached the point, whose pixel the new ray keeps.</param>
+ * <param name="position">The point.</param>
+ * <param name="direction">The direction to leave in.</param>
+ * <returns>The ray leaving the point.</returns>
+ */
+GpuRay FogRay(GpuRay ray, float3 position, float3 direction)
+{
+    ray.Origin = position;
+    ray.Direction = direction;
+
+
+    return ray;
+}
+
+/**
+ * <summary>
  * Whether anything lies between a ray's origin and a distance along it.
  * </summary>
  * <param name="origin">The ray's origin.</param>

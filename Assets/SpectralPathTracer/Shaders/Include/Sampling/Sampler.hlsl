@@ -29,6 +29,9 @@ static const uint SLOT_LIGHT_PICK = 4u; // which light next-event estimation aim
 static const uint SLOT_LIGHT_U = 5u; // where on that light
 static const uint SLOT_LIGHT_V = 6u;
 static const uint SLOT_SPLAT_ROUNDING = 7u; // the stochastic rounding of anything a path splats
+static const uint SLOT_FREE_FLIGHT = 8u; // how far a segment gets before fog scatters it
+
+static const uint VOLUME_DIMENSION_SHIFT = 16u; // each fog volume draws its own distance in these bits
 
 static const uint GOLDEN_RATIO_STEP = 2654435769u; // 2^32 / phi: gyro! its the golden spin! STEEL BALL RUN STEEL BALL RUN
 

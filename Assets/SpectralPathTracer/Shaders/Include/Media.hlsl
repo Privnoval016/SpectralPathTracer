@@ -8,6 +8,8 @@
 #define SPT_MEDIA_INCLUDED
 
 #include "SceneData.hlsl"
+#include "Sampling/Sampler.hlsl"
+#include "Sampling/Sampling.hlsl"
 
 static const float ESCAPE_DISTANCE = 1e30f; // past every fog volume, for a ray that leaves the scene
 
@@ -82,20 +84,112 @@ float2 VolumeInterval(GpuVolume volume, float3 origin, float3 direction, float m
  * <param name="origin">The segment's start.</param>
  * <param name="direction">The segment's unit direction.</param>
  * <param name="maxDistance">The segment's length, or a huge value for a ray that leaves the scene.</param>
- * <returns>exp(-sigma_t d) summed over the volumes, 1 with no fog.</returns>
+ * <param name="absorptionOnly">True to count only absorption, for a segment whose scattering was sampled.</param>
+ * <returns>exp(-sigma d) summed over the volumes, 1 with no fog.</returns>
  */
-float Transmittance(float3 origin, float3 direction, float maxDistance)
+float Attenuation(float3 origin, float3 direction, float maxDistance, bool absorptionOnly)
 {
     float opticalDepth = 0.0f;
     for (uint i = 0; i < _VolumeCount; i++)
     {
         GpuVolume volume = _Volumes[i];
         float2 range = VolumeInterval(volume, origin, direction, maxDistance);
-        opticalDepth += volume.Extinction * max(range.y - range.x, 0.0f);
+        float sigma = absorptionOnly ? volume.Extinction * (1.0f - volume.Albedo) : volume.Extinction;
+        opticalDepth += sigma * max(range.y - range.x, 0.0f);
     }
 
 
     return exp(-opticalDepth);
+}
+
+/**
+ * <summary>
+ * The fraction of light a fixed segment keeps, every fog volume absorbing and scattering it away.
+ * </summary>
+ * <param name="origin">The segment's start.</param>
+ * <param name="direction">The segment's unit direction.</param>
+ * <param name="maxDistance">The segment's length.</param>
+ * <returns>exp(-sigma_t d) summed over the volumes.</returns>
+ */
+float Transmittance(float3 origin, float3 direction, float maxDistance)
+{
+    return Attenuation(origin, direction, maxDistance, false);
+}
+
+/**
+ * <summary>
+ * Picks where along a segment the fog first scatters it, each volume racing its own exponential distance.
+ * </summary>
+ * <param name="origin">The segment's start.</param>
+ * <param name="direction">The segment's unit direction.</param>
+ * <param name="maxDistance">The segment's length.</param>
+ * <param name="pixel">The output pixel whose stream seeds the draws.</param>
+ * <param name="sampleIndex">The path's sample index.</param>
+ * <param name="dimension">The draw's dimension, each volume's index added in its own bits.</param>
+ * <param name="distance">Where it scatters, or maxDistance.</param>
+ * <param name="volumeIndex">The volume that scatters it.</param>
+ * <returns>True if the segment scatters before maxDistance.</returns>
+ */
+bool SampleScatter(float3 origin, float3 direction, float maxDistance, uint2 pixel, uint sampleIndex, uint dimension, out float distance, out uint volumeIndex)
+{
+    distance = maxDistance;
+    volumeIndex = 0u;
+
+    // the first scattering overall is the earliest of each volume's first
+    for (uint i = 0; i < _VolumeCount; i++)
+    {
+        GpuVolume volume = _Volumes[i];
+        float sigmaS = volume.Extinction * volume.Albedo;
+        float2 range = VolumeInterval(volume, origin, direction, maxDistance);
+
+        float u = SampleUniform(pixel, sampleIndex, dimension | (i << VOLUME_DIMENSION_SHIFT));
+        float t = range.x - log(1.0f - u) / max(sigmaS, 1e-30f);
+        if (sigmaS > 0.0f && range.y > range.x && t < range.y && t < distance)
+        {
+            distance = t;
+            volumeIndex = i;
+        }
+    }
+
+
+    return distance < maxDistance;
+}
+
+/**
+ * <summary>
+ * The Henyey-Greenstein phase function, the density of turning by an angle.
+ * </summary>
+ * <param name="cosTheta">The cosine between the arriving and leaving directions of travel.</param>
+ * <param name="g">The anisotropy, the mean cosine of the turn.</param>
+ * <returns>The density per steradian and also its sampling pdf.</returns>
+ */
+float HenyeyGreenstein(float cosTheta, float g)
+{
+    float denominator = 1.0f + g * g - 2.0f * g * cosTheta;
+    return (1.0f - g * g) / (4.0f * PI * denominator * sqrt(denominator));
+}
+
+/**
+ * <summary>
+ * Picks a direction to leave a point in fog, distributed exactly as Henyey-Greenstein.
+ * </summary>
+ * <param name="forward">The arriving direction of travel.</param>
+ * <param name="g">The anisotropy.</param>
+ * <param name="u">A 2D uniform random sample in the range [0, 1).</param>
+ * <returns>The leaving direction.</returns>
+ */
+float3 SampleHenyeyGreenstein(float3 forward, float g, float2 u)
+{
+    // the turn's inverse CDF divides by g so near 0 it goes uniform
+    bool even = abs(g) < 1e-3f;
+    float safeG = even ? 1e-3f : g;
+    float squeeze = (1.0f - safeG * safeG) / (1.0f + safeG - 2.0f * safeG * u.x);
+    float cosTheta = even ? 1.0f - 2.0f * u.x : (1.0f + safeG * safeG - squeeze * squeeze) / (2.0f * safeG);
+    float sinTheta = sqrt(max(0.0f, 1.0f - cosTheta * cosTheta));
+    float phi = 2.0f * PI * u.y;
+
+
+    return LocalToWorld(float3(sinTheta * cos(phi), sinTheta * sin(phi), cosTheta), forward);
 }
 
 #endif

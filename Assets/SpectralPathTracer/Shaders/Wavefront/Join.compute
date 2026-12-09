@@ -17,6 +17,7 @@
 #include "../Include/Paths/Queues.hlsl"
 #include "../Include/Paths/Mis.hlsl"
 #include "../Include/Media.hlsl"
+#include "../Include/Paths/Scatterer.hlsl"
 
 uint _Depth; // the camera vertex's depth, 0 at the camera ray's hit
 StructuredBuffer<GpuRay> _Rays;
@@ -31,7 +32,7 @@ StructuredBuffer<GpuLightVertex> _StoredLightVertices; // read only since Metal 
  * <summary>
  * Works out the light one join carries from a light vertex to a camera vertex, weighted by MIS.
  * </summary>
- * <param name="surface">The camera vertex.</param>
+ * <param name="camera">The camera vertex, a surface or a point in fog.</param>
  * <param name="incoming">The direction the camera path arrived along.</param>
  * <param name="path">The camera path, its numbers carried to the vertex.</param>
  * <param name="vertex">The light vertex.</param>
@@ -39,27 +40,29 @@ StructuredBuffer<GpuLightVertex> _StoredLightVertices; // read only since Metal 
  * <param name="wavelengths">The path's wavelengths.</param>
  * <returns>The light it adds, 0 when the vertices face away or something blocks them.</returns>
  */
-SampledSpectrum JoinLight(SurfaceHit surface, float3 incoming, GpuPathState path, GpuLightVertex vertex, uint lightDepth, SampledWavelengths wavelengths)
+SampledSpectrum JoinLight(Scatterer camera, float3 incoming, GpuPathState path, GpuLightVertex vertex, uint lightDepth, SampledWavelengths wavelengths)
 {
-    float3 toLight = vertex.Position - surface.Position;
+    Scatterer light = VertexScatterer(vertex);
+    float3 lightIncoming = -vertex.Incoming; // the light path's direction of travel into its vertex
+
+    float3 toLight = light.Position - camera.Position;
     float distanceSquared = dot(toLight, toLight);
     float3 direction = toLight * rsqrt(distanceSquared);
 
     // each vertex only scatters on the side its path arrived from
-    float cosCamera = dot(surface.Facing, direction);
-    float cosLight = dot(vertex.Facing, -direction);
-    bool faces = cosCamera > 0.0f && cosLight > 0.0f;
+    bool faces = ScattersToward(camera, direction) && ScattersToward(light, -direction);
+    float cosCamera = ScatterCosine(camera, direction);
+    float cosLight = ScatterCosine(light, direction);
 
-    GpuMaterial lightMaterial = LoadMaterial(_Materials, LoadObject(_Objects, vertex.ObjectIndex).MaterialIndex);
-    SampledSpectrum fCamera = EvalBsdf(surface.Material, surface.Uv, surface.Facing, wavelengths, direction);
-    SampledSpectrum fLight = EvalBsdf(lightMaterial, vertex.Uv, vertex.Facing, wavelengths, -direction);
+    SampledSpectrum fCamera = ScatterValue(camera, wavelengths, incoming, direction);
+    SampledSpectrum fLight = ScatterValue(light, wavelengths, lightIncoming, -direction);
     float geometry = cosCamera * cosLight / distanceSquared;
 
     // each side's pdf of reaching the other turned per unit area there
-    float cameraPdf = PdfBsdf(surface.Material, surface.Facing, direction) * cosLight / distanceSquared;
-    float lightPdf = PdfBsdf(lightMaterial, vertex.Facing, -direction) * cosCamera / distanceSquared;
-    float cameraReversePdf = PdfBsdf(surface.Material, surface.Facing, -incoming);
-    float lightReversePdf = PdfBsdf(lightMaterial, vertex.Facing, vertex.Incoming);
+    float cameraPdf = ScatterPdf(camera, incoming, direction) * cosLight / distanceSquared;
+    float lightPdf = ScatterPdf(light, lightIncoming, -direction) * cosCamera / distanceSquared;
+    float cameraReversePdf = ScatterReversePdf(camera, incoming, direction);
+    float lightReversePdf = ScatterReversePdf(light, lightIncoming, -direction);
     SampledSpectrum weight = ViewedWeight(JoinWeight(path, vertex, cameraPdf, cameraReversePdf, lightPdf, lightReversePdf), lightDepth + 1u, _Depth + 2u);
 
     // lanes either path ended stay dark and Resolve averages over the camera's lanes
@@ -67,20 +70,20 @@ SampledSpectrum JoinLight(SurfaceHit surface, float3 incoming, GpuPathState path
     uint sharedLanes = cameraLanes & vertex.Lanes;
     float laneScale = sharedLanes != 0u ? (float)countbits(cameraLanes) / countbits(sharedLanes) : 0.0f;
 
-    float fog = Transmittance(surface.Position, direction, sqrt(distanceSquared));
-    SampledSpectrum light = path.Throughput * fCamera * geometry * fog * fLight * vertex.Throughput * weight * LaneMask(sharedLanes) * laneScale;
+    float fog = Transmittance(camera.Position, direction, sqrt(distanceSquared));
+    SampledSpectrum lightAdded = path.Throughput * fCamera * geometry * fog * fLight * vertex.Throughput * weight * LaneMask(sharedLanes) * laneScale;
 
     // both ends step off their surfaces so neither one counts as a blocker
-    float3 origin = OffsetRayOrigin(surface.Position, surface.Facing);
-    float3 segment = OffsetRayOrigin(vertex.Position, vertex.Facing) - origin;
+    float3 origin = ScatterOrigin(camera);
+    float3 segment = ScatterOrigin(light) - origin;
     float segmentLength = sqrt(dot(segment, segment));
 
-    bool reaches = faces && any(light > 0.0f);
+    bool reaches = faces && any(lightAdded > 0.0f);
     if (reaches)
         reaches = !Occluded(origin, segment / segmentLength, segmentLength);
 
 
-    return reaches ? light : 0.0f;
+    return reaches ? lightAdded : 0.0f;
 }
 
 /**
@@ -99,17 +102,28 @@ void JoinVertices(uint3 id : SV_DispatchThreadID)
     GpuPathState path = LoadPath(_Paths, slot);
     GpuRay ray = LoadRay(_Rays, slot);
     GpuHit hit = LoadHit(_Hits, slot);
-    if (!IsActive(path) || hit.Hit == 0u)
+    if (!IsActive(path))
         return;
+
+    // the same draw as Shade's so both find the same vertex
+    uint2 pixel = OutputPixel(ray.Pixel);
+    float reach = hit.Hit != 0u ? hit.T : ESCAPE_DISTANCE;
+    float distance;
+    uint volumeIndex;
+    bool inFog = SampleScatter(ray.Origin, ray.Direction, reach, pixel, path.SampleIndex, BounceDimension(_Depth, SLOT_FREE_FLIGHT), distance, volumeIndex);
 
     // rebuild the hit from the ray instead of storing it
     SurfaceHit surface = BuildSurfaceHit(ray, hit);
-    if (IsDelta(surface.Material))
+    if (!inFog && (hit.Hit == 0u || IsDelta(surface.Material)))
         return;
 
-    // the numbers and the fog cross this hit here too since Shade's copy comes later
-    MisHit(path, hit.T, abs(dot(surface.Facing, ray.Direction)), false);
-    path.Throughput *= Transmittance(ray.Origin, ray.Direction, hit.T);
+    Scatterer camera = SurfaceScatterer(surface);
+    if (inFog)
+        camera = FogScatterer(ray.Origin + distance * ray.Direction, _Volumes[volumeIndex]);
+
+    // Shade crosses this segment later so the join does it here too
+    MisHit(path, distance, ScatterCosine(camera, ray.Direction), false);
+    path.Throughput *= Attenuation(ray.Origin, ray.Direction, distance, true);
     SampledWavelengths wavelengths = LoadWavelengths(path);
 
     // joins stop at the length the other strategies reach
@@ -125,7 +139,7 @@ void JoinVertices(uint3 id : SV_DispatchThreadID)
             break;
 
         if ((vertex.Flags & LIGHTVERTEXFLAGS_DELTA) == 0u)
-            light += JoinLight(surface, ray.Direction, path, vertex, (uint)depth, wavelengths);
+            light += JoinLight(camera, ray.Direction, path, vertex, (uint)depth, wavelengths);
     }
 
 

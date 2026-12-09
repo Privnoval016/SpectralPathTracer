@@ -16,8 +16,8 @@ namespace SpectralPathTracer
         public Matrix4x4 WorldToLocal; // into the unit shape's space
         public int Shape; // VolumeShape
         public float Extinction; // sigma_t per meter
-        public float Padding0;
-        public float Padding1;
+        public float Albedo; // the share of extinction that scatters, sigma_s over sigma_t
+        public float Anisotropy; // Henyey-Greenstein g, the mean cosine of a scattering turn
 
         // size = 80, a multiple of 16
     }

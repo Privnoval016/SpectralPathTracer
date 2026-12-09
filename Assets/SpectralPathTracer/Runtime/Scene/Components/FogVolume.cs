@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace SpectralPathTracer
 {
-    // a box or sphere of homogeneous fog that dims every segment crossing it
+    // a box or sphere of fog that absorbs and scatters light
     [ExecuteAlways]
     [DisallowMultipleComponent]
     public class FogVolume : MonoBehaviour
@@ -16,6 +16,14 @@ namespace SpectralPathTracer
         [field: Min(0f)]
         [field: SerializeField] public float Extinction { get; private set; } = 0.5f;
 
+        [field: Tooltip("The share of extinction that scatters instead of absorbing, sigma_s over sigma_t; haze is near 1.")]
+        [field: Range(0f, 1f)]
+        [field: SerializeField] public float Albedo { get; private set; } = 0.9f;
+
+        [field: Tooltip("Henyey-Greenstein g: 0 scatters evenly, toward 1 mostly forward and toward -1 mostly back.")]
+        [field: Range(-0.95f, 0.95f)]
+        [field: SerializeField] public float Anisotropy { get; private set; } = 0.5f;
+
         #endregion
 
         #region Properties
@@ -24,7 +32,9 @@ namespace SpectralPathTracer
         {
             WorldToLocal = transform.worldToLocalMatrix,
             Shape = (int)Shape,
-            Extinction = Extinction
+            Extinction = Extinction,
+            Albedo = Albedo,
+            Anisotropy = Anisotropy
         };
 
         #endregion

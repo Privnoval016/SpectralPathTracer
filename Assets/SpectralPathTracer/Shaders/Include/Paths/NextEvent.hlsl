@@ -13,12 +13,13 @@
 #include "RayOffset.hlsl"
 #include "Mis.hlsl"
 #include "../Media.hlsl"
+#include "Scatterer.hlsl"
 
 /**
  * <summary>
- * Picks a light and a point on it, and works out the light it sends to the surface if nothing is in the way.
+ * Picks a light and a point on it, and works out the light it sends to a scatterer if nothing is in the way.
  * </summary>
- * <param name="surface">The surface being shaded.</param>
+ * <param name="scatterer">The surface or point in fog being shaded.</param>
  * <param name="wavelengths">The path's wavelengths.</param>
  * <param name="path">The camera path before this surface's bounce.</param>
  * <param name="incoming">The direction the path arrived along.</param>
@@ -27,44 +28,44 @@
  * <param name="shadow">The shadow ray, with the light it adds if it reaches the light.</param>
  * <returns>True when the sample can add light so its shadow ray is worth tracing.</returns>
  */
-bool SampleDirectLight(SurfaceHit surface, SampledWavelengths wavelengths, GpuPathState path, float3 incoming, uint depth, float3 u, out GpuShadowRay shadow)
+bool SampleDirectLight(Scatterer scatterer, SampledWavelengths wavelengths, GpuPathState path, float3 incoming, uint depth, float3 u, out GpuShadowRay shadow)
 {
     shadow = (GpuShadowRay)0;
 
     float lightPdf;
     GpuLight light = _Lights[SelectLight(u.x, lightPdf)];
-    LightSample lightSample = SampleLightPoint(light, surface.Position, u.yz);
+    LightSample lightSample = SampleLightPoint(light, scatterer.Position, u.yz);
 
-    float3 toLight = lightSample.Position - surface.Position;
+    float3 toLight = lightSample.Position - scatterer.Position;
     float distanceSquared = dot(toLight, toLight);
     float3 direction = toLight * rsqrt(distanceSquared);
 
-    float cosSurface = dot(surface.Facing, direction);
+    float cosSurface = ScatterCosine(scatterer, direction);
     float cosLight = dot(lightSample.Normal, -direction);
 
     // light from below can't reach the front and a light's back gives off nothing
-    bool facing = cosSurface > 0.0f && cosLight > 0.0f && lightSample.Pdf > 0.0f; // a beam that misses the point has no pdf
+    bool facing = ScattersToward(scatterer, direction) && cosLight > 0.0f && lightSample.Pdf > 0.0f; // a beam that misses the point has no pdf
     if (facing)
     {
         GpuMaterial lightMaterial = LoadMaterial(_Materials, lightSample.MaterialIndex);
         SampledSpectrum emitted = EmissionSpectrum(lightMaterial, wavelengths);
-        SampledSpectrum f = EvalBsdf(surface.Material, surface.Uv, surface.Facing, wavelengths, direction);
+        SampledSpectrum f = ScatterValue(scatterer, wavelengths, incoming, direction);
 
         float pdf = lightSample.Pdf * lightPdf; // per steradian with the light's pick
-        shadow.Contribution = path.Throughput * f * emitted * cosSurface / pdf * Transmittance(surface.Position, direction, sqrt(distanceSquared));
+        shadow.Contribution = path.Throughput * f * emitted * cosSurface / pdf * Transmittance(scatterer.Position, direction, sqrt(distanceSquared));
 
         // lamp hits and light paths can find the same light
         if (_Mis != 0u)
         {
-            float bsdfPdf = PdfBsdf(surface.Material, surface.Facing, direction);
-            float reversePdf = PdfBsdf(surface.Material, surface.Facing, -incoming);
+            float bsdfPdf = ScatterPdf(scatterer, incoming, direction);
+            float reversePdf = ScatterReversePdf(scatterer, incoming, direction);
             float emissionPdf = LightEmissionPdf(light, lightPdf, cosLight);
             SampledSpectrum weight = NextEventWeight(path, bsdfPdf, reversePdf, pdf, emissionPdf, cosSurface, cosLight, light.Shape != LIGHTSHAPE_BEAM);
             shadow.Contribution *= ViewedWeight(weight, 1u, depth + 2u); // the lamp point, and the pinhole up to this surface
         }
 
         // both ends step off their surfaces so neither one counts as a blocker
-        float3 origin = OffsetRayOrigin(surface.Position, surface.Facing);
+        float3 origin = ScatterOrigin(scatterer);
         float3 target = OffsetRayOrigin(lightSample.Position, lightSample.Normal);
         float3 segment = target - origin;
 

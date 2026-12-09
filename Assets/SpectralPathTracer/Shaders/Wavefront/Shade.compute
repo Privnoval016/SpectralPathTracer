@@ -23,6 +23,7 @@
 #include "../Include/Paths/Probe.hlsl"
 #include "../Include/Paths/Mis.hlsl"
 #include "../Include/Media.hlsl"
+#include "../Include/Paths/Scatterer.hlsl"
 
 uint _Depth;
 RWStructuredBuffer<GpuRay> _Rays;
@@ -35,6 +36,80 @@ uint _QueueInOffset;
 uint _QueueOutOffset;
 RWStructuredBuffer<GpuShadowRay> _ShadowRays;
 RWStructuredBuffer<uint> _ShadowQueue;
+
+/**
+ * <summary>
+ * Does next-event estimation at a surface or a point in fog, then samples the path's next bounce or finishes it.
+ * </summary>
+ * <param name="path">The path, changed in place.</param>
+ * <param name="ray">The ray that reached the vertex.</param>
+ * <param name="scatterer">The surface or point in fog.</param>
+ * <param name="surface">The surface hit, read only when the scatterer is a surface.</param>
+ * <param name="wavelengths">The path's wavelengths.</param>
+ * <param name="pixel">The output pixel whose stream seeds the draws.</param>
+ * <param name="slot">The path's slot.</param>
+ */
+void ScatterOnward(inout GpuPathState path, GpuRay ray, Scatterer scatterer, SurfaceHit surface, SampledWavelengths wavelengths, uint2 pixel, uint slot)
+{
+    if (_Depth >= _MaxBounces)
+    {
+        Finish(path);
+        return;
+    }
+
+    bool delta = !scatterer.InFog && IsDelta(surface.Material);
+
+    // before the bounce changes the throughput since the light reflects here and not further along
+    path.Flags &= ~PATHFLAGS_SAMPLED_LIGHTS;
+    if (_LightCount > 0u && !delta)
+    {
+        GpuShadowRay shadow;
+        if (SampleDirectLight(scatterer, wavelengths, path, ray.Direction, _Depth, SampleLight3D(pixel, path.SampleIndex, _Depth), shadow))
+        {
+            if (IsProbed(path))
+                shadow.ProbeVertex = ProbeShadowRay(path, _Depth, shadow);
+
+            _ShadowRays[slot] = shadow;
+            Enqueue(_ShadowQueue, _Counters, QUEUEOFFSETS_SHADOW_QUEUE, slot);
+        }
+
+        path.Flags |= PATHFLAGS_SAMPLED_LIGHTS; // a sample that adds nothing still counts
+    }
+
+    // a phase function is sampled exactly so its weight is 1
+    float2 u = SampleBsdf2D(pixel, path.SampleIndex, _Depth);
+    float3 direction = SampleHenyeyGreenstein(ray.Direction, scatterer.Anisotropy, u);
+    if (scatterer.InFog && _Mis != 0u)
+    {
+        float phasePdf = ScatterPdf(scatterer, ray.Direction, direction);
+        MisBounce(path, 1.0f, phasePdf, phasePdf, false);
+    }
+
+    if (!scatterer.InFog)
+    {
+        BsdfSample bsdf = SampleBsdf(surface.Material, surface.Uv, surface.Facing, surface.FrontFace, ray.Direction, wavelengths, u, false);
+        if (_Mis != 0u)
+            MisBounce(path, abs(dot(surface.Facing, bsdf.Direction)), bsdf.Pdf, PdfBsdf(surface.Material, surface.Facing, -ray.Direction), delta);
+
+        // past dispersive glass only the hero's direction is right so the other wavelengths end here
+        if (bsdf.SingleLane)
+            KeepHeroOnly(path);
+        path.Throughput *= bsdf.Weight;
+        direction = bsdf.Direction;
+    }
+
+    bool continues = any(path.Throughput > 0.0f);
+    if (continues && _RussianRoulette != 0u && _Depth >= 1u)
+        continues = SurvivesRoulette(path.Throughput, SampleUniform(pixel, path.SampleIndex, BounceDimension(_Depth, SLOT_RUSSIAN_ROULETTE)));
+
+    if (continues)
+    {
+        StoreRay(_Rays, slot, LeavingRay(ray, scatterer, surface, direction));
+        Enqueue(_QueueOut, _Counters, _QueueOutOffset, slot);
+    }
+    else
+        Finish(path); // out of light, or stopped by roulette
+}
 
 /**
  * <summary>
@@ -60,14 +135,27 @@ void Shade(uint3 id : SV_DispatchThreadID)
 
     // rebuild the hit from the ray instead of storing it
     SurfaceHit surface = BuildSurfaceHit(ray, hit);
+    uint2 pixel = OutputPixel(ray.Pixel);
 
-    // fog dims the segment up to the hit, or out of the scene for the sky
-    path.Throughput *= Transmittance(ray.Origin, ray.Direction, hit.Hit != 0u ? hit.T : ESCAPE_DISTANCE);
+    // fog may scatter the path before it reaches the hit or the sky
+    float reach = hit.Hit != 0u ? hit.T : ESCAPE_DISTANCE;
+    float distance;
+    uint volumeIndex;
+    bool inFog = SampleScatter(ray.Origin, ray.Direction, reach, pixel, path.SampleIndex, BounceDimension(_Depth, SLOT_FREE_FLIGHT), distance, volumeIndex) && _Aov == AOV_NONE;
+    path.Throughput *= Attenuation(ray.Origin, ray.Direction, distance, true); // fog absorbs up to the vertex since its scattering was sampled
 
     if (_Depth == 0u && _Aov != AOV_NONE)
     {
         path.Radiance.rgb = AovColor(ray, hit, surface.Normal, surface.FrontFace, path.SampleIndex);
         Finish(path);
+    }
+    else if (inFog)
+    {
+        Scatterer scatterer = FogScatterer(ray.Origin + distance * ray.Direction, _Volumes[volumeIndex]);
+        if (_Mis != 0u)
+            MisHit(path, distance, 1.0f, false); // no surface to tilt the segment against
+
+        ScatterOnward(path, ray, scatterer, surface, wavelengths, pixel, slot);
     }
     else if (hit.Hit == 0u)
     {
@@ -96,50 +184,7 @@ void Shade(uint3 id : SV_DispatchThreadID)
         if (surface.FrontFace && !countedByShadowRay)
             path.Radiance += path.Throughput * EmissionSpectrum(surface.Material, wavelengths) * LampHitWeight(path, surface, ray.Origin, _Depth); // lights emit from their front only
 
-        if (_Depth < _MaxBounces)
-        {
-            uint2 pixel = OutputPixel(ray.Pixel);
-
-            // before the bounce changes the throughput since the light reflects here and not further along
-            path.Flags &= ~PATHFLAGS_SAMPLED_LIGHTS;
-            if (_LightCount > 0u && !IsDelta(surface.Material))
-            {
-                GpuShadowRay shadow;
-                if (SampleDirectLight(surface, wavelengths, path, ray.Direction, _Depth, SampleLight3D(pixel, path.SampleIndex, _Depth), shadow))
-                {
-                    if (IsProbed(path))
-                        shadow.ProbeVertex = ProbeShadowRay(path, _Depth, shadow);
-
-                    _ShadowRays[slot] = shadow;
-                    Enqueue(_ShadowQueue, _Counters, QUEUEOFFSETS_SHADOW_QUEUE, slot);
-                }
-
-                path.Flags |= PATHFLAGS_SAMPLED_LIGHTS; // a sample that adds nothing still counts
-            }
-
-            BsdfSample bsdf = SampleBsdf(surface.Material, surface.Uv, surface.Facing, surface.FrontFace, ray.Direction, wavelengths, SampleBsdf2D(pixel, path.SampleIndex, _Depth), false);
-            if (_Mis != 0u)
-                MisBounce(path, abs(dot(surface.Facing, bsdf.Direction)), bsdf.Pdf, PdfBsdf(surface.Material, surface.Facing, -ray.Direction), IsDelta(surface.Material));
-
-            // past dispersive glass only the hero's direction is right so the other wavelengths end here
-            if (bsdf.SingleLane)
-                KeepHeroOnly(path);
-            path.Throughput *= bsdf.Weight;
-
-            bool continues = any(path.Throughput > 0.0f);
-            if (continues && _RussianRoulette != 0u && _Depth >= 1u)
-                continues = SurvivesRoulette(path.Throughput, SampleUniform(pixel, path.SampleIndex, BounceDimension(_Depth, SLOT_RUSSIAN_ROULETTE)));
-
-            if (continues)
-            {
-                StoreRay(_Rays, slot, BounceRay(ray, surface, bsdf.Direction));
-                Enqueue(_QueueOut, _Counters, _QueueOutOffset, slot);
-            }
-            else
-                Finish(path); // out of light, or stopped by roulette
-        }
-        else
-            Finish(path);
+        ScatterOnward(path, ray, SurfaceScatterer(surface), surface, wavelengths, pixel, slot);
     }
 
     StorePath(_Paths, slot, path);

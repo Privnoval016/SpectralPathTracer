@@ -22,6 +22,7 @@
 #include "../Include/Paths/CameraConnection.hlsl"
 #include "../Include/Paths/Mis.hlsl"
 #include "../Include/Media.hlsl"
+#include "../Include/Paths/Scatterer.hlsl"
 
 uint _Depth; // from 1 at the light path's first hit
 RWStructuredBuffer<GpuRay> _Rays;
@@ -65,7 +66,15 @@ void ShadeLight(uint3 id : SV_DispatchThreadID)
     GpuRay ray = LoadRay(_Rays, slot);
     GpuHit hit = LoadHit(_Hits, slot);
 
-    if (hit.Hit == 0u)
+    uint2 pixel = OutputPixel(ray.Pixel);
+
+    // fog may scatter the light before it reaches the hit
+    float reach = hit.Hit != 0u ? hit.T : ESCAPE_DISTANCE;
+    float distance;
+    uint volumeIndex;
+    bool inFog = SampleScatter(ray.Origin, ray.Direction, reach, pixel, path.SampleIndex, BounceDimension(_Depth, SLOT_FREE_FLIGHT) | (STREAM_LIGHT << DIMENSION_STREAM_SHIFT), distance, volumeIndex);
+
+    if (!inFog && hit.Hit == 0u)
     {
         EndLightVertices(_LightVertices, slot, _Depth);
         Finish(path); // light leaving the scene reaches no camera
@@ -73,35 +82,39 @@ void ShadeLight(uint3 id : SV_DispatchThreadID)
     else
     {
         SurfaceHit surface = BuildSurfaceHit(ray, hit);
-        path.Throughput *= Transmittance(ray.Origin, ray.Direction, hit.T); // fog dims the segment up to the hit
+        Scatterer scatterer = SurfaceScatterer(surface);
+        if (inFog)
+            scatterer = FogScatterer(ray.Origin + distance * ray.Direction, _Volumes[volumeIndex]);
+        path.Throughput *= Attenuation(ray.Origin, ray.Direction, distance, true); // fog absorbs up to the vertex since its scattering was sampled
 
         // light crossing absorbing glass fades with the distance it traveled inside
-        if (!surface.FrontFace && IsAbsorbing(surface.Material))
+        if (!inFog && !surface.FrontFace && IsAbsorbing(surface.Material))
             path.Throughput *= GlassTransmittance(surface.Material, surface.Uv, wavelengths, hit.T);
 
-        uint2 pixel = OutputPixel(ray.Pixel);
-
         // next-event estimation's pdf of the lamp point needs the first hit
-        float cosHit = abs(dot(surface.Facing, ray.Direction));
+        float cosHit = ScatterCosine(scatterer, ray.Direction);
         if (_Mis != 0u && _Depth == 1u)
-            MisFirstLightHit(path, DrawLightEmission(pixel, path.SampleIndex, wavelengths), surface.Position, hit.T, cosHit);
+            MisFirstLightHit(path, DrawLightEmission(pixel, path.SampleIndex, wavelengths), scatterer.Position, distance, cosHit);
         else if (_Mis != 0u)
-            MisHit(path, hit.T, cosHit, false);
+            MisHit(path, distance, cosHit, false);
 
         // after the hit and before the bounce which a join replaces
-        StoreLightVertex(_LightVertices, slot, _Depth, surface, hit, -ray.Direction, path);
+        if (inFog)
+            StoreFogVertex(_LightVertices, slot, _Depth, scatterer.Position, volumeIndex, -ray.Direction, path);
+        else
+            StoreLightVertex(_LightVertices, slot, _Depth, surface, hit, -ray.Direction, path);
 
         // a diffuse vertex sends some of its light straight to the camera
-        if (!IsDelta(surface.Material))
+        if (inFog || !IsDelta(surface.Material))
         {
-            float3 toCamera = normalize(CameraRayOrigin() - surface.Position);
-            SampledSpectrum f = EvalBsdf(surface.Material, surface.Uv, surface.Facing, wavelengths, toCamera);
+            float3 toCamera = normalize(CameraRayOrigin() - scatterer.Position);
+            SampledSpectrum f = ScatterValue(scatterer, wavelengths, ray.Direction, toCamera);
             if (_Mis != 0u)
-                f *= ViewedWeight(CameraConnectionWeight(path, CameraPdfArea(surface.Position, surface.Facing), PdfBsdf(surface.Material, surface.Facing, -ray.Direction)), _Depth + 1u, 1u);
+                f *= ViewedWeight(CameraConnectionWeight(path, CameraPdfArea(scatterer.Position, scatterer.Facing, inFog), ScatterReversePdf(scatterer, ray.Direction, toCamera)), _Depth + 1u, 1u);
 
             // Connect skips rays stamped with an older depth
             GpuSplatRay splat;
-            if (BuildSplatRay(surface.Position, surface.Facing, path.Throughput * f, path, wavelengths, _Resolution, _Depth, splat))
+            if (BuildSplatRay(scatterer.Position, scatterer.Facing, inFog, path.Throughput * f, path, wavelengths, _Resolution, _Depth, splat))
                 _SplatRays[slot] = splat;
         }
 
@@ -109,14 +122,27 @@ void ShadeLight(uint3 id : SV_DispatchThreadID)
         {
             float2 u = float2(SampleLightStream(pixel, path.SampleIndex, _Depth, SLOT_BSDF_U),
                               SampleLightStream(pixel, path.SampleIndex, _Depth, SLOT_BSDF_V));
-            BsdfSample bsdf = SampleBsdf(surface.Material, surface.Uv, surface.Facing, surface.FrontFace, ray.Direction, wavelengths, u, true);
-            if (_Mis != 0u)
-                MisBounce(path, abs(dot(surface.Facing, bsdf.Direction)), bsdf.Pdf, PdfBsdf(surface.Material, surface.Facing, -ray.Direction), IsDelta(surface.Material));
 
-            // past dispersive glass only the hero's direction is right so the other wavelengths end here
-            if (bsdf.SingleLane)
-                KeepHeroOnly(path);
-            path.Throughput *= bsdf.Weight;
+            // a phase function is sampled exactly so its weight is 1
+            float3 direction = SampleHenyeyGreenstein(ray.Direction, scatterer.Anisotropy, u);
+            if (inFog && _Mis != 0u)
+            {
+                float phasePdf = ScatterPdf(scatterer, ray.Direction, direction);
+                MisBounce(path, 1.0f, phasePdf, phasePdf, false);
+            }
+
+            if (!inFog)
+            {
+                BsdfSample bsdf = SampleBsdf(surface.Material, surface.Uv, surface.Facing, surface.FrontFace, ray.Direction, wavelengths, u, true);
+                if (_Mis != 0u)
+                    MisBounce(path, abs(dot(surface.Facing, bsdf.Direction)), bsdf.Pdf, PdfBsdf(surface.Material, surface.Facing, -ray.Direction), IsDelta(surface.Material));
+
+                // past dispersive glass only the hero's direction is right so the other wavelengths end here
+                if (bsdf.SingleLane)
+                    KeepHeroOnly(path);
+                path.Throughput *= bsdf.Weight;
+                direction = bsdf.Direction;
+            }
 
             // from the second hit, the same point camera paths start at
             bool continues = any(path.Throughput > 0.0f);
@@ -125,7 +151,7 @@ void ShadeLight(uint3 id : SV_DispatchThreadID)
 
             if (continues)
             {
-                StoreRay(_Rays, slot, BounceRay(ray, surface, bsdf.Direction));
+                StoreRay(_Rays, slot, LeavingRay(ray, scatterer, surface, direction));
                 Enqueue(_QueueOut, _Counters, _QueueOutOffset, slot);
             }
             else

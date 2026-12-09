@@ -11,8 +11,8 @@ struct GpuVolume
     float4x4 WorldToLocal;
     int Shape;
     float Extinction;
-    float Padding0;
-    float Padding1;
+    float Albedo;
+    float Anisotropy;
 };
 
 

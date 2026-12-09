@@ -79,9 +79,9 @@ void GenerateLight(uint3 id : SV_DispatchThreadID)
     GpuSplatRay splat = (GpuSplatRay)0;
     if (!emission.Delta)
     {
-        float share = LampConnectionWeight(CameraPdfArea(emission.Position, emission.Normal), LightStartPdf(_Lights[emission.LightIndex], emission.PickPdf));
+        float share = LampConnectionWeight(CameraPdfArea(emission.Position, emission.Normal, false), LightStartPdf(_Lights[emission.LightIndex], emission.PickPdf));
         SampledSpectrum lampShare = _Mis != 0u ? ViewedWeight(share, 1u, 1u) : 1.0f;
-        BuildSplatRay(emission.Position, emission.Normal, path.Throughput / PI * lampShare, path, wavelengths, _Resolution, 0u, splat);
+        BuildSplatRay(emission.Position, emission.Normal, false, path.Throughput / PI * lampShare, path, wavelengths, _Resolution, 0u, splat);
     }
     _SplatRays[id.x] = splat; // every slot writes one so no earlier wave's ray survives
 

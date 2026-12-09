@@ -15,5 +15,6 @@ namespace SpectralPathTracer
         None = 0,
         FrontFace = 1, // the light arrived on the outside of the surface
         Delta = 2, // glass or a mirror which no connection can reach
+        InFog = 4, // a point in a fog volume, ObjectIndex naming the volume
     }
 }

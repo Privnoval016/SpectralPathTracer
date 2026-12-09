@@ -33,7 +33,7 @@ flowchart LR
         cdf["wavelength CDF<br/>23,501 values from 0 to 1"]
         ltab["lights<br/>ShapeToWorld, Shape, ObjectIndex, Area,<br/>PickProbability, MaterialIndex<br/>(shapes and beams)"]
         atab["light alias table<br/>Threshold, Alias per column"]
-        vtab["fog volumes (cp-62)<br/>WorldToLocal, Shape (box or sphere),<br/>Extinction sigma_t per meter"]
+        vtab["fog volumes (cp-62, cp-63)<br/>WorldToLocal, Shape (box or sphere),<br/>Extinction sigma_t per meter, Albedo, Anisotropy g"]
     end
 
     shapes -- "OnEnable, OnDisable, OnValidate" --> reg
@@ -112,3 +112,16 @@ where the line's parameter is still world distance), clips the interval to the s
 $e^{-\sum \sigma_i d_i}$. Every segment of every strategy does this: camera and light path bounces, the sky, NEE shadow
 rays, light tracing's connections and joins. With no volumes the factor is exactly 1, so images without fog are
 unchanged. The object fields `MediumIn` and `MediumOut` and the path's `MediumId` stay reserved.
+
+### Scattering (cp-63)
+
+A volume's Albedo is the share of extinction that scatters, $\sigma_s = \text{Albedo}\,\sigma_t$, and Anisotropy is its
+Henyey-Greenstein $g$. Every path segment, camera or light, samples where the fog first scatters it (`SampleScatter`): each
+volume draws its own exponential distance $t_0 - \ln(1-u)/\sigma_s$ inside its interval, and the earliest wins, which is
+exactly the combined fog even where volumes overlap. Absorption stays analytic (`Attenuation` with absorption only), so a
+scattering path is weighted by $e^{-\sigma_a t}$ and fog with albedo 0 never scatters, exactly as in cp-62. A point where a
+path scatters is a vertex like a surface: `Paths/Scatterer.hlsl` gives NEE, light tracing's camera connections, joins and the
+MIS recursion one interface for both (the BSDF or the phase function, $|\cos|$ or 1, an offset origin or the point itself).
+Light paths store fog vertices with `LightVertexFlags.InFog` and the volume in `ObjectIndex`. The MIS weights leave out the
+free-flight distance pdfs, as pbrt's BDPT does; every strategy uses the same weights, so they still sum to 1 per path.
+
