@@ -1,16 +1,23 @@
 using System.Collections.Generic;
 using UnityEditor;
+using UnityEngine;
 
 namespace SpectralPathTracer
 {
     /**
      * <summary>
-     * The settings Inspector with a live sample count under the usual fields.
+     * The settings Inspector split into foldable sections with a live sample count under Sampling.
      * </summary>
      */
     [CustomEditor(typeof(PathTracerSettings))]
     public class PathTracerSettingsEditor : Editor
     {
+        #region Constants
+
+        private const string FoldoutKeyPrefix = "SpectralPathTracer.Settings."; // session state keys for the open sections
+
+        #endregion
+
         #region Private Fields
 
         private bool _showLivePaths = true;
@@ -25,19 +32,20 @@ namespace SpectralPathTracer
             using (new EditorGUI.DisabledScope(true))
                 EditorGUILayout.PropertyField(serializedObject.FindProperty("m_Script"));
 
-            DrawPropertiesExcluding(serializedObject, HiddenFields());
+            if (GUILayout.Button("Restart accumulation"))
+                PathTracerOverrides.RequestRestart();
+
+            var settings = (PathTracerSettings)this.target;
+
+            DrawImage(settings);
+            DrawSampling(settings);
+            DrawSpectral(settings);
+            DrawLightTransport(settings);
+            DrawDisplay();
+            DrawComparison(settings);
+            DrawDebug();
+
             serializedObject.ApplyModifiedProperties();
-
-            EditorGUILayout.Space();
-            string target = AccumulationProgress.TargetSamples == 0 ? "no limit" : AccumulationProgress.TargetSamples.ToString();
-            EditorGUILayout.LabelField("Samples", $"{AccumulationProgress.Samples} / {target}");
-            EditorGUILayout.LabelField("Frame", $"{RenderStats.FrameMs:F1} ms, {RenderStats.WavesPerFrame} waves");
-
-            // split screen runs every wave twice so the counts cover both images
-            string heading = ((PathTracerSettings)this.target).SplitScreen ? "Live paths per depth (both images)" : "Live paths per depth";
-            _showLivePaths = EditorGUILayout.Foldout(_showLivePaths, heading, true);
-            if (_showLivePaths)
-                DrawLivePaths(((PathTracerSettings)this.target).MaxBounces);
         }
 
         public override bool RequiresConstantRepaint()
@@ -49,66 +57,200 @@ namespace SpectralPathTracer
 
         /**
          * <summary>
-         * The fields that don't apply with the current settings so the inspector leaves them out.
+         * Opens a foldable section whose open state lasts for the Editor session.
          * </summary>
-         * <returns>The serialized names to skip, including the script field drawn above.</returns>
+         * <param name="title">The section heading, which also keys its saved state.</param>
+         * <returns>True if the section is open and its fields should be drawn.</returns>
          */
-        private string[] HiddenFields()
+        private static bool BeginSection(string title)
         {
-            var settings = (PathTracerSettings)this.target;
-            var hidden = new List<string> { "m_Script" };
+            string key = FoldoutKeyPrefix + title;
+            bool open = EditorGUILayout.BeginFoldoutHeaderGroup(SessionState.GetBool(key, true), title);
+            SessionState.SetBool(key, open);
+            return open;
+        }
 
-            if (!settings.IsEnabledFor(false))
-                hidden.Add("editModeScale");
+        /**
+         * <summary>
+         * Draws one serialized field.
+         * </summary>
+         * <param name="name">The field's name, or the property's name for an auto property.</param>
+         */
+        private void Field(string name)
+        {
+            var property = serializedObject.FindProperty(name) ?? serializedObject.FindProperty($"<{name}>k__BackingField");
+            EditorGUILayout.PropertyField(property);
+        }
 
-            if (!settings.IsEnabledFor(true))
-                hidden.Add("playModeScale");
-
-            // split screen renders both modes so the single-mode switch does nothing
-            if (settings.SplitScreen)
-                hidden.Add("<Spectral>k__BackingField");
-            else
+        /**
+         * <summary>
+         * Draws the output size and which modes render.
+         * </summary>
+         * <param name="settings">The settings being edited.</param>
+         */
+        private void DrawImage(PathTracerSettings settings)
+        {
+            if (BeginSection("Image"))
             {
-                hidden.Add("<SplitPosition>k__BackingField");
-                hidden.Add("<SplitAxis>k__BackingField");
+                Field("OutputResolution");
+                Field("RenderInEditMode");
+                using (new EditorGUI.DisabledScope(!settings.IsEnabledFor(false)))
+                    Field("editModeScale");
+
+                Field("RenderInPlayMode");
+                using (new EditorGUI.DisabledScope(!settings.IsEnabledFor(true)))
+                    Field("playModeScale");
             }
+            EditorGUILayout.EndFoldoutHeaderGroup();
+        }
 
-            // the lock only affects spectral paths so it's hidden while no spectral image is drawn
-            bool drawsSpectral = settings.Spectral || settings.SplitScreen;
-            if (!drawsSpectral)
-                hidden.Add("<LockWavelength>k__BackingField");
-
-            if (!drawsSpectral || !settings.LockWavelength)
-                hidden.Add("<LockedWavelength>k__BackingField");
-
-            // RGB mode never turns a color into a spectrum
-            if (!drawsSpectral)
-                hidden.Add("<Upsampling>k__BackingField");
-
-            // no spectral image, or a locked wavelength, never draws from the distribution
-            if (!drawsSpectral || settings.LockWavelength)
+        /**
+         * <summary>
+         * Draws how long and how deep to sample, with the live sample readouts under it.
+         * </summary>
+         * <param name="settings">The settings being edited.</param>
+         */
+        private void DrawSampling(PathTracerSettings settings)
+        {
+            if (BeginSection("Sampling"))
             {
-                hidden.Add("<LightShare>k__BackingField");
-                hidden.Add("<StratifyWavelengths>k__BackingField");
+                Field("TargetSamples");
+                Field("FrameBudgetMs");
+                Field("PixelJitter");
+                Field("RussianRoulette");
+                Field("MaxBounces");
+
+                string target = AccumulationProgress.TargetSamples == 0 ? "no limit" : AccumulationProgress.TargetSamples.ToString();
+                EditorGUILayout.LabelField("Samples", $"{AccumulationProgress.Samples} / {target}");
+                EditorGUILayout.LabelField("Frame", $"{RenderStats.FrameMs:F1} ms, {RenderStats.WavesPerFrame} waves");
+
+                // split screen runs every wave twice so the counts cover both images
+                string heading = settings.SplitScreen ? "Live paths per depth (both images)" : "Live paths per depth";
+                _showLivePaths = EditorGUILayout.Foldout(_showLivePaths, heading, true);
+                if (_showLivePaths)
+                    DrawLivePaths(settings.MaxBounces);
             }
+            EditorGUILayout.EndFoldoutHeaderGroup();
+        }
 
-            // only MIS runs every strategy so only it can show one
-            if (settings.Strategy != Strategy.Mis)
-                hidden.Add("<ShowOneStrategy>k__BackingField");
-
-            if (settings.Strategy != Strategy.Mis || !settings.ShowOneStrategy)
+        /**
+         * <summary>
+         * Draws the spectral switch and the wavelength settings that only matter while a spectral image is drawn.
+         * </summary>
+         * <param name="settings">The settings being edited.</param>
+         */
+        private void DrawSpectral(PathTracerSettings settings)
+        {
+            if (BeginSection("Spectral"))
             {
-                hidden.Add("<ViewLightVertices>k__BackingField");
-                hidden.Add("<ViewCameraVertices>k__BackingField");
-                hidden.Add("<ViewWeighted>k__BackingField");
+                // split screen renders both modes so the single-mode switch does nothing
+                using (new EditorGUI.DisabledScope(settings.SplitScreen))
+                    Field("Spectral");
+
+                // the lock only affects spectral paths so it waits for a spectral image
+                bool drawsSpectral = settings.Spectral || settings.SplitScreen;
+                using (new EditorGUI.DisabledScope(!drawsSpectral))
+                {
+                    // RGB mode never turns a color into a spectrum
+                    Field("Upsampling");
+                    Field("LockWavelength");
+
+                    using (new EditorGUI.DisabledScope(!settings.LockWavelength))
+                        Field("LockedWavelength");
+
+                    // a locked wavelength never draws from the distribution
+                    using (new EditorGUI.DisabledScope(settings.LockWavelength))
+                    {
+                        Field("LightShare");
+                        Field("StratifyWavelengths");
+                    }
+                }
             }
+            EditorGUILayout.EndFoldoutHeaderGroup();
+        }
 
-            // path tracing has no light paths and MIS ties them to Max Bounces
-            if (settings.Strategy == Strategy.PathTracing || settings.Strategy == Strategy.Mis)
-                hidden.Add("<MaxLightVertices>k__BackingField");
+        /**
+         * <summary>
+         * Draws the strategy, how lights are picked, and the single strategy view.
+         * </summary>
+         * <param name="settings">The settings being edited.</param>
+         */
+        private void DrawLightTransport(PathTracerSettings settings)
+        {
+            if (BeginSection("Light Transport"))
+            {
+                Field("Strategy");
+                Field("LightSelection");
 
+                // path tracing has no light paths and MIS ties them to Max Bounces
+                bool mis = settings.Strategy == Strategy.Mis;
+                using (new EditorGUI.DisabledScope(settings.Strategy == Strategy.PathTracing || mis))
+                    Field("MaxLightVertices");
 
-            return hidden.ToArray();
+                // only MIS runs every strategy so only it can show one
+                using (new EditorGUI.DisabledScope(!mis))
+                    Field("ShowOneStrategy");
+
+                using (new EditorGUI.DisabledScope(!mis || !settings.ShowOneStrategy))
+                {
+                    Field("ViewLightVertices");
+                    Field("ViewCameraVertices");
+                    Field("ViewWeighted");
+                }
+            }
+            EditorGUILayout.EndFoldoutHeaderGroup();
+        }
+
+        /**
+         * <summary>
+         * Draws how the radiance becomes the picture.
+         * </summary>
+         */
+        private void DrawDisplay()
+        {
+            if (BeginSection("Display"))
+            {
+                Field("Exposure");
+                Field("ToneMapping");
+                Field("GamutMapping");
+            }
+            EditorGUILayout.EndFoldoutHeaderGroup();
+        }
+
+        /**
+         * <summary>
+         * Draws the RGB against spectral split screen.
+         * </summary>
+         * <param name="settings">The settings being edited.</param>
+         */
+        private void DrawComparison(PathTracerSettings settings)
+        {
+            if (BeginSection("Comparison"))
+            {
+                Field("SplitScreen");
+                using (new EditorGUI.DisabledScope(!settings.SplitScreen))
+                {
+                    Field("SplitAxis");
+                    Field("SplitPosition");
+                }
+            }
+            EditorGUILayout.EndFoldoutHeaderGroup();
+        }
+
+        /**
+         * <summary>
+         * Draws the pause switch and the checks that replace the image.
+         * </summary>
+         */
+        private void DrawDebug()
+        {
+            if (BeginSection("Debug"))
+            {
+                Field("Paused");
+                Field("ShowGrayRamp");
+                Field("ShowSpectrumStrip");
+            }
+            EditorGUILayout.EndFoldoutHeaderGroup();
         }
 
         /**

@@ -13,8 +13,7 @@ namespace SpectralPathTracer
 
         #region Inspector Fields
         
-        [Header("Mode Settings")]
-        
+        // the custom editor draws the sections so there are no headers here
         [Tooltip("Whether to render the path tracer in edit mode.")]
         [SerializeField] private bool RenderInEditMode = true;
         [Tooltip("Whether to render the path tracer in play mode.")]
@@ -25,9 +24,6 @@ namespace SpectralPathTracer
 
         [Tooltip("Fraction of the output resolution rendered in Play Mode and builds.")]
         [SerializeField, Range(0.1f, 1f)] private float playModeScale = 1f;
-
-
-        [field: Header("Renderer Settings")]
 
         [field: Tooltip("Whether to pause the path tracer.")]
         [field: SerializeField] public bool Paused { get; private set; } = false;
@@ -106,8 +102,6 @@ namespace SpectralPathTracer
         [field: Tooltip("GPU time to aim for per frame in milliseconds; 0 runs one full sample every frame.")]
         [field: Min(0f)]
         [field: SerializeField] public float FrameBudgetMs { get; private set; } = 33f;
-
-        [field: Header("Display")]
 
         [field: Tooltip("Brightness in stops, where each +1 doubles it, 0 leaves the radiance unchanged.")]
         [field: Range(-10f, 10f)]
