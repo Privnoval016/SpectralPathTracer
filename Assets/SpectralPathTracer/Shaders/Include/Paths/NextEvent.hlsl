@@ -21,11 +21,12 @@
  * <param name="wavelengths">The path's wavelengths.</param>
  * <param name="path">The camera path before this surface's bounce.</param>
  * <param name="incoming">The direction the path arrived along.</param>
+ * <param name="depth">The surface's depth along the camera path.</param>
  * <param name="u">The light pick in x and the point on it in y and z.</param>
  * <param name="shadow">The shadow ray, with the light it adds if it reaches the light.</param>
  * <returns>True when the sample can add light so its shadow ray is worth tracing.</returns>
  */
-bool SampleDirectLight(SurfaceHit surface, SampledWavelengths wavelengths, GpuPathState path, float3 incoming, float3 u, out GpuShadowRay shadow)
+bool SampleDirectLight(SurfaceHit surface, SampledWavelengths wavelengths, GpuPathState path, float3 incoming, uint depth, float3 u, out GpuShadowRay shadow)
 {
     shadow = (GpuShadowRay)0;
 
@@ -57,7 +58,8 @@ bool SampleDirectLight(SurfaceHit surface, SampledWavelengths wavelengths, GpuPa
             float bsdfPdf = PdfBsdf(surface.Material, surface.Facing, direction);
             float reversePdf = PdfBsdf(surface.Material, surface.Facing, -incoming);
             float emissionPdf = LightEmissionPdf(light, lightPdf, cosLight);
-            shadow.Contribution *= NextEventWeight(path, bsdfPdf, reversePdf, pdf, emissionPdf, cosSurface, cosLight, light.Shape != LIGHTSHAPE_BEAM);
+            SampledSpectrum weight = NextEventWeight(path, bsdfPdf, reversePdf, pdf, emissionPdf, cosSurface, cosLight, light.Shape != LIGHTSHAPE_BEAM);
+            shadow.Contribution *= ViewedWeight(weight, 1u, depth + 2u); // the lamp point, and the pinhole up to this surface
         }
 
         // both ends step off their surfaces so neither one counts as a blocker

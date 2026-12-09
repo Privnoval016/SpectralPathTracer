@@ -25,6 +25,8 @@ namespace SpectralPathTracer
         public Upsampling Upsampling { get; }
         public LightSelection LightSelection { get; }
         public Strategy Strategy { get; }
+        public Vector2Int StrategyView { get; } // s and t of the strategy shown, or 0 and 0 for all
+        public bool StrategyViewWeighted { get; }
         public int MaxLightVertices { get; }
         public Aov Aov { get; }
         public Vector2 DepthRange { get; }
@@ -74,7 +76,7 @@ namespace SpectralPathTracer
 
         #endregion
 
-        private RenderParams(PinholeCamera camera, Vector2Int renderSize, Vector2Int outputSize, int maxBounces, bool pixelJitter, bool russianRoulette, bool spectral, bool splitScreen, float lockedWavelength, bool stratifyWavelengths, Upsampling upsampling, LightSelection lightSelection, Strategy strategy, int maxLightVertices, Aov aov, Vector2 depthRange, int noiseDimension)
+        private RenderParams(PinholeCamera camera, Vector2Int renderSize, Vector2Int outputSize, int maxBounces, bool pixelJitter, bool russianRoulette, bool spectral, bool splitScreen, float lockedWavelength, bool stratifyWavelengths, Upsampling upsampling, LightSelection lightSelection, Strategy strategy, Vector2Int strategyView, bool strategyViewWeighted, int maxLightVertices, Aov aov, Vector2 depthRange, int noiseDimension)
         {
             Camera = camera;
             RenderSize = renderSize;
@@ -89,6 +91,8 @@ namespace SpectralPathTracer
             Upsampling = upsampling;
             LightSelection = lightSelection;
             Strategy = strategy;
+            StrategyView = strategy == Strategy.Mis ? strategyView : Vector2Int.zero; // only MIS runs every strategy
+            StrategyViewWeighted = strategyViewWeighted;
             MaxLightVertices = strategy == Strategy.Mis ? maxBounces : maxLightVertices; // MIS needs both sides to reach the same paths
             Aov = aov;
             DepthRange = depthRange;
@@ -111,7 +115,12 @@ namespace SpectralPathTracer
         public static RenderParams From(PathTracerSettings settings, AovSettings aovSettings, PinholeCamera camera, bool isPlaying, bool spectral, bool splitScreen, float lockedWavelength)
         {
             var depthRange = new Vector2(aovSettings.DepthNear, aovSettings.DepthFar);
-            return new RenderParams(camera, settings.RenderResolutionFor(isPlaying), settings.OutputResolution, settings.MaxBounces, settings.PixelJitter, settings.RussianRoulette, spectral, splitScreen, lockedWavelength, settings.StratifyWavelengths, settings.Upsampling, settings.LightSelection, settings.Strategy, settings.MaxLightVertices, aovSettings.Aov, depthRange, aovSettings.NoiseDimension);
+            Strategy strategy = PathTracerOverrides.Strategy ?? settings.Strategy;
+            Vector2Int view = PathTracerOverrides.StrategyView ?? (settings.ShowOneStrategy ? new Vector2Int(settings.ViewLightVertices, settings.ViewCameraVertices) : Vector2Int.zero);
+            bool viewWeighted = PathTracerOverrides.StrategyViewWeighted ?? settings.ViewWeighted;
+
+
+            return new RenderParams(camera, settings.RenderResolutionFor(isPlaying), settings.OutputResolution, settings.MaxBounces, settings.PixelJitter, settings.RussianRoulette, spectral, splitScreen, lockedWavelength, settings.StratifyWavelengths, settings.Upsampling, settings.LightSelection, strategy, view, viewWeighted, settings.MaxLightVertices, aovSettings.Aov, depthRange, aovSettings.NoiseDimension);
         }
 
         public bool Equals(RenderParams other)
@@ -131,6 +140,8 @@ namespace SpectralPathTracer
                 && Upsampling == other.Upsampling
                 && LightSelection == other.LightSelection
                 && Strategy == other.Strategy
+                && StrategyView == other.StrategyView
+                && StrategyViewWeighted == other.StrategyViewWeighted
                 && MaxLightVertices == other.MaxLightVertices
                 && Aov == other.Aov
                 && DepthRange == other.DepthRange

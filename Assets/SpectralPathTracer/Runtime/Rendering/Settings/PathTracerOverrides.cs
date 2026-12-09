@@ -1,3 +1,5 @@
+using UnityEngine;
+
 namespace SpectralPathTracer
 {
     public static class PathTracerOverrides
@@ -15,6 +17,9 @@ namespace SpectralPathTracer
         public static float? SplitPosition { get; set; }
         public static float? LockedWavelength { get; set; } // nm which locks the wavelength while set
         public static bool? Spectral { get; set; } // a tool forcing one mode also turns split screen off
+        public static Strategy? Strategy { get; set; }
+        public static Vector2Int? StrategyView { get; set; } // s and t of the one strategy shown
+        public static bool? StrategyViewWeighted { get; set; }
 
         #endregion
 
@@ -25,6 +30,9 @@ namespace SpectralPathTracer
             SplitPosition = null;
             LockedWavelength = null;
             Spectral = null;
+            Strategy = null;
+            StrategyView = null;
+            StrategyViewWeighted = null;
         }
 
         /**

@@ -147,6 +147,12 @@ flowchart TD
   A join adds $\beta_c f_y G f_x \beta_l$ with $G = |\cos_y||\cos_x|/d^2$, weighted by `JoinWeight`, and scaled by
   $|C|/|C \cap L|$ on the lanes both paths still carry. With every join traced, the recursion adds $V_{cm}$ at every
   bounce, so MIS mode is full BDPT. The devlog `Docs/Checkpoints/cp-60-bdpt-connections.md` has the math.
+- **Strategy views (cp-61).** Every place light is added knows its strategy $(s, t)$: $s$ vertices from the light side (the
+  lamp point counts), $t$ from the camera side (the pinhole counts). A lamp hit or the sky at camera depth $d$ is $(0, d+2)$,
+  NEE there $(1, d+2)$, a join to light depth $d_l$ is $(d_l+1, d+2)$, a light vertex splatted to the camera $(d_l+1, 1)$
+  and a lamp point $(1, 1)$. `ViewedWeight` passes only the strategy chosen by Show One Strategy (`_ViewLightVertices`,
+  `_ViewCameraVertices`, 0 for all), with its MIS weight or with 1 (`_ViewWeighted`). The weighted views of every strategy
+  add up to the MIS image (MirrorBox, 20 views: to $2\times10^{-9}$).
 - **Beams (cp-54).** A `BeamEmitter` (with its `Emitter`, whose strength is irradiance $E$) is a light with no object:
   `LightShape.Beam`, its aperture the unit square, light only along local $+z$. Camera paths can't find it by bouncing, so
   NEE handles it exactly: `SampleBeam` follows the point back along the beam to the aperture and returns pdf 1 inside and 0

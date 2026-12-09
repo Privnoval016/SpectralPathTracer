@@ -12,6 +12,11 @@ accumulation has got, `PathTracerOverrides` to override the target, the budget o
 - `ContactSheet` renders the scene locked at 400, 420, ..., 700 nm in Play Mode, each tile to the same sample count, and
   tiles them into one labeled 4 by 4 image at `Recordings/ContactSheets/<scene>.png`. Add it to any GameObject while in
   Play Mode; it disables itself when done and clears its overrides.
+- `StrategyGrid` (cp-61) renders each BDPT strategy $(s, t)$ alone in Play Mode, up to Max Segments, and tiles them with one
+  row per path length and $s$ counting up across it, at `Recordings/StrategyGrids/<scene>-weighted.png` (or `-unweighted`).
+  It forces Strategy MIS while it runs. Weighted tiles are each strategy's MIS share and add up to the image, so raise
+  Exposure first for slides. Unweighted tiles show what each strategy finds alone. ContactSheet and StrategyGrid share
+  `TileSheet`, which shrinks captures into tiles and stamps the pixel-font labels.
 - `TemperatureSweep` drives an `Emitter`'s temperature from a 0 to 1 Progress that a Timeline animates, stepping evenly
   in mireds ($10^6/T$) so equal steps look like equal color changes. `Scenes/BlackbodySweep.unity` films it with movie
   mode from 1800 to 10,000 K.

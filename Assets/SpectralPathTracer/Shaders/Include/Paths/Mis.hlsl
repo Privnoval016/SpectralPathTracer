@@ -27,6 +27,26 @@ float Mis(float pdf)
 
 /**
  * <summary>
+ * The share of one strategy's light the strategy view lets through.
+ * </summary>
+ * <param name="weight">The light's MIS weight.</param>
+ * <param name="lightVertices">s, the vertices the strategy takes from the light side.</param>
+ * <param name="cameraVertices">t, the vertices it takes from the camera side.</param>
+ * <returns>The weight while every strategy shows, the weight or 1 for the strategy shown, and 0 for the rest.</returns>
+ */
+SampledSpectrum ViewedWeight(SampledSpectrum weight, uint lightVertices, uint cameraVertices)
+{
+    // t is never 0 so 0 means every strategy shows
+    bool everything = _ViewCameraVertices == 0u;
+    bool shown = everything || (lightVertices == _ViewLightVertices && cameraVertices == _ViewCameraVertices);
+    SampledSpectrum share = everything || _ViewWeighted != 0u ? weight : (SampledSpectrum)1.0f;
+
+
+    return shown ? share : (SampledSpectrum)0.0f;
+}
+
+/**
+ * <summary>
  * Starts a camera path's running numbers at the pinhole.
  * </summary>
  * <param name="path">The camera path, changed in place.</param>
@@ -123,10 +143,10 @@ void MisBounce(inout GpuPathState path, float cosOut, float pdf, float reversePd
  * <param name="path">The camera path, its numbers carried to the hit.</param>
  * <param name="surface">The lamp's surface.</param>
  * <param name="from">The vertex the path came from.</param>
- * <param name="firstHit">True when the camera sees the lamp directly.</param>
+ * <param name="depth">The hit's depth, 0 when the camera sees the lamp directly.</param>
  * <returns>The weight per lane, 1 outside MIS or for an emitter outside the light table.</returns>
  */
-SampledSpectrum LampHitWeight(GpuPathState path, SurfaceHit surface, float3 from, bool firstHit)
+SampledSpectrum LampHitWeight(GpuPathState path, SurfaceHit surface, float3 from, uint depth)
 {
     SampledSpectrum others = 0.0f;
 
@@ -139,14 +159,14 @@ SampledSpectrum LampHitWeight(GpuPathState path, SurfaceHit surface, float3 from
         float nextEventPdf = pickPdf * NextEventPdfArea(light, surface.Position, surface.Normal, from);
 
         // seen directly only the lamp's own splat competes
-        if (firstHit)
+        if (depth == 0u)
             others = Mis(LightStartPdf(light, pickPdf)) * path.MisVcm;
         else
             others = Mis(nextEventPdf) * path.MisVcm + Mis(LightEmissionPdf(light, pickPdf, cosLight)) * path.MisVc;
     }
 
 
-    return 1.0f / (1.0f + others);
+    return ViewedWeight(1.0f / (1.0f + others), 0u, depth + 2u); // the pinhole and every hit up to the lamp
 }
 
 /**

@@ -70,7 +70,7 @@ void Shade(uint3 id : SV_DispatchThreadID)
         if (IsProbed(path))
             ProbeVertex(path, _Depth, ray.Origin + ray.Direction, PROBEEVENT_ESCAPE);
 
-        path.Radiance += path.Throughput * SkySpectrum(ray.Direction, wavelengths); // the sky is a light too
+        path.Radiance += path.Throughput * SkySpectrum(ray.Direction, wavelengths) * ViewedWeight(1.0f, 0u, _Depth + 2u); // the sky is a light too
         Finish(path);
     }
     else
@@ -90,7 +90,7 @@ void Shade(uint3 id : SV_DispatchThreadID)
             ProbeVertex(path, _Depth, surface.Position, ProbeSurfaceEvent(surface.FrontFace && any(surface.Material.Emission != 0.0f), countedByShadowRay));
 
         if (surface.FrontFace && !countedByShadowRay)
-            path.Radiance += path.Throughput * EmissionSpectrum(surface.Material, wavelengths) * LampHitWeight(path, surface, ray.Origin, _Depth == 0u); // lights emit from their front only
+            path.Radiance += path.Throughput * EmissionSpectrum(surface.Material, wavelengths) * LampHitWeight(path, surface, ray.Origin, _Depth); // lights emit from their front only
 
         if (_Depth < _MaxBounces)
         {
@@ -101,7 +101,7 @@ void Shade(uint3 id : SV_DispatchThreadID)
             if (_LightCount > 0u && !IsDelta(surface.Material))
             {
                 GpuShadowRay shadow;
-                if (SampleDirectLight(surface, wavelengths, path, ray.Direction, SampleLight3D(pixel, path.SampleIndex, _Depth), shadow))
+                if (SampleDirectLight(surface, wavelengths, path, ray.Direction, _Depth, SampleLight3D(pixel, path.SampleIndex, _Depth), shadow))
                 {
                     if (IsProbed(path))
                         shadow.ProbeVertex = ProbeShadowRay(path, _Depth, shadow);

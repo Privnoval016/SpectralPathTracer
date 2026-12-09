@@ -95,7 +95,7 @@ void ShadeLight(uint3 id : SV_DispatchThreadID)
             float3 toCamera = normalize(CameraRayOrigin() - surface.Position);
             SampledSpectrum f = EvalBsdf(surface.Material, surface.Uv, surface.Facing, wavelengths, toCamera);
             if (_Mis != 0u)
-                f *= CameraConnectionWeight(path, CameraPdfArea(surface.Position, surface.Facing), PdfBsdf(surface.Material, surface.Facing, -ray.Direction));
+                f *= ViewedWeight(CameraConnectionWeight(path, CameraPdfArea(surface.Position, surface.Facing), PdfBsdf(surface.Material, surface.Facing, -ray.Direction)), _Depth + 1u, 1u);
 
             // Connect skips rays stamped with an older depth
             GpuSplatRay splat;

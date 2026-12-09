@@ -81,6 +81,20 @@ namespace SpectralPathTracer
         [field: Tooltip("Which paths make the image: camera paths, light paths from the lamps, or both added or averaged.")]
         [field: SerializeField] public Strategy Strategy { get; private set; } = Strategy.PathTracing;
 
+        [field: Tooltip("Show the light of one (s, t) strategy alone, s vertices from the light side and t from the camera side.")]
+        [field: SerializeField] public bool ShowOneStrategy { get; private set; } = false;
+
+        [field: Tooltip("s, the vertices the shown strategy takes from the light side, the lamp point included.")]
+        [field: Range(0, MaxBounceLimit + 1)]
+        [field: SerializeField] public int ViewLightVertices { get; private set; } = 1;
+
+        [field: Tooltip("t, the vertices the shown strategy takes from the camera side, the pinhole included.")]
+        [field: Range(1, MaxBounceLimit + 2)]
+        [field: SerializeField] public int ViewCameraVertices { get; private set; } = 2;
+
+        [field: Tooltip("Weight the shown strategy by MIS so every view adds up to the image, or show all it finds alone.")]
+        [field: SerializeField] public bool ViewWeighted { get; private set; } = true;
+
         [field: Tooltip("How many vertices each light path stores before it stops.")]
         [field: Range(1, MaxBounceLimit)]
         [field: SerializeField] public int MaxLightVertices { get; private set; } = 6;

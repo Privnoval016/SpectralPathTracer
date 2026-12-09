@@ -55,9 +55,9 @@ namespace SpectralPathTracer
         public uint _MaxLightVertices; // 252, how many vertices each light path stores
 
         public uint _Mis; // 256, 1 when Strategy MIS weights every strategy's light
-        public uint _Padding0; // 260
-        public uint _Padding1; // 264
-        public uint _Padding2; // 268
+        public uint _ViewLightVertices; // 260, s of the one strategy shown
+        public uint _ViewCameraVertices; // 264, t of the one strategy shown, or 0 to show every strategy
+        public uint _ViewWeighted; // 268, 1 to keep the shown strategy's MIS weight
 
         // size = 272, a multiple of 16
     }

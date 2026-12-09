@@ -281,7 +281,10 @@ namespace SpectralPathTracer
                 _LightSelection = (uint)renderParams.LightSelection,
                 _ProbePixel = PathProbe.PixelIndex(renderParams.RenderSize),
                 _MaxLightVertices = (uint)renderParams.MaxLightVertices,
-                _Mis = renderParams.Mis ? 1u : 0u
+                _Mis = renderParams.Mis ? 1u : 0u,
+                _ViewLightVertices = (uint)renderParams.StrategyView.x,
+                _ViewCameraVertices = (uint)renderParams.StrategyView.y,
+                _ViewWeighted = renderParams.StrategyViewWeighted ? 1u : 0u
             };
         }
 

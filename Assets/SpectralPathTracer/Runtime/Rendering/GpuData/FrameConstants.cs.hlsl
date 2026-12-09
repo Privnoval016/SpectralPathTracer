@@ -37,9 +37,9 @@ CBUFFER_START(FrameConstants)
     uint _ProbePixel;
     uint _MaxLightVertices;
     uint _Mis;
-    uint _Padding0;
-    uint _Padding1;
-    uint _Padding2;
+    uint _ViewLightVertices;
+    uint _ViewCameraVertices;
+    uint _ViewWeighted;
 CBUFFER_END
 
 
