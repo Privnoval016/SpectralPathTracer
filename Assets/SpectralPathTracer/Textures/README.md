@@ -6,6 +6,7 @@
 | `Environments/studio_small_09_2k.hdr` | Studio Small 09: a dark studio with softboxes, the HDRI sky for glass reflections (cp-83). |
 | `Environments/studio_small_08_2k.hdr` | Studio Small 08: a low-contrast studio. |
 | `Environments/brown_photostudio_02_2k.hdr` | Brown Photostudio 02: a warm studio with daylight. |
+| `Surfaces/wood_table_001_diff_2k.jpg` | Wood Table 001 (CC0, Poly Haven, by Dimitrios Savva and Rico Cilliers), the still life's tabletop. |
 
 `ColorCheckerPhoto.png` is not an outside photo. It was generated at cp-32 from the 24 ColorChecker patch materials' own sRGB
 colors (see `Docs/Checkpoints/cp-32-reflectance-spectra.md`), so no license applies. Under D65 it matches the measured chart

@@ -25,6 +25,9 @@ CC0 models from Poly Haven (https://polyhaven.com), each the 1k FBX and its colo
 | Lemon | 4,012 | Kuutti Siitonen |
 | Wooden Bowl 02 | 4,666 | Kuutti Siitonen |
 | Ceramic Vase 01 | 10,296 | James Ray Cock |
+| Bananas (the bunch only) | 25,876 | Alexander Shulha |
+| Food Pears Asian 01 (pears a and c) | 5,144 | Amal Kumar |
+| Food Kiwi 01 | 7,748 | Oliver Harries |
 
 Blender's FBX export leaves each mesh Z-up and 100 times too small, with the fix on the model's root (scale 100, rotated -90
 degrees about x). The traced objects reuse that transform. The importers have Read/Write on, no materials and 32-bit indices.

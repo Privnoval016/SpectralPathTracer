@@ -2112,7 +2112,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1f4a274a2152646458a03e7c22c333ac, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SpectralPathTracer::SpectralPathTracer.TracedQuad
-  <Material>k__BackingField: {fileID: 11400000, guid: 6d7b79c51a03e49c7a2f8c37b0509b26, type: 2}
+  <Material>k__BackingField: {fileID: 11400000, guid: 49e9e0bdd2de24b5db3630e5c0bce216, type: 2}
   <Size>k__BackingField: {x: 1.6, y: 0.9}
 --- !u!4 &1591346673
 Transform:
@@ -2391,6 +2391,9 @@ MonoBehaviour:
   zenithColor: {r: 0, g: 0, b: 0, a: 1}
   horizonColor: {r: 0, g: 0, b: 0, a: 1}
   groundColor: {r: 0, g: 0, b: 0, a: 1}
+  environment: {fileID: 0}
+  environmentStrength: 1
+  environmentRotation: 0
 --- !u!4 &2036577450
 Transform:
   m_ObjectHideFlags: 0
@@ -2452,6 +2455,255 @@ MonoBehaviour:
   m_EditorClassIdentifier: SpectralPathTracer::SpectralPathTracer.TracedQuad
   <Material>k__BackingField: {fileID: 11400000, guid: 7decafb9823de417991d90a339e8f969, type: 2}
   <Size>k__BackingField: {x: 0.04, y: 0.04}
+--- !u!4 &1220609251626119958
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4259823645666441284}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.75541896, y: 0.14358348, z: 0.2446022, w: 0.590674}
+  m_LocalPosition: {x: 0.026945379, y: 0.021838538, z: 0.030072233}
+  m_LocalScale: {x: 100, y: 100, z: 99.99999}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 4982159900330783290}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!4 &1704385318041444123
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2084288969040725409}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.6963643, y: 0.6963643, z: -0.12278782, w: -0.12278782}
+  m_LocalPosition: {x: 0.25261194, y: 0.3545332, z: -0.13071336}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 8679830582426091823}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &2084288969040725409
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1704385318041444123}
+  m_Layer: 0
+  m_Name: Bananas
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!1 &3685884942715549176
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6289374552703733804}
+  - component: {fileID: 6289374552703733805}
+  m_Layer: 0
+  m_Name: food_pears_asian_01_a
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!1 &4259823645666441284
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1220609251626119958}
+  - component: {fileID: 4259823645666441285}
+  m_Layer: 0
+  m_Name: food_pears_asian_01_c
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &4259823645666441285
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4259823645666441284}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 33605d7b81b54cd8b4e25c91f18a59ee, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SpectralPathTracer::SpectralPathTracer.TracedMesh
+  <Material>k__BackingField: {fileID: 11400000, guid: 0fc831d480b634892a6e7a3139fc8689, type: 2}
+  <Mesh>k__BackingField: {fileID: 5365744294431518711, guid: 8d87fbdb8c7cc47a7b058bf3d4902fa7, type: 3}
+--- !u!4 &4982159900330783290
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5651983056577833088}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0.25881907, z: 0, w: 0.9659259}
+  m_LocalPosition: {x: 0.061029483, y: 0.018280469, z: -0.11078562}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 6289374552703733804}
+  - {fileID: 1220609251626119958}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &5433377334710568347
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8679830582426091823}
+  - component: {fileID: 8679830582426091824}
+  m_Layer: 0
+  m_Name: bananas_bunch
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!1 &5651983056577833088
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4982159900330783290}
+  m_Layer: 0
+  m_Name: Pears
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6289374552703733804
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3685884942715549176}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.07034452, y: 0.34041, z: 0.11814531, w: 0.93016905}
+  m_LocalPosition: {x: 0.04182852, y: 0.019822758, z: -0.010986006}
+  m_LocalScale: {x: 100, y: 99.99999, z: 99.99999}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 4982159900330783290}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6289374552703733805
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3685884942715549176}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 33605d7b81b54cd8b4e25c91f18a59ee, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SpectralPathTracer::SpectralPathTracer.TracedMesh
+  <Material>k__BackingField: {fileID: 11400000, guid: 0fc831d480b634892a6e7a3139fc8689, type: 2}
+  <Mesh>k__BackingField: {fileID: 3673349402634946789, guid: 8d87fbdb8c7cc47a7b058bf3d4902fa7, type: 3}
+--- !u!4 &7228262494777090775
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7999557173699410029}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.21973337, y: 0.033325, z: -0.38504782}
+  m_LocalScale: {x: 100, y: 100, z: 100}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &7999557173699410029
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7228262494777090775}
+  - component: {fileID: 7999557173699410030}
+  m_Layer: 0
+  m_Name: Kiwi
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &7999557173699410030
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7999557173699410029}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 33605d7b81b54cd8b4e25c91f18a59ee, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SpectralPathTracer::SpectralPathTracer.TracedMesh
+  <Material>k__BackingField: {fileID: 11400000, guid: 09988ed520f5d4b2597c59940a3b875f, type: 2}
+  <Mesh>k__BackingField: {fileID: 2185441106679837190, guid: 831fbd1468d984215822b33a509172e5, type: 3}
+--- !u!4 &8679830582426091823
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5433377334710568347}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071067}
+  m_LocalPosition: {x: -0.28982368, y: 0.009650061, z: -0.010873965}
+  m_LocalScale: {x: 100, y: 100, z: 99.99999}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1704385318041444123}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8679830582426091824
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5433377334710568347}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 33605d7b81b54cd8b4e25c91f18a59ee, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SpectralPathTracer::SpectralPathTracer.TracedMesh
+  <Material>k__BackingField: {fileID: 11400000, guid: 3ae466c368a8746bfa260b383148ef5e, type: 2}
+  <Mesh>k__BackingField: {fileID: -528602174221175327, guid: 5c6293dad07964bbb8f7fc916f5a17a1, type: 3}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -2472,3 +2724,6 @@ SceneRoots:
   - {fileID: 2031267418}
   - {fileID: 1138634020}
   - {fileID: 223930601}
+  - {fileID: 1704385318041444123}
+  - {fileID: 4982159900330783290}
+  - {fileID: 7228262494777090775}
