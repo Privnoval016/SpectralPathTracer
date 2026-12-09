@@ -76,6 +76,17 @@ One feature each, in the order the renderer gained them.
 | `Showcases/Waves/SoapBubble` | A soap bubble floating in a real photographed studio (the Studio Small 09 HDRI turned 90 degrees, look-dev 2026-12-09), its film reflecting the softboxes with interference colors, thinnest at the top where it drains. Raise the `SoapFilm` material's Drainage to 3000 nm and the spectral film turns white below while RGB keeps fake rainbow stripes. Max Bounces 16, exposure +1, Gamut Mapping on | cp-72 | Tier 4: thin-film BSDF |
 | `Showcases/Waves/CompactDisc` | A CD (circular grooves 1.6 $\mu$m apart) on the wooden tabletop under the photographed studio (look-dev 2026-12-09). Every softbox throws a broad rainbow sector and the small lamps throw streaks through the center, while RGB shows separate red, green and blue dots instead. Strategy MIS, Max Bounces 8, exposure +1, Gamut Mapping on | cp-74 | Tier 4: grating BSDF |
 
+### Classics
+
+Homages to famous rendering images (look-dev 2026-12-09). The meshes come from `Tools/Spectral Path Tracer/Meshes`, which
+rebuilds them from 2D profiles.
+
+| Scene | What it shows | Checkpoint | Free or built |
+|---|---|---|---|
+| `Showcases/Classics/JensenCausticBox` | Jensen's photon mapping image: a mirror ball and an SF11 glass ball in the Cornell box under a small ceiling light, the glass ball focusing a caustic onto the floor. Strategy MIS, Max Bounces 16, exposure +2 | look-dev | Tier 1 caustic, tier 4 MIS finds it |
+| `Showcases/Classics/VeachEgg` | Veach's glass egg: a small warm lamp sealed inside a glass egg (two nested shells), the only light in the Cornell box. Every path to the lamp crosses glass, so path tracing alone is a noisy mess, and MIS with light tracing is clean at the same sample count (Strategy Path Tracing against MIS) | look-dev | Tier 4: light tracing and MIS |
+| `Showcases/Classics/GlassOfWater` | A tumbler of water on a white card on the wooden table, with a ColorChecker behind it, a warm sun from behind the left and the studio photo at half strength. The water flips and stretches the checker, and the glass throws a bright caustic into its own shadow. Strategy MIS, Max Bounces 12, exposure 0 | look-dev | Tier 1: refraction, caustic. Tier 3: water's $n(\lambda)$ |
+
 ## Furnaces
 
 Scenes with an answer known from the math. `Tools/README.md` has each one's expected result and how to check it.
