@@ -19,6 +19,7 @@ The presentation's shots. Each one is a comparison: RGB against spectral, in spl
 | `Demos/TwoPrisms` | Newton's recombination. A second, reversed prism turns the rainbow back into white. | Strategy Sum or MIS, Gamut Mapping on, Split Axis Horizontal | cp-57 | Tier 3: $n(\lambda)$, tier 4: beam |
 | `Demos/PrismOnBlack` | The classic prism on black: a flint prism at minimum deviation, the white beam and the spectrum glowing in a thin haze. RGB shows one white beam. Full frames side by side, since the spectrum runs diagonally. | Strategy MIS, Max Bounces 8, Gamut Mapping on, exposure +3 | cp-63a | Tier 3: $n(\lambda)$, tier 4: haze |
 | `Demos/GratingProjection` | Proposal demo #4. The white beam on a reflection grating (straight grooves 1.6 $\mu$m apart) throws a white order 0, a compact first-order rainbow and a wide, dimmer second order onto each side of a wall. RGB shows three colored lines per order. | Strategy MIS, Max Bounces 8, Gamut Mapping on, exposure +3, Split Axis Horizontal | cp-76 | Tier 4: grating BSDF, light tracing |
+| `Demos/LightSources` | Proposal demo #3. A still life (CC0 fruit, a bowl, a vase and the ColorChecker) under ten lamps: daylight, a 2700 K bulb, fluorescents, LEDs, sodium, mercury and a 532 nm laser. Under sodium the spectral frame is one hue while RGB keeps a red apple. L switches lamps in Play Mode, and the inactive `Movie` object holds a 15 s Timeline that cycles them. | Split Axis Vertical, Max Bounces 8, Gamut Mapping on | cp-77 | Tier 2: measured spectra |
 
 ## Showcases
 

@@ -204,4 +204,26 @@ void MeshNormals(StructuredBuffer<float4> triangles, StructuredBuffer<float4> po
     shading = smoothNormal;
 }
 
+/**
+ * <summary>
+ * The texture coordinates of a mesh hit, blended from its triangle's corners.
+ * </summary>
+ * <param name="triangles">The triangle table.</param>
+ * <param name="positions">The vertex positions, which carry u in w.</param>
+ * <param name="normals">The vertex normals, which carry v in w.</param>
+ * <param name="primitive">The triangle hit.</param>
+ * <param name="barycentric">The hit's weights on the triangle's second and third corners.</param>
+ * <returns>The texture coordinates at the hit.</returns>
+ */
+float2 MeshUv(StructuredBuffer<float4> triangles, StructuredBuffer<float4> positions, StructuredBuffer<float4> normals, uint primitive, float2 barycentric)
+{
+    float4 corners = triangles[primitive];
+    float3 weights = float3(1.0f - barycentric.x - barycentric.y, barycentric.x, barycentric.y);
+    float3 u = float3(positions[(uint)corners.x].w, positions[(uint)corners.y].w, positions[(uint)corners.z].w);
+    float3 v = float3(normals[(uint)corners.x].w, normals[(uint)corners.y].w, normals[(uint)corners.z].w);
+
+
+    return float2(dot(weights, u), dot(weights, v));
+}
+
 #endif

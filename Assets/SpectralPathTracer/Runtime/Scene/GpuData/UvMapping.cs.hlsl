@@ -10,6 +10,7 @@
 #define UVMAPPING_QUAD (0)
 #define UVMAPPING_SPHERE (1)
 #define UVMAPPING_PLANE (2)
+#define UVMAPPING_MESH (3)
 
 
 #endif

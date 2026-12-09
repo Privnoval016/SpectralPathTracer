@@ -21,7 +21,7 @@ namespace SpectralPathTracer
         #region Properties
 
         public override ShapeType Type => ShapeType.Mesh;
-        public override UvMapping Uv => UvMapping.Plane;
+        public override UvMapping Uv => UvMapping.Mesh;
 
         #endregion
 

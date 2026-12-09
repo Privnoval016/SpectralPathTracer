@@ -120,6 +120,8 @@ SurfaceHit BuildSurfaceHit(GpuRay ray, GpuHit hit)
         surface.GeometricFacing = surface.FrontFace ? geometric : -geometric;
         surface.Material = LoadMaterial(_Materials, hitObject.MaterialIndex);
         surface.Uv = ObjectUv(hitObject, surface.Position);
+        if (hitObject.UvMapping == UVMAPPING_MESH)
+            surface.Uv = MeshUv(_MeshTriangles, _MeshPositions, _MeshNormals, hit.Primitive, hit.Barycentric);
         surface.LightId = hitObject.LightId;
         if (surface.Material.Type == MATERIALTYPE_GRATING)
             surface.Across = GrooveAcross(hitObject, surface.Position, surface.Normal, surface.Material.SurfaceParams.y > 0.0f);

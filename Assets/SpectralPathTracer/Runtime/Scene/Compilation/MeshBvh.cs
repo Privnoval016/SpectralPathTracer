@@ -32,8 +32,8 @@ namespace SpectralPathTracer
         #region Properties
 
         public List<GpuBvhNode> Nodes { get; } = new List<GpuBvhNode>();
-        public Vector4[] Positions { get; private set; }
-        public Vector4[] Normals { get; private set; }
+        public Vector4[] Positions { get; private set; } // local position, and the texture's u in w
+        public Vector4[] Normals { get; private set; } // local normal, and the texture's v in w
         public int[] Triangles { get; private set; } // three vertex indices per triangle, in the leaves' order
 
         #endregion
@@ -70,6 +70,7 @@ namespace SpectralPathTracer
         {
             Vector3[] vertices = mesh.vertices;
             Vector3[] normals = mesh.normals;
+            Vector2[] uvs = mesh.uv;
             int[] indices = mesh.triangles;
             int triangleCount = indices.Length / 3;
 
@@ -77,8 +78,10 @@ namespace SpectralPathTracer
             Normals = new Vector4[vertices.Length];
             for (int i = 0; i < vertices.Length; i++)
             {
-                Positions[i] = vertices[i];
-                Normals[i] = normals.Length == vertices.Length ? (Vector4)normals[i] : Vector4.zero; // zero asks for the flat normal
+                // the texture coordinates ride in the spare w of the position and the normal
+                Vector2 uv = uvs.Length == vertices.Length ? uvs[i] : Vector2.zero;
+                Positions[i] = new Vector4(vertices[i].x, vertices[i].y, vertices[i].z, uv.x);
+                Normals[i] = normals.Length == vertices.Length ? new Vector4(normals[i].x, normals[i].y, normals[i].z, uv.y) : new Vector4(0f, 0f, 0f, uv.y); // a zero normal asks for the flat one
             }
 
             _centroids = new Vector3[triangleCount];
@@ -237,7 +240,8 @@ namespace SpectralPathTracer
             return mid;
         }
 
-        private static int BinOf(float value, float low, float extent) => Mathf.Min((int)(BinCount * (value - low) / extent), BinCount - 1);
+        // Bounds keeps a center and extents so its min can sit a rounding step above the lowest centroid
+        private static int BinOf(float value, float low, float extent) => Mathf.Clamp((int)(BinCount * (value - low) / extent), 0, BinCount - 1);
 
         private static Bounds Encapsulated(Bounds a, Bounds b)
         {
