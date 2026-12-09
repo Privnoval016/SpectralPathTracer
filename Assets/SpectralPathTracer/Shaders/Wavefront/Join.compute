@@ -110,7 +110,7 @@ void JoinVertices(uint3 id : SV_DispatchThreadID)
     float reach = hit.Hit != 0u ? hit.T : ESCAPE_DISTANCE;
     float distance;
     uint volumeIndex;
-    bool inFog = SampleScatter(ray.Origin, ray.Direction, reach, pixel, path.SampleIndex, BounceDimension(_Depth, SLOT_FREE_FLIGHT), distance, volumeIndex);
+    bool inFog = SamplePathScatter(path, ray.Origin, ray.Direction, reach, pixel, BounceDimension(_Depth, SLOT_FREE_FLIGHT), distance, volumeIndex);
 
     // rebuild the hit from the ray instead of storing it
     SurfaceHit surface = BuildSurfaceHit(ray, hit);
@@ -123,7 +123,7 @@ void JoinVertices(uint3 id : SV_DispatchThreadID)
 
     // Shade crosses this segment later so the join does it here too
     MisHit(path, distance, ScatterCosine(camera, ray.Direction), false);
-    path.Throughput *= Attenuation(ray.Origin, ray.Direction, distance, true);
+    path.Throughput *= PathAbsorption(path, ray.Origin, ray.Direction, distance);
     SampledWavelengths wavelengths = LoadWavelengths(path);
 
     // joins stop at the length the other strategies reach

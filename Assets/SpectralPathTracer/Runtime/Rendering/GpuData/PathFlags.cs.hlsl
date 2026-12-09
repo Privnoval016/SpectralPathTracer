@@ -14,6 +14,7 @@
 #define PATHFLAGS_LANE2 (8)
 #define PATHFLAGS_LANE3 (16)
 #define PATHFLAGS_SAMPLED_LIGHTS (32)
+#define PATHFLAGS_IN_GLASS (64)
 
 
 #endif

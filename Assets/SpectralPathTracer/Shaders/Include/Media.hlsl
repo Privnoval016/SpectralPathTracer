@@ -157,6 +157,60 @@ bool SampleScatter(float3 origin, float3 direction, float maxDistance, uint2 pix
 
 /**
  * <summary>
+ * Picks where fog first scatters a path's segment, with no fog inside glass.
+ * </summary>
+ * <param name="path">The path, whose flags say whether it's inside glass.</param>
+ * <param name="origin">The segment's start.</param>
+ * <param name="direction">The segment's unit direction.</param>
+ * <param name="reach">The segment's length.</param>
+ * <param name="pixel">The output pixel whose stream seeds the draws.</param>
+ * <param name="dimension">The draw's dimension.</param>
+ * <param name="distance">Where it scatters, or reach.</param>
+ * <param name="volumeIndex">The volume that scatters it.</param>
+ * <returns>True if the segment scatters before reach.</returns>
+ */
+bool SamplePathScatter(GpuPathState path, float3 origin, float3 direction, float reach, uint2 pixel, uint dimension, out float distance, out uint volumeIndex)
+{
+    bool inGlass = (path.Flags & PATHFLAGS_IN_GLASS) != 0u;
+    bool scatters = SampleScatter(origin, direction, inGlass ? 0.0f : reach, pixel, path.SampleIndex, dimension, distance, volumeIndex);
+    distance = scatters ? distance : reach;
+
+
+    return scatters;
+}
+
+/**
+ * <summary>
+ * The absorption a path's segment takes from fog up to a distance, none inside glass.
+ * </summary>
+ * <param name="path">The path, whose flags say whether it's inside glass.</param>
+ * <param name="origin">The segment's start.</param>
+ * <param name="direction">The segment's unit direction.</param>
+ * <param name="distance">How far along the segment.</param>
+ * <returns>exp(-sigma_a d) over the volumes, or 1 inside glass.</returns>
+ */
+float PathAbsorption(GpuPathState path, float3 origin, float3 direction, float distance)
+{
+    return (path.Flags & PATHFLAGS_IN_GLASS) != 0u ? 1.0f : Attenuation(origin, direction, distance, true);
+}
+
+/**
+ * <summary>
+ * Flips whether a path is inside glass when its bounce crosses the surface.
+ * </summary>
+ * <param name="path">The path, changed in place.</param>
+ * <param name="facing">The surface's normal on the side the path arrived from.</param>
+ * <param name="direction">The bounce's direction.</param>
+ */
+void CrossSurface(inout GpuPathState path, float3 facing, float3 direction)
+{
+    // a bounce to the far side went through the surface
+    if (dot(direction, facing) < 0.0f)
+        path.Flags ^= PATHFLAGS_IN_GLASS;
+}
+
+/**
+ * <summary>
  * The Henyey-Greenstein phase function, the density of turning by an angle.
  * </summary>
  * <param name="cosTheta">The cosine between the arriving and leaving directions of travel.</param>

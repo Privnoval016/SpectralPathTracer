@@ -19,5 +19,6 @@ namespace SpectralPathTracer
         Lane2 = 8,
         Lane3 = 16,
         SampledLights = 32, // the vertex this path last left did next-event estimation
+        InGlass = 64, // the path is inside glass where no fog reaches
     }
 }

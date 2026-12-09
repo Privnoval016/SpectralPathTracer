@@ -125,3 +125,9 @@ MIS recursion one interface for both (the BSDF or the phase function, $|\cos|$ o
 Light paths store fog vertices with `LightVertexFlags.InFog` and the volume in `ObjectIndex`. The MIS weights leave out the
 free-flight distance pdfs, as pbrt's BDPT does; every strategy uses the same weights, so they still sum to 1 per path.
 
+### No fog inside glass (cp-63a)
+
+A path's `PathFlags.InGlass` flips whenever a bounce crosses a surface (`CrossSurface`), and free flight and absorption
+skip fog while it's set (`SamplePathScatter`, `PathAbsorption`). A fog volume can then overlap glass without filling it.
+Shadow rays, camera connections and joins can't pass through glass, so they never need the flag.
+
