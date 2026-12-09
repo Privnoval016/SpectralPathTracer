@@ -121,7 +121,7 @@ SampledSpectrum FogLaneScale(GpuVolume volume, SampledWavelengths wavelengths)
 #endif
 
 
-    return pow(550.0f / lambda, volume.WavelengthExponent);
+    return pow(abs(550.0f / lambda), volume.WavelengthExponent); // wavelengths are positive so abs only quiets the compiler
 }
 
 /**

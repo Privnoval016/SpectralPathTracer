@@ -45,6 +45,7 @@ One feature each, in the order the renderer gained them.
 | `Showcases/Glass/Prism` | A convex prism refracting | cp-42, cp-43 |
 | `Showcases/Glass/Metals` | Gold, copper and other metals from measured n and k | cp-45 |
 | `Showcases/Glass/BacklitPrism` | A backlit wedge, the first thing RGB can't render | cp-47 |
+| `Showcases/Glass/GlassDragon` | The Stanford dragon (202,520 triangles) in SF11 glass on a white floor under the studio lamps, the first triangle mesh. Render it with Strategy MIS so its caustics reach the floor | cp-82 |
 | `Showcases/Glass/PrismScreen` | A slit lamp's rainbow found by path tracing alone, the noisy cliffhanger before light tracing | cp-50 |
 
 ### Fog

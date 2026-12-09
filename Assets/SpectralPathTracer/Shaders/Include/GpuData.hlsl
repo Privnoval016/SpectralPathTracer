@@ -37,6 +37,7 @@
 #include "../../Runtime/Scene/GpuData/ShapeType.cs.hlsl"
 #include "../../Runtime/Scene/GpuData/MaterialType.cs.hlsl"
 #include "../../Runtime/Scene/GpuData/GpuObject.cs.hlsl"
+#include "../../Runtime/Scene/GpuData/GpuBvhNode.cs.hlsl"
 #include "../../Runtime/Scene/GpuData/GpuMaterial.cs.hlsl"
 #include "../../Runtime/Scene/GpuData/SpectrumTables.cs.hlsl"
 #include "../../Runtime/Scene/GpuData/WavelengthBins.cs.hlsl"

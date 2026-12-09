@@ -11,11 +11,14 @@
 #include "Paths/RayOffset.hlsl"
 #include "SceneData.hlsl"
 
+static const float TRACE_REACH = 1e30f; // farther than anything in a scene
+
 struct SurfaceHit
 {
     float3 Position;
     float3 Normal;
     float3 Facing; // the normal on the side the ray arrived from
+    float3 GeometricFacing; // the flat face's normal on that side, which rays step off
     bool FrontFace;
     float2 Uv; // where a texture is read
     GpuMaterial Material;
@@ -37,16 +40,23 @@ GpuHit ClosestHit(GpuRay ray)
     hit.ObjectIndex = -1;
 
     // keep the nearest hit across every object and with no objects the ray misses
+    hit.Primitive = 0u;
+    hit.Barycentric = 0.0f;
     for (uint i = 0; i < _ObjectCount; i++)
     {
         float t;
-        bool hitObject = IntersectObject(LoadObject(_Objects, i), ray.Origin, ray.Direction, 0.0f, t);
+        uint primitive;
+        float2 barycentric;
+        float reach = hit.Hit != 0u ? hit.T : TRACE_REACH; // a mesh stops searching past the nearest hit so far
+        bool hitObject = IntersectObject(LoadObject(_Objects, i), ray.Origin, ray.Direction, 0.0f, reach, t, primitive, barycentric);
 
         if (hitObject && (hit.Hit == 0u || t < hit.T))
         {
             hit.T = t;
             hit.Hit = 1u;
             hit.ObjectIndex = (int)i;
+            hit.Primitive = primitive;
+            hit.Barycentric = barycentric;
         }
     }
 
@@ -71,9 +81,15 @@ SurfaceHit BuildSurfaceHit(GpuRay ray, GpuHit hit)
     {
         GpuObject hitObject = LoadObject(_Objects, hit.ObjectIndex);
         surface.Position = ray.Origin + hit.T * ray.Direction;
-        surface.Normal = ObjectNormal(hitObject, surface.Position);
-        surface.FrontFace = dot(surface.Normal, ray.Direction) < 0.0f;
+        float3 geometric = ObjectNormal(hitObject, surface.Position);
+        surface.Normal = geometric;
+        if (hitObject.Type == SHAPETYPE_MESH)
+            MeshNormals(_MeshTriangles, _MeshPositions, _MeshNormals, hitObject, hit.Primitive, hit.Barycentric, geometric, surface.Normal);
+
+        // the flat face decides the side so a smooth normal can't flip it
+        surface.FrontFace = dot(geometric, ray.Direction) < 0.0f;
         surface.Facing = surface.FrontFace ? surface.Normal : -surface.Normal;
+        surface.GeometricFacing = surface.FrontFace ? geometric : -geometric;
         surface.Material = LoadMaterial(_Materials, hitObject.MaterialIndex);
         surface.Uv = ObjectUv(hitObject, surface.Position);
         surface.LightId = hitObject.LightId;
@@ -94,7 +110,7 @@ SurfaceHit BuildSurfaceHit(GpuRay ray, GpuHit hit)
 GpuRay BounceRay(GpuRay ray, SurfaceHit surface, float3 direction)
 {
     // a transmitted ray leaves from the far side so it doesn't hit the surface it just crossed
-    float3 side = dot(direction, surface.Facing) > 0.0f ? surface.Facing : -surface.Facing;
+    float3 side = dot(direction, surface.GeometricFacing) > 0.0f ? surface.GeometricFacing : -surface.GeometricFacing;
     ray.Origin = OffsetRayOrigin(surface.Position, side);
     ray.Direction = direction;
 
@@ -135,7 +151,9 @@ bool Occluded(float3 origin, float3 direction, float maxDistance)
     for (uint i = 0; i < _ObjectCount; i++)
     {
         float t;
-        if (IntersectObject(LoadObject(_Objects, i), origin, direction, 0.0f, t) && t < maxDistance)
+        uint primitive;
+        float2 barycentric;
+        if (IntersectObject(LoadObject(_Objects, i), origin, direction, 0.0f, maxDistance, t, primitive, barycentric) && t < maxDistance)
             return true;
     }
 

@@ -27,10 +27,14 @@ namespace SpectralPathTracer
         public BufferHandle Planes { get; }
         public BufferHandle Volumes { get; }
         public int VolumeCount { get; }
+        public BufferHandle MeshNodes { get; }
+        public BufferHandle MeshTriangles { get; }
+        public BufferHandle MeshPositions { get; }
+        public BufferHandle MeshNormals { get; }
 
         #endregion
 
-        public SceneBuffers(BufferHandle objects, BufferHandle materials, BufferHandle spectra, BufferHandle lines, BufferHandle wavelengthCdf, TextureHandle albedoColors, TextureHandle albedoCoefficients, int objectCount, BufferHandle lights, int lightCount, BufferHandle lightAlias, BufferHandle planes, BufferHandle volumes, int volumeCount)
+        public SceneBuffers(BufferHandle objects, BufferHandle materials, BufferHandle spectra, BufferHandle lines, BufferHandle wavelengthCdf, TextureHandle albedoColors, TextureHandle albedoCoefficients, int objectCount, BufferHandle lights, int lightCount, BufferHandle lightAlias, BufferHandle planes, BufferHandle volumes, int volumeCount, BufferHandle meshNodes, BufferHandle meshTriangles, BufferHandle meshPositions, BufferHandle meshNormals)
         {
             Objects = objects;
             Materials = materials;
@@ -46,6 +50,10 @@ namespace SpectralPathTracer
             Planes = planes;
             Volumes = volumes;
             VolumeCount = volumeCount;
+            MeshNodes = meshNodes;
+            MeshTriangles = meshTriangles;
+            MeshPositions = meshPositions;
+            MeshNormals = meshNormals;
         }
 
         /**
@@ -67,6 +75,10 @@ namespace SpectralPathTracer
             builder.UseBuffer(LightAlias, AccessFlags.Read);
             builder.UseBuffer(Planes, AccessFlags.Read);
             builder.UseBuffer(Volumes, AccessFlags.Read);
+            builder.UseBuffer(MeshNodes, AccessFlags.Read);
+            builder.UseBuffer(MeshTriangles, AccessFlags.Read);
+            builder.UseBuffer(MeshPositions, AccessFlags.Read);
+            builder.UseBuffer(MeshNormals, AccessFlags.Read);
         }
 
         /**
@@ -93,6 +105,10 @@ namespace SpectralPathTracer
             cmd.SetComputeBufferParam(shader, kernel, ShaderIDs.PlanesID, Planes);
             cmd.SetComputeBufferParam(shader, kernel, ShaderIDs.VolumesID, Volumes);
             cmd.SetComputeIntParam(shader, ShaderIDs.VolumeCountID, VolumeCount);
+            cmd.SetComputeBufferParam(shader, kernel, ShaderIDs.MeshNodesID, MeshNodes);
+            cmd.SetComputeBufferParam(shader, kernel, ShaderIDs.MeshTrianglesID, MeshTriangles);
+            cmd.SetComputeBufferParam(shader, kernel, ShaderIDs.MeshPositionsID, MeshPositions);
+            cmd.SetComputeBufferParam(shader, kernel, ShaderIDs.MeshNormalsID, MeshNormals);
         }
     }
 }

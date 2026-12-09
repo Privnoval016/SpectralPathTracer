@@ -11,6 +11,8 @@ struct GpuHit
     float T;
     uint Hit;
     int ObjectIndex;
+    uint Primitive;
+    float2 Barycentric;
 };
 
 

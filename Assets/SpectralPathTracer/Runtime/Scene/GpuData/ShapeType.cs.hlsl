@@ -10,6 +10,7 @@
 #define SHAPETYPE_QUADRIC (0)
 #define SHAPETYPE_QUAD (1)
 #define SHAPETYPE_CONVEX (2)
+#define SHAPETYPE_MESH (3)
 
 
 #endif

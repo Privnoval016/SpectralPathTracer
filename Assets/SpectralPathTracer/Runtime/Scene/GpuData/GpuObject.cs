@@ -18,5 +18,9 @@ namespace SpectralPathTracer
         public int UvMapping; // UvMapping
         public int PlaneStart; // the shape's first plane in the plane table
         public int PlaneCount; // 0 for shapes that aren't convex
+        public int MeshNodeStart; // a mesh's root node in the mesh node table
+        public int Padding0;
+        public int Padding1;
+        public int Padding2;
     }
 }

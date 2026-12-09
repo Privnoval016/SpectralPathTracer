@@ -12,6 +12,7 @@
 #include "Shapes/Quadric.hlsl"
 #include "Shapes/Quad.hlsl"
 #include "Shapes/Convex.hlsl"
+#include "Shapes/Mesh.hlsl"
 
 // bound together by SceneBuffers.Bind
 StructuredBuffer<GpuObject> _Objects;
@@ -31,6 +32,11 @@ StructuredBuffer<float4> _Planes; // convex faces as (n, h) in each shape's loca
 
 StructuredBuffer<GpuVolume> _Volumes; // fog that dims segments without being hit
 uint _VolumeCount;
+
+StructuredBuffer<GpuBvhNode> _MeshNodes; // every mesh's BVH, each tree's nodes together
+StructuredBuffer<float4> _MeshTriangles; // corner indices as floats, sorted by leaf
+StructuredBuffer<float4> _MeshPositions; // vertex positions in each mesh's local space
+StructuredBuffer<float4> _MeshNormals; // vertex normals, zero where a mesh has none
 
 /**
  * <summary>
@@ -60,25 +66,32 @@ GpuMaterial LoadMaterial(StructuredBuffer<GpuMaterial> materials, uint index)
 
 /**
  * <summary>
- * Computes the intersection of a ray with an object which can be a quadric, a quad or a convex solid.
+ * Computes the intersection of a ray with an object which can be a quadric, a quad, a convex solid or a mesh.
  * </summary>
  * <param name="obj">The object to test for intersection.</param>
  * <param name="origin">The origin of the ray in world space.</param>
  * <param name="direction">The direction of the ray in world space.</param>
  * <param name="tmin">The minimum valid t value for the intersection.</param>
+ * <param name="tmax">The farthest t a mesh searches to, which lets it skip far branches.</param>
  * <param name="t">The computed t value for the intersection, if it exists.</param>
+ * <param name="primitive">The triangle hit on a mesh, 0 on other shapes.</param>
+ * <param name="barycentric">Where on that triangle, 0 on other shapes.</param>
  * <returns>True if the ray intersects the object, false otherwise.</returns>
  */
-bool IntersectObject(GpuObject obj, float3 origin, float3 direction, float tmin, out float t)
+bool IntersectObject(GpuObject obj, float3 origin, float3 direction, float tmin, float tmax, out float t, out uint primitive, out float2 barycentric)
 {
     bool hit = false;
     t = 0.0f;
+    primitive = 0u;
+    barycentric = 0.0f;
     if (obj.Type == SHAPETYPE_QUADRIC)
         hit = IntersectQuadric(obj.Quadric, origin, direction, tmin, t);
     else if (obj.Type == SHAPETYPE_QUAD)
         hit = IntersectQuad(obj.WorldToLocal, origin, direction, tmin, t);
     else if (obj.Type == SHAPETYPE_CONVEX)
         hit = IntersectConvex(_Planes, obj.WorldToLocal, obj.PlaneStart, obj.PlaneCount, origin, direction, tmin, t);
+    else if (obj.Type == SHAPETYPE_MESH && obj.MeshNodeStart >= 0) // a mesh that couldn't be read has no tree
+        hit = IntersectMesh(_MeshNodes, _MeshTriangles, _MeshPositions, obj, origin, direction, tmin, tmax, t, primitive, barycentric);
 
     return hit;
 }
@@ -86,6 +99,7 @@ bool IntersectObject(GpuObject obj, float3 origin, float3 direction, float tmin,
 /**
  * <summary>
  * Computes the surface normal at a given position on an object which can be a quadric, a quad or a convex solid.
+ * Meshes get theirs from the triangle hit instead, in MeshNormals.
  * </summary>
  * <param name="obj">The object to compute the normal for.</param>
  * <param name="position">The position on the object's surface in world space.</param>

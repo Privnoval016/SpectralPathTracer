@@ -21,6 +21,7 @@ namespace SpectralPathTracer
         private readonly LightTable _lights = new LightTable();
         private readonly PlaneTable _planes = new PlaneTable();
         private readonly VolumeTable _volumes = new VolumeTable();
+        private readonly MeshTable _meshes = new MeshTable();
         private readonly List<int> _beamMaterials = new List<int>(); // beams' emission for the wavelength distribution
 
         #endregion
@@ -68,6 +69,7 @@ namespace SpectralPathTracer
                 _lights.Upload();
                 _planes.Upload();
                 _volumes.Upload();
+                _meshes.Upload();
                 _changes.Remember();
             }
 
@@ -87,7 +89,7 @@ namespace SpectralPathTracer
          */
         public SceneBuffers Import(RenderGraph renderGraph)
         {
-            return new SceneBuffers(_objects.Import(renderGraph), _materials.ImportMaterials(renderGraph), _materials.ImportSpectra(renderGraph), _materials.ImportLines(renderGraph), _wavelengths.Import(renderGraph), _materials.ImportTextureColors(renderGraph), _materials.ImportTextureCoefficients(renderGraph), ObjectCount, _lights.Import(renderGraph), _lights.Count, _lights.ImportAlias(renderGraph), _planes.Import(renderGraph), _volumes.Import(renderGraph), _volumes.Count);
+            return new SceneBuffers(_objects.Import(renderGraph), _materials.ImportMaterials(renderGraph), _materials.ImportSpectra(renderGraph), _materials.ImportLines(renderGraph), _wavelengths.Import(renderGraph), _materials.ImportTextureColors(renderGraph), _materials.ImportTextureCoefficients(renderGraph), ObjectCount, _lights.Import(renderGraph), _lights.Count, _lights.ImportAlias(renderGraph), _planes.Import(renderGraph), _volumes.Import(renderGraph), _volumes.Count, _meshes.ImportNodes(renderGraph), _meshes.ImportTriangles(renderGraph), _meshes.ImportPositions(renderGraph), _meshes.ImportNormals(renderGraph));
         }
 
 
@@ -99,6 +101,7 @@ namespace SpectralPathTracer
             _lights.Dispose();
             _planes.Dispose();
             _volumes.Dispose();
+            _meshes.Dispose();
         }
 
         #region Helpers
@@ -110,6 +113,7 @@ namespace SpectralPathTracer
             _lights.Clear();
             _planes.Clear();
             _volumes.Clear();
+            _meshes.Clear();
             _beamMaterials.Clear();
 
             IReadOnlyList<TracedShape> shapes = TracedRegistry.Shapes;
@@ -131,7 +135,8 @@ namespace SpectralPathTracer
                     MediumOut = -1,
                     UvMapping = (int)shape.Uv,
                     PlaneStart = planeStart,
-                    PlaneCount = planeCount
+                    PlaneCount = planeCount,
+                    MeshNodeStart = shape.AddMesh(_meshes)
                 };
                 _objectData.Add(gpuObject);
             }

@@ -65,6 +65,18 @@ namespace SpectralPathTracer
             // only convex solids have faces
         }
 
+        /**
+         * <summary>
+         * Adds the shape's triangles and BVH to the mesh table.
+         * </summary>
+         * <param name="meshes">The mesh table being built.</param>
+         * <returns>The shape's root node, or -1 for shapes that aren't meshes.</returns>
+         */
+        public virtual int AddMesh(MeshTable meshes)
+        {
+            return -1;
+        }
+
         protected virtual void OnEnable()
         {
             TracedRegistry.Register(this);

@@ -142,7 +142,7 @@ void ShadeLight(uint3 id : SV_DispatchThreadID)
                     KeepHeroOnly(path);
                 path.Throughput *= bsdf.Weight;
                 direction = bsdf.Direction;
-                CrossSurface(path, surface.Facing, direction);
+                CrossSurface(path, surface.GeometricFacing, direction);
             }
 
             // from the second hit, the same point camera paths start at

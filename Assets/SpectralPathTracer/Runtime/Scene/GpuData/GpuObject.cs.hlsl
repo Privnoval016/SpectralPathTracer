@@ -18,6 +18,10 @@ struct GpuObject
     int UvMapping;
     int PlaneStart;
     int PlaneCount;
+    int MeshNodeStart;
+    int Padding0;
+    int Padding1;
+    int Padding2;
 };
 
 

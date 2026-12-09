@@ -96,7 +96,7 @@ void ScatterOnward(inout GpuPathState path, GpuRay ray, Scatterer scatterer, Sur
             KeepHeroOnly(path);
         path.Throughput *= bsdf.Weight;
         direction = bsdf.Direction;
-        CrossSurface(path, surface.Facing, direction);
+        CrossSurface(path, surface.GeometricFacing, direction);
     }
 
     bool continues = any(path.Throughput > 0.0f);

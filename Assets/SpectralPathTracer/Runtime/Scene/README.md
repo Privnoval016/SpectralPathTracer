@@ -6,7 +6,7 @@ themselves, and once per frame `SceneCompiler` turns them into flat GPU buffers 
 ```mermaid
 flowchart LR
     subgraph EDIT["In the scene"]
-        shapes["TracedSphere, TracedPlane, TracedQuad,<br/>TracedPrism, TracedBox, TracedGem<br/>components on GameObjects"]
+        shapes["TracedSphere, TracedPlane, TracedQuad,<br/>TracedPrism, TracedBox, TracedGem,<br/>TracedMesh components on GameObjects"]
         mats["SpectralMaterial assets<br/>albedo, emission,<br/>optional measured spectra"]
         sky["Sky component<br/>zenith, horizon, ground colors"]
         emit["Emitter component<br/>on a shape: blackbody, measured,<br/>lines or color light at a luminance"]
@@ -24,8 +24,9 @@ flowchart LR
     end
 
     subgraph GPU["GPU buffers"]
-        objs["objects<br/>Quadric, WorldToLocal, Type, MaterialIndex,<br/>LightId, MediumIn, MediumOut, PlaneStart, PlaneCount"]
+        objs["objects<br/>Quadric, WorldToLocal, Type, MaterialIndex,<br/>LightId, MediumIn, MediumOut, PlaneStart, PlaneCount,<br/>MeshNodeStart"]
         ptab["planes<br/>(n, h) per convex face, in local space"]
+        meshtab["mesh tables (cp-82)<br/>BVH nodes, triangles as corner indices,<br/>positions and normals in local space"]
         mtab["materials<br/>sigmoid coefficients, Albedo, Emission, Type,<br/>measured table indices"]
         stab["spectra<br/>measured and blackbody spectra,<br/>95 values each"]
         lines["lines<br/>Gaussian lines, (center, sigma, peak, 0)"]
@@ -48,6 +49,8 @@ flowchart LR
     build --> objs
     build -- "AddPlanes" --> ptab
     ptab -- "SceneBuffers.Bind" --> kernels
+    build -- "AddMesh, a tree per mesh<br/>built once (MeshBvh)" --> meshtab
+    meshtab -- "SceneBuffers.Bind" --> kernels
     build -- "Add(shape, emits)" --> lighttab
     lighttab -- "LightId" --> objs
     lighttab --> ltab
@@ -81,6 +84,9 @@ flowchart LR
 | `TracedQuadric` | Spheres and planes. Turns a local $Q$ into world space with $M^{-\top} Q M^{-1}$. |
 | `TracedConvex` | Convex solids, the points inside all of their planes. Each adds its faces as $(n, h)$ in local space (`AddPlanes`), and the GPU clips the ray against them (`Shapes/Convex.hlsl`, the slab test). `TracedPrism` is an isosceles triangle (base `Side`, `ApexAngle`, 60 by default) extruded along z, `TracedBox` a box (cp-42). `TracedGem` is a round brilliant, 73 planes at Tolkowsky's proportions built ring by ring (cp-70). |
 | `PlaneTable` | Every convex shape's planes in one table; objects point into it with `PlaneStart` and `PlaneCount`. |
+| `TracedMesh` | A triangle mesh in its GameObject's local space (cp-82). Its `Mesh` must be readable (and 32-bit indexed past 65,535 vertices). `AddMesh` returns its root node, or -1 for an unreadable mesh, which then traces nothing. Meshes can't be lamps. |
+| `MeshBvh` | One mesh's BVH, built once per mesh on the CPU and cached. Binned SAH with 16 bins per axis: each cut costs $1 + (A_L N_L + A_R N_R)/A$, a run becomes a leaf when no cut beats its triangle count and it has at most 16. Triangles are reordered so each leaf is one run. The dragon gets 132,983 nodes, depth 20, at most 6 triangles per leaf. |
+| `MeshTable` | Every mesh's nodes, triangles, positions and normals in four tables, each mesh's indices shifted past the ones before it. The GPU walks a tree with a stack (`Shapes/Mesh.hlsl`), nearer child first, and tests triangles with the watertight test of Woop, Benthin and Wald (2013). |
 | `TracedQuad` | Divides by its `Size` after `worldToLocal`, so the GPU always tests the unit square. |
 | `Emitter` | Replaces its shape's material emission with a blackbody at a temperature, a measured spectrum, a `LineSpectrum`'s lines or a color, all at luminance $Y$ = Strength. A component, so Timeline can animate it. `SetLight` swaps the whole light at once, which the `LightSwitcher` tool uses. |
 | `EmitterState` | Every value an emitter's light depends on, as an equatable struct. Timeline writes fields without `OnValidate`, so the compiler compares these every frame, like transforms. |
