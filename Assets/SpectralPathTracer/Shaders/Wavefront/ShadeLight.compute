@@ -23,6 +23,7 @@
 #include "../Include/Paths/Mis.hlsl"
 #include "../Include/Media.hlsl"
 #include "../Include/Paths/Scatterer.hlsl"
+#include "../Include/Paths/TimeOfFlight.hlsl"
 
 uint _Depth; // from 1 at the light path's first hit
 RWStructuredBuffer<GpuRay> _Rays;
@@ -86,6 +87,7 @@ void ShadeLight(uint3 id : SV_DispatchThreadID)
         if (inFog)
             scatterer = FogScatterer(ray.Origin + distance * ray.Direction, _Volumes[volumeIndex]);
         path.Throughput *= PathFlightWeight(path, ray.Origin, ray.Direction, distance, inFog, volumeIndex, wavelengths); // the fog up to the vertex, its distance sampled
+        AddFlightTime(path, distance, wavelengths);
 
         // light crossing absorbing glass fades with the distance it traveled inside
         if (!inFog && !surface.FrontFace && IsAbsorbing(surface.Material))
@@ -114,7 +116,7 @@ void ShadeLight(uint3 id : SV_DispatchThreadID)
 
             // Connect skips rays stamped with an older depth
             GpuSplatRay splat;
-            if (BuildSplatRay(scatterer.Position, scatterer.Facing, inFog, path.Throughput * f, path, wavelengths, _Resolution, _Depth, splat))
+            if (BuildSplatRay(scatterer.Position, scatterer.Facing, inFog, path.Throughput * f * PulseGate(path, scatterer.Position), path, wavelengths, _Resolution, _Depth, splat))
                 _SplatRays[slot] = splat;
         }
 
@@ -143,6 +145,8 @@ void ShadeLight(uint3 id : SV_DispatchThreadID)
                 path.Throughput *= bsdf.Weight;
                 direction = bsdf.Direction;
                 CrossSurface(path, surface.GeometricFacing, direction);
+                if (InGlass(path))
+                    path.MediumId = surface.MaterialIndex; // which glass sets the pulse's speed inside
             }
 
             // from the second hit, the same point camera paths start at

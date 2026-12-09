@@ -31,6 +31,7 @@ namespace SpectralPathTracer
         public Aov Aov { get; }
         public Vector2 DepthRange { get; }
         public int NoiseDimension { get; }
+        public PulseGate Pulse { get; } // the time window light is gathered from, or off
 
         /**
          * <summary>
@@ -76,7 +77,7 @@ namespace SpectralPathTracer
 
         #endregion
 
-        private RenderParams(PinholeCamera camera, Vector2Int renderSize, Vector2Int outputSize, int maxBounces, bool pixelJitter, bool russianRoulette, bool spectral, bool splitScreen, float lockedWavelength, bool stratifyWavelengths, Upsampling upsampling, LightSelection lightSelection, Strategy strategy, Vector2Int strategyView, bool strategyViewWeighted, int maxLightVertices, Aov aov, Vector2 depthRange, int noiseDimension)
+        private RenderParams(PinholeCamera camera, Vector2Int renderSize, Vector2Int outputSize, int maxBounces, bool pixelJitter, bool russianRoulette, bool spectral, bool splitScreen, float lockedWavelength, bool stratifyWavelengths, Upsampling upsampling, LightSelection lightSelection, Strategy strategy, Vector2Int strategyView, bool strategyViewWeighted, int maxLightVertices, Aov aov, Vector2 depthRange, int noiseDimension, PulseGate pulse)
         {
             Camera = camera;
             RenderSize = renderSize;
@@ -90,13 +91,14 @@ namespace SpectralPathTracer
             StratifyWavelengths = stratifyWavelengths;
             Upsampling = upsampling;
             LightSelection = lightSelection;
-            Strategy = strategy;
-            StrategyView = strategy == Strategy.Mis ? strategyView : Vector2Int.zero; // only MIS runs every strategy
+            Strategy = pulse.On ? Strategy.LightTracing : strategy; // only light paths carry their time from the lamp
+            StrategyView = Strategy == Strategy.Mis ? strategyView : Vector2Int.zero; // only MIS runs every strategy
             StrategyViewWeighted = strategyViewWeighted;
-            MaxLightVertices = strategy == Strategy.Mis ? maxBounces : maxLightVertices; // MIS needs both sides to reach the same paths
+            MaxLightVertices = Strategy == Strategy.Mis ? maxBounces : maxLightVertices; // MIS needs both sides to reach the same paths
             Aov = aov;
             DepthRange = depthRange;
             NoiseDimension = noiseDimension;
+            Pulse = pulse;
         }
 
         /**
@@ -118,9 +120,10 @@ namespace SpectralPathTracer
             Strategy strategy = PathTracerOverrides.Strategy ?? settings.Strategy;
             Vector2Int view = PathTracerOverrides.StrategyView ?? (settings.ShowOneStrategy ? new Vector2Int(settings.ViewLightVertices, settings.ViewCameraVertices) : Vector2Int.zero);
             bool viewWeighted = PathTracerOverrides.StrategyViewWeighted ?? settings.ViewWeighted;
+            PulseGate pulse = LightPulse.Active != null ? LightPulse.Active.Gate : PulseGate.Off;
 
 
-            return new RenderParams(camera, settings.RenderResolutionFor(isPlaying), settings.OutputResolution, settings.MaxBounces, settings.PixelJitter, settings.RussianRoulette, spectral, splitScreen, lockedWavelength, settings.StratifyWavelengths, settings.Upsampling, settings.LightSelection, strategy, view, viewWeighted, settings.MaxLightVertices, aovSettings.Aov, depthRange, aovSettings.NoiseDimension);
+            return new RenderParams(camera, settings.RenderResolutionFor(isPlaying), settings.OutputResolution, settings.MaxBounces, settings.PixelJitter, settings.RussianRoulette, spectral, splitScreen, lockedWavelength, settings.StratifyWavelengths, settings.Upsampling, settings.LightSelection, strategy, view, viewWeighted, settings.MaxLightVertices, aovSettings.Aov, depthRange, aovSettings.NoiseDimension, pulse);
         }
 
         public bool Equals(RenderParams other)
@@ -145,7 +148,8 @@ namespace SpectralPathTracer
                 && MaxLightVertices == other.MaxLightVertices
                 && Aov == other.Aov
                 && DepthRange == other.DepthRange
-                && NoiseDimension == other.NoiseDimension;
+                && NoiseDimension == other.NoiseDimension
+                && Pulse.Equals(other.Pulse);
         }
 
         public override bool Equals(object obj)

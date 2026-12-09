@@ -40,6 +40,10 @@ CBUFFER_START(FrameConstants)
     uint _ViewLightVertices;
     uint _ViewCameraVertices;
     uint _ViewWeighted;
+    uint _Pulse;
+    float _PulseElapsed;
+    float _PulseWindow;
+    uint _PulseAtCamera;
 CBUFFER_END
 
 

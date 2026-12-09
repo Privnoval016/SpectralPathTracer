@@ -284,7 +284,11 @@ namespace SpectralPathTracer
                 _Mis = renderParams.Mis ? 1u : 0u,
                 _ViewLightVertices = (uint)renderParams.StrategyView.x,
                 _ViewCameraVertices = (uint)renderParams.StrategyView.y,
-                _ViewWeighted = renderParams.StrategyViewWeighted ? 1u : 0u
+                _ViewWeighted = renderParams.StrategyViewWeighted ? 1u : 0u,
+                _Pulse = renderParams.Pulse.On ? 1u : 0u,
+                _PulseElapsed = renderParams.Pulse.Elapsed,
+                _PulseWindow = renderParams.Pulse.Window,
+                _PulseAtCamera = renderParams.Pulse.AtCamera ? 1u : 0u
             };
         }
 

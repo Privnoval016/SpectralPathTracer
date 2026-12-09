@@ -24,6 +24,7 @@ struct SurfaceHit
     float2 Uv; // where a texture is read
     GpuMaterial Material;
     int LightId; // the hit object's place in the light table, or -1
+    uint MaterialIndex; // the hit object's place in the material table
 };
 
 /**
@@ -119,6 +120,7 @@ SurfaceHit BuildSurfaceHit(GpuRay ray, GpuHit hit)
         surface.Facing = surface.FrontFace ? surface.Normal : -surface.Normal;
         surface.GeometricFacing = surface.FrontFace ? geometric : -geometric;
         surface.Material = LoadMaterial(_Materials, hitObject.MaterialIndex);
+        surface.MaterialIndex = (uint)hitObject.MaterialIndex;
         surface.Uv = ObjectUv(hitObject, surface.Position);
         if (hitObject.UvMapping == UVMAPPING_MESH)
             surface.Uv = MeshUv(_MeshTriangles, _MeshPositions, _MeshNormals, hit.Primitive, hit.Barycentric);

@@ -59,6 +59,11 @@ namespace SpectralPathTracer
         public uint _ViewCameraVertices; // 264, t of the one strategy shown, or 0 to show every strategy
         public uint _ViewWeighted; // 268, 1 to keep the shown strategy's MIS weight
 
-        // size = 272, a multiple of 16
+        public uint _Pulse; // 272, 1 to gather only light arriving within the pulse's window
+        public float _PulseElapsed; // 276, meters light travels in air since the pulse
+        public float _PulseWindow; // 280, meters of travel gathered around it
+        public uint _PulseAtCamera; // 284, 1 to count the last leg to the camera
+
+        // size = 288, a multiple of 16
     }
 }

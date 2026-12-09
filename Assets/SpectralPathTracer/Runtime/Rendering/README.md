@@ -130,6 +130,11 @@ flowchart TD
   find (the mirror and glass 1.0000x). Average halves both, which fixes the walls and halves the mirror (0.5000x).
   `RenderParams` turns the strategy into `CameraWeight`, applied in Resolve, and `LightWeight`, applied in Fold, both 1
   except 0.5 for Average. Correct weights must sum to 1 path by path, which is what MIS computes.
+- **Light pulse (cp-78).** While a `LightPulse` is enabled, `RenderParams.Pulse` (a `PulseGate`) is on, the strategy is
+  forced to Light Tracing, and `_Pulse`, `_PulseElapsed`, `_PulseWindow` and `_PulseAtCamera` reach the kernels. Light paths
+  start at time 0 and add every segment's length times the group index (`Paths/TimeOfFlight.hlsl`). Each camera connection
+  keeps only the lanes whose time falls inside the window. Only light tracing is timed, so MIS never mixes timed and untimed
+  strategies.
 - **MIS (cp-59).** Strategy MIS weights every contribution by the balance heuristic over the strategies that could
   have made the same path: a camera path hitting a lamp, NEE, and a light vertex (or lamp point) joining the camera.
   Each path carries two running ratios per lane in `GpuPathState.MisVcm` and `MisVc`, the recursion of Georgiev's
