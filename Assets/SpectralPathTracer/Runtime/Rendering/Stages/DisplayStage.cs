@@ -34,7 +34,7 @@ namespace SpectralPathTracer
 
         /**
          * <summary>
-         * Records the pass that turns linear radiance into displayable values with exposure and then a clamp to [0, 1].
+         * Records the pass that turns accumulated radiance into displayable values. It averages the samples, converts spectral XYZ to linear sRGB, maps out-of-gamut colors, optionally applies AgX, and applies exposure. It also draws the split screen, the locked wavelength's tint, the gray ramp and spectrum strip overlays and the divider.
          * </summary>
          * <param name="renderGraph">The render graph recording this frame.</param>
          * <param name="frame">This frame's context.</param>
@@ -76,7 +76,7 @@ namespace SpectralPathTracer
             builder.UseTexture(display, AccessFlags.Write);
             builder.UseBuffer(frame.Constants, AccessFlags.Read);
 
-            // static to reject captured variables from the outer scope
+            // static so it cant grab variables from outside
             builder.SetRenderFunc(static (PassData data, ComputeGraphContext context) =>
             {
                 var cmd = context.cmd;

@@ -47,7 +47,7 @@ namespace SpectralPathTracer
         /**
          * <summary>
          * World-space direction of the ray through a point on the image. CPU mirror of
-         * <c>CameraRayDirection</c> in <c>PathTracer.compute</c>.
+         * <c>CameraRayDirection</c> in <c>Camera.hlsl</c>.
          * </summary>
          * <param name="ndc">The normalized device coordinates of the pixel, in the range [-1, 1] for both axes.</param>
          * <returns>The unit-length ray direction.</returns>

@@ -148,6 +148,65 @@ SampledSpectrum LaneReflectances(SampledSpectrum iors, bool entering, float cosI
 
 /**
  * <summary>
+ * Whether a material is glass, the only thing that slows a pulse down.
+ * </summary>
+ * <param name="material">The material.</param>
+ * <returns>True for glass.</returns>
+ */
+bool IsGlass(GpuMaterial material)
+{
+    return material.Type == MATERIALTYPE_GLASS;
+}
+
+/**
+ * <summary>
+ * Each lane's index of refraction in glass, read from its table when it disperses.
+ * </summary>
+ * <param name="material">The glass's material.</param>
+ * <param name="wavelengths">The path's wavelengths.</param>
+ * <returns>Each lane's index.</returns>
+ */
+SampledSpectrum GlassIndices(GpuMaterial material, SampledWavelengths wavelengths)
+{
+    SampledSpectrum iors = material.SurfaceParams.xxxx; // rgb and clear glass bend every lane like n_d
+#ifdef SPECTRAL
+    if (material.SurfaceParams.y >= 0.0f)
+        iors = TabulatedSpectrum((uint)material.SurfaceParams.y, wavelengths.Lambda);
+#endif
+
+
+    return iors;
+}
+
+static const float GROUP_INDEX_STEP = 2.5f; // nm on each side of a wavelength for the index's slope, half the table's spacing
+
+/**
+ * <summary>
+ * The group index n - lambda dn/dlambda of glass, which sets how fast a pulse crosses it, per lane.
+ * </summary>
+ * <param name="glass">The glass's material.</param>
+ * <param name="wavelengths">The path's wavelengths.</param>
+ * <returns>Each lane's group index.</returns>
+ */
+SampledSpectrum GroupIndex(GpuMaterial glass, SampledWavelengths wavelengths)
+{
+    SampledSpectrum index = glass.SurfaceParams.xxxx; // glass that doesn't disperse has n_g = n
+#ifdef SPECTRAL
+    if (glass.SurfaceParams.y >= 0.0f)
+    {
+        uint table = (uint)glass.SurfaceParams.y;
+        float4 lambda = wavelengths.Lambda;
+        SampledSpectrum slope = (TabulatedSpectrum(table, lambda + GROUP_INDEX_STEP) - TabulatedSpectrum(table, lambda - GROUP_INDEX_STEP)) / (2.0f * GROUP_INDEX_STEP);
+        index = TabulatedSpectrum(table, lambda) - lambda * slope;
+    }
+#endif
+
+
+    return index;
+}
+
+/**
+ * <summary>
  * Reflects or refracts the ray at glass, each with the share of light the Fresnel equations give it.
  * </summary>
  * <param name="material">The surface's material.</param>
@@ -163,13 +222,9 @@ SampledSpectrum LaneReflectances(SampledSpectrum iors, bool entering, float cosI
 BsdfSample SampleGlass(GpuMaterial material, float2 uv, float3 facing, bool entering, SampledWavelengths wavelengths, float3 incoming, float u, bool importance)
 {
     bool dispersive = material.SurfaceParams.y >= 0.0f;
-#ifdef SPECTRAL
     // a dispersive glass reads each lane's own index from its table
-    SampledSpectrum iors = dispersive ? TabulatedSpectrum((uint)material.SurfaceParams.y, wavelengths.Lambda) : material.SurfaceParams.xxxx;
+    SampledSpectrum iors = GlassIndices(material, wavelengths);
     float ior = iors.x; // the hero's index decides where the path goes
-#else
-    float ior = material.SurfaceParams.x; // RGB glass refracts like its catalog index n_d
-#endif
     float eta = entering ? 1.0f / ior : ior; // n1 / n2 with air outside
     float cosIn = -dot(incoming, facing);
     float reflectance = FresnelDielectric(cosIn, eta);
@@ -242,7 +297,7 @@ BsdfSample SampleMetal(GpuMaterial material, float3 facing, SampledWavelengths w
     SampledSpectrum reflectance = float4(FresnelConductor(cosIn, float2(n.x, k.x)), FresnelConductor(cosIn, float2(n.y, k.y)),
                                          FresnelConductor(cosIn, float2(n.z, k.z)), FresnelConductor(cosIn, float2(n.w, k.w)));
 #else
-    // Schlick: the head-on color rising to white at grazing
+    // schlick's trick, the head-on color rising to white at grazing
     float3 headOn = material.Albedo;
     SampledSpectrum reflectance = float4(headOn + (1.0f - headOn) * pow(1.0f - cosIn, 5.0f), 0.0f);
 #endif
@@ -362,11 +417,7 @@ float FilmReflectance(float cosIn, float index, float thickness, float lambda)
  */
 BsdfSample SampleThinFilm(GpuMaterial material, float2 uv, float3 facing, bool frontFace, SampledWavelengths wavelengths, float3 incoming, float u)
 {
-#ifdef SPECTRAL
-    float4 lambda = wavelengths.Lambda;
-#else
-    float4 lambda = RGB_WAVELENGTHS;
-#endif
+    float4 lambda = LaneWavelengths(wavelengths);
     float cosIn = -dot(incoming, facing);
     float thickness = FilmThickness(material, uv, frontFace ? facing : -facing);
     float index = material.SurfaceParams.x;
@@ -392,6 +443,47 @@ BsdfSample SampleThinFilm(GpuMaterial material, float2 uv, float3 facing, bool f
 }
 
 static const uint GRATING_ORDERS = 5u; // orders 0, +1, -1, +2 and -2
+
+/**
+ * <summary>
+ * Whether a material is a grating, which needs to know which way its grooves run.
+ * </summary>
+ * <param name="material">The material.</param>
+ * <returns>True for a grating.</returns>
+ */
+bool HasGrooves(GpuMaterial material)
+{
+    return material.Type == MATERIALTYPE_GRATING;
+}
+
+/**
+ * <summary>
+ * The direction across a grating's grooves at a point, in the surface's plane.
+ * </summary>
+ * <param name="material">The grating's material.</param>
+ * <param name="obj">The object the grating is on.</param>
+ * <param name="position">The point in world space.</param>
+ * <param name="normal">The surface normal there.</param>
+ * <returns>The unit direction across the grooves, or zero where it has none.</returns>
+ */
+float3 GrooveAcross(GpuMaterial material, GpuObject obj, float3 position, float3 normal)
+{
+    bool circular = material.SurfaceParams.y > 0.0f; // grooves circle the object origin like a cd
+
+    // the columns of the world-to-local matrix's inverse come from its rows' cross products
+    float3 r0 = obj.WorldToLocal[0].xyz;
+    float3 r1 = obj.WorldToLocal[1].xyz;
+    float3 r2 = obj.WorldToLocal[2].xyz;
+    float3x3 localToWorld = transpose(float3x3(cross(r1, r2), cross(r2, r0), cross(r0, r1))) / dot(r0, cross(r1, r2));
+    float3 center = -mul(localToWorld, float3(obj.WorldToLocal[0].w, obj.WorldToLocal[1].w, obj.WorldToLocal[2].w));
+
+    // circular grooves are crossed by heading away from the center, straight ones along local x
+    float3 across = circular ? position - center : mul(localToWorld, float3(1.0f, 0.0f, 0.0f));
+    across -= normal * dot(across, normal);
+
+
+    return dot(across, across) > 0.0f ? normalize(across) : (float3)0.0f;
+}
 
 /**
  * <summary>

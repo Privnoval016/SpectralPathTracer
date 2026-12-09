@@ -12,7 +12,7 @@ namespace SpectralPathTracer
         public const float BinWidth = 1f / BinsPerNm; // 0.02 nm
         public const int BinCount = (int)WavelengthBins.Count; // pigeonhole bins between the CIE samples
 
-        public const float UniformShare = 0.01f; // how much of the distribution is uniformly spread across all bins
+        public const float UniformWavelengthShare = 0.01f; // how much of the distribution is spread evenly over all bins
 
         #endregion
 
@@ -81,7 +81,7 @@ namespace SpectralPathTracer
             double visualSum = Sum(visual);
             double lightSum = Sum(light);
 
-            // a scene without light has nothing to follow so the eye takes the whole distribution
+            // no light in the scene means nothing to follow so the eye gets the whole distribution
             if (lightSum <= 0.0)
                 return visual;
 
@@ -98,7 +98,7 @@ namespace SpectralPathTracer
          * Mixes a small uniform floor into the given weights so every bin keeps a float-resolvable probability.
          * </summary>
          * <param name="weights">The weights of each bin.</param>
-         * <returns>Weights summing to 1, at least UniformShare / BinCount in every bin.</returns>
+         * <returns>Weights summing to 1, at least UniformWavelengthShare / BinCount in every bin.</returns>
          */
         public static float[] WithUniformFloor(float[] weights)
         {
@@ -106,7 +106,7 @@ namespace SpectralPathTracer
 
             var mixed = new float[BinCount];
             for (int i = 0; i < BinCount; i++)
-                mixed[i] = (float)((1.0 - UniformShare) * weights[i] / sum + UniformShare / BinCount);
+                mixed[i] = (float)((1.0 - UniformWavelengthShare) * weights[i] / sum + UniformWavelengthShare / BinCount);
 
 
             return mixed;

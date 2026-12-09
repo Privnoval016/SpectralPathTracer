@@ -8,12 +8,12 @@
 #define SPT_MEDIA_INCLUDED
 
 #include "SceneData.hlsl"
+#include "Paths/PathState.hlsl"
 #include "Sampling/Sampler.hlsl"
 #include "Sampling/Sampling.hlsl"
 #include "Spectrum/SampledSpectrum.hlsl"
 #include "Spectrum/SampledWavelengths.hlsl"
 
-static const float ESCAPE_DISTANCE = 1e30f; // past every fog volume, for a ray that leaves the scene
 
 /**
  * <summary>
@@ -81,18 +81,6 @@ float2 VolumeInterval(GpuVolume volume, float3 origin, float3 direction, float m
 
 /**
  * <summary>
- * Whether a path is inside glass, by the flag its crossings flip.
- * </summary>
- * <param name="path">The path.</param>
- * <returns>True inside glass.</returns>
- */
-bool InGlass(GpuPathState path)
-{
-    return (path.Flags & PATHFLAGS_IN_GLASS) != 0u;
-}
-
-/**
- * <summary>
  * Whether a volume's fog is where a segment runs, inside glass or outside it.
  * </summary>
  * <param name="volume">The volume.</param>
@@ -114,11 +102,7 @@ bool VolumeApplies(GpuVolume volume, bool inGlass)
  */
 SampledSpectrum FogLaneScale(GpuVolume volume, SampledWavelengths wavelengths)
 {
-#ifdef SPECTRAL
-    float4 lambda = wavelengths.Lambda;
-#else
-    float4 lambda = RGB_WAVELENGTHS;
-#endif
+    float4 lambda = LaneWavelengths(wavelengths);
 
 
     return pow(abs(550.0f / lambda), volume.WavelengthExponent); // wavelengths are positive so abs only quiets the compiler
@@ -170,31 +154,6 @@ SampledSpectrum Transmittance(float3 origin, float3 direction, float maxDistance
 
 
     return exp(-extinction);
-}
-
-/**
- * <summary>
- * Picks one of a path's lanes evenly.
- * </summary>
- * <param name="lanes">The PathFlags lane bits still carrying light.</param>
- * <param name="u">A uniform random number in the range [0, 1).</param>
- * <returns>The lane's index, 0 to 3.</returns>
- */
-uint PickLane(uint lanes, float u)
-{
-    uint target = min((uint)(u * countbits(lanes)), countbits(lanes) - 1u);
-    uint lane = 0u;
-    uint seen = 0u;
-    for (uint k = 0u; k < 4u; k++)
-    {
-        bool active = (lanes & (PATHFLAGS_LANE0 << k)) != 0u;
-        if (active && seen == target)
-            lane = k;
-        seen += active ? 1u : 0u;
-    }
-
-
-    return lane;
 }
 
 /**
@@ -259,7 +218,6 @@ bool SamplePathScatter(GpuPathState path, float3 origin, float3 direction, float
     // the lane draw takes the volume bits no volume uses
     uint lane = PickLane(path.Flags & ALL_LANES, SampleUniform(pixel, path.SampleIndex, dimension | (255u << VOLUME_DIMENSION_SHIFT)));
     bool scatters = SampleScatter(origin, direction, reach, pixel, path.SampleIndex, dimension, wavelengths, lane, InGlass(path), distance, volumeIndex);
-    distance = scatters ? distance : reach;
 
 
     return scatters;
@@ -296,58 +254,6 @@ SampledSpectrum PathFlightWeight(GpuPathState path, float3 origin, float3 direct
 
 
     return light / max(meanPdf, 1e-30f);
-}
-
-/**
- * <summary>
- * Flips whether a path is inside glass when its bounce crosses the surface.
- * </summary>
- * <param name="path">The path, changed in place.</param>
- * <param name="facing">The surface's normal on the side the path arrived from.</param>
- * <param name="direction">The bounce's direction.</param>
- */
-void CrossSurface(inout GpuPathState path, float3 facing, float3 direction)
-{
-    // a bounce to the far side went through the surface
-    if (dot(direction, facing) < 0.0f)
-        path.Flags ^= PATHFLAGS_IN_GLASS;
-}
-
-/**
- * <summary>
- * The Henyey-Greenstein phase function, the density of turning by an angle.
- * </summary>
- * <param name="cosTheta">The cosine between the arriving and leaving directions of travel.</param>
- * <param name="g">The anisotropy, the mean cosine of the turn.</param>
- * <returns>The density per steradian and also its sampling pdf.</returns>
- */
-float HenyeyGreenstein(float cosTheta, float g)
-{
-    float denominator = 1.0f + g * g - 2.0f * g * cosTheta;
-    return (1.0f - g * g) / (4.0f * PI * denominator * sqrt(denominator));
-}
-
-/**
- * <summary>
- * Picks a direction to leave a point in fog, distributed exactly as Henyey-Greenstein.
- * </summary>
- * <param name="forward">The arriving direction of travel.</param>
- * <param name="g">The anisotropy.</param>
- * <param name="u">A 2D uniform random sample in the range [0, 1).</param>
- * <returns>The leaving direction.</returns>
- */
-float3 SampleHenyeyGreenstein(float3 forward, float g, float2 u)
-{
-    // the turn's inverse CDF divides by g so near 0 it goes uniform
-    bool even = abs(g) < 1e-3f;
-    float safeG = even ? 1e-3f : g;
-    float squeeze = (1.0f - safeG * safeG) / (1.0f + safeG - 2.0f * safeG * u.x);
-    float cosTheta = even ? 1.0f - 2.0f * u.x : (1.0f + safeG * safeG - squeeze * squeeze) / (2.0f * safeG);
-    float sinTheta = sqrt(max(0.0f, 1.0f - cosTheta * cosTheta));
-    float phi = 2.0f * PI * u.y;
-
-
-    return LocalToWorld(float3(sinTheta * cos(phi), sinTheta * sin(phi), cosTheta), forward);
 }
 
 #endif

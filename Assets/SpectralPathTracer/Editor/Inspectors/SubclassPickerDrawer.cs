@@ -52,7 +52,7 @@ namespace SpectralPathTracer
             return types;
         }
 
-        // the form Unity stores, the assembly name then the full type name
+        // what Unity stores, the assembly name then the full type name
         private static string FullTypename(Type type)
         {
             return $"{type.Assembly.GetName().Name} {type.FullName}";

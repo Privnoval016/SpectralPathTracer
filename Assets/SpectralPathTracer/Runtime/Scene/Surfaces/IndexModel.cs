@@ -18,7 +18,7 @@ namespace SpectralPathTracer
 
         #region Properties
 
-        public static IndexModel Clear { get; } = new CauchyIndex(); // what a glass without a model uses, n 1.5 everywhere
+        public static IndexModel Clear { get; } = new CauchyIndex(); // what glass without a model uses, n 1.5 everywhere
 
         /**
          * <summary>

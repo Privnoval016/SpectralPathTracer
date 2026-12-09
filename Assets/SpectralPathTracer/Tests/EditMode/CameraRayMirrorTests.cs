@@ -65,7 +65,7 @@ namespace SpectralPathTracer
                 int x = i % Width;
                 int y = i / Width;
 
-                // back into image coordinates by dividing by the depth along the camera's axis and then undoing the FOV and aspect scale
+                // back to image coords by dividing by the depth along the camera's axis, then undoing the FOV and aspect scale
                 Vector3 d = worldToCamera.MultiplyVector(rays[i].Direction);
                 float pixelX = ((d.x / d.z) / (camera.TanHalfFov * camera.AspectRatio) * 0.5f + 0.5f) * Width;
                 float pixelY = ((d.y / d.z) / camera.TanHalfFov * 0.5f + 0.5f) * Height;
@@ -77,7 +77,7 @@ namespace SpectralPathTracer
                     offCenter++;
             }
 
-            // with uniform jitter about 96% of rays land more than a tenth of a pixel from the center in some axis
+            // with uniform jitter about 96% of rays land over a tenth of a pixel off center in some axis
             Assert.That(offCenter, Is.GreaterThan(rays.Length / 2), "Jitter left most rays at the pixel center");
         }
 
@@ -101,7 +101,7 @@ namespace SpectralPathTracer
             using var counters = new GraphicsBuffer(GraphicsBuffer.Target.Raw, 2, sizeof(uint));
             using var args = new GraphicsBuffer(GraphicsBuffer.Target.IndirectArguments | GraphicsBuffer.Target.Raw, 3, sizeof(uint));
 
-            // Generate also starts each path so every buffer it writes must be bound or the dispatch may do nothing
+            // Generate also starts each path so every buffer it writes has to be bound or the dispatch might just do nothing
             shader.SetBuffer(kernel, ShaderIDs.RaysID, rays);
             shader.SetBuffer(kernel, ShaderIDs.PathsID, paths);
             shader.SetBuffer(kernel, ShaderIDs.QueueOutID, queue);

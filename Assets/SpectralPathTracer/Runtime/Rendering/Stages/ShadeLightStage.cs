@@ -93,10 +93,10 @@ namespace SpectralPathTracer
             builder.UseBuffer(vertices.SplatRays, AccessFlags.Write);
             scene.Declare(builder);
             builder.UseBuffer(frame.Constants, AccessFlags.Read);
-            builder.AllowPassCulling(false); // nothing reads the vertices until cp-53 connects them
-            builder.AllowGlobalStateModification(true); // the keyword is state on the shader, outside the graph's resources
+            builder.AllowPassCulling(false); // later passes in the same frame read the vertices through buffers the graph can't see
+            builder.AllowGlobalStateModification(true); // the keyword lives on the shader, outside the graph's resources
 
-            // static to reject captured variables from the outer scope
+            // static so it cant grab variables from outside
             builder.SetRenderFunc(static (PassData data, ComputeGraphContext context) =>
             {
                 var cmd = context.cmd;

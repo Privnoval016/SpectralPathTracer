@@ -8,8 +8,9 @@
 #define SPT_TABULATED_SPECTRUM_INCLUDED
 
 #include "../GpuData.hlsl"
-#include "../SceneData.hlsl"
 #include "SampledSpectrum.hlsl"
+
+StructuredBuffer<float> _Spectra; // measured spectra, SPECTRUMTABLES_COUNT values each
 
 /**
  * <summary>

@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace SpectralPathTracer
 {
-    // a perfect thermal emitter, whose spectrum follows Planck's law at its temperature
+    // a perfect thermal emitter, its spectrum follows Planck's law at its temperature
     public static class Blackbody
     {
         #region Constants
@@ -46,7 +46,7 @@ namespace SpectralPathTracer
          */
         public static float[] Resample(float kelvin, float luminance)
         {
-            // the same normalization as a measured light so only the color changes with temperature
+            // same normalization as a measured light so only the color changes with temperature
             double scale = luminance * Cie.YIntegral / Integrate(kelvin).y;
 
             var values = new float[(int)SpectrumTables.Count];

@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace SpectralPathTracer
 {
-    // the matching functions and the sRGB matrix have answers known from published tables so anything wrong can be sanity checked here
+    // the matching functions and the sRGB matrix have known answers from published tables so we can sanity check them here
     public static class SpectrumCheck
     {
         private const int MonteCarloSamples = 65536;
@@ -54,7 +54,7 @@ namespace SpectralPathTracer
             ReportMeasured("Green");
 
 
-            // Planck's law checked at the color near D65's temperature, Wien's peak and the luminance every temperature is held at
+            // checking Planck's law at the color near D65's temperature, Wien's peak and the luminance every temperature is held at
             Vector3 warmWhite = Blackbody.Rgb(6504f);
             Report("6504 K red at Y = 1", warmWhite.x, 1.043f, 2e-3f);
             Report("6504 K green at Y = 1", warmWhite.y, 0.984f, 2e-3f);
@@ -268,7 +268,7 @@ namespace SpectralPathTracer
             double sum = 0;
             for (int i = 0; i < MonteCarloSamples; i++)
             {
-                // evenly spaced u instead of random so any mismatch between the draw and its pdf shows instead of hiding in noise
+                // evenly spaced u instead of random so a draw vs pdf mismatch shows up instead of hiding in noise
                 float lambda = WavelengthDistribution.Sample(cdf, (i + 0.5f) / MonteCarloSamples, out float pdf);
                 sum += Cie.MatchingFunctions(lambda).y / pdf;
             }

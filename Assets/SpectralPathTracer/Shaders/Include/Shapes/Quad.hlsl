@@ -22,8 +22,8 @@ static const float QUAD_EPSILON = 1e-6f;
  */
 bool IntersectQuad(float4x4 worldToLocal, float3 origin, float3 direction, float tMin, out float t)
 {
-    float3 o = mul(worldToLocal, float4(origin, 1.0f)).xyz; // Transform the ray origin to local space
-    float3 d = mul(worldToLocal, float4(direction, 0.0f)).xyz; // Transform the ray direction to local space
+    float3 o = mul(worldToLocal, float4(origin, 1.0f)).xyz; // ray origin into local space
+    float3 d = mul(worldToLocal, float4(direction, 0.0f)).xyz; // ray direction into local space
     t = 0.0f;
     bool hit = false;
 
@@ -39,15 +39,14 @@ bool IntersectQuad(float4x4 worldToLocal, float3 origin, float3 direction, float
 
 /**
  * <summary>
- * Computes the normal of a quad at a given point in world space.
+ * Computes the normal of a quad in world space, the same everywhere on it.
  * </summary>
  * <param name="worldToLocal">The transformation matrix from world space to the quad's local space.</param>
- * <param name="position">The point in world space where the normal is computed.</param>
  * <returns>The normalized surface normal at the given point.</returns>
  */
-float3 QuadNormal(float4x4 worldToLocal, float3 position)
+float3 QuadNormal(float4x4 worldToLocal)
 {
-    return normalize(mul(transpose(worldToLocal), float4(0.0f, 0.0f, -1.0f, 0.0f)).xyz); // -1 because the quad's front face is in the -Z direction in local space
+    return normalize(mul(transpose(worldToLocal), float4(0.0f, 0.0f, -1.0f, 0.0f)).xyz); // -1 since the quad's front face looks down -z in local space
 }
 
 #endif

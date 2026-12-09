@@ -73,7 +73,7 @@ namespace SpectralPathTracer
                 _changes.Remember();
             }
 
-            // the distribution follows the lights and the sky so it's rebuilt when either changes, or the share does
+            // the distribution follows the lights and the sky so rebuild it when either changes, or the share does
             bool distributionChanged = _wavelengths.Update(sceneChanged || skyChanged, lightShare, _objectData, _beamMaterials, _materials, Sky);
 
             changed = skyChanged || sceneChanged || distributionChanged;
@@ -123,7 +123,7 @@ namespace SpectralPathTracer
                 int materialIndex = _materials.IndexFor(shape); // once since a shape with an emitter adds its own entry
                 int planeStart = _planes.Add(shape, out int planeCount);
 
-                // each shape supplies its own matrices so every record is filled the same way
+                // each shape hands over its own matrices so every record gets filled the same way
                 var gpuObject = new GpuObject
                 {
                     Quadric = shape.WorldQuadric,
@@ -131,8 +131,6 @@ namespace SpectralPathTracer
                     Type = (int)shape.Type,
                     MaterialIndex = materialIndex,
                     LightId = _lights.Add(shape, i, materialIndex, _materials.EmissionOf(materialIndex)),
-                    MediumIn = -1,
-                    MediumOut = -1,
                     UvMapping = (int)shape.Uv,
                     PlaneStart = planeStart,
                     PlaneCount = planeCount,
@@ -152,7 +150,7 @@ namespace SpectralPathTracer
                 _beamMaterials.Add(materialIndex);
             }
 
-            // fog fills space without being anything a ray can hit
+            // fog fills space but a ray can't hit it
             IReadOnlyList<FogVolume> volumes = TracedRegistry.Volumes;
             for (int i = 0; i < volumes.Count; i++)
                 _volumes.Add(volumes[i]);

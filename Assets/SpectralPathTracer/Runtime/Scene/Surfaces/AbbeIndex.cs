@@ -32,7 +32,7 @@ namespace SpectralPathTracer
 
         public override float IndexAt(float lambda)
         {
-            // with Cauchy n_F - n_C = B (1/F^2 - 1/C^2) so the Abbe number fixes B and n_d then fixes A
+            // with Cauchy n_F - n_C = B (1/F^2 - 1/C^2) so the Abbe number fixes B and then n_d fixes A
             float b = (Nd - 1f) / (Vd * (1f / (FLine * FLine) - 1f / (CLine * CLine)));
             float d = DLine * 0.001f;
             float a = Nd - b / (d * d);

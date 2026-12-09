@@ -10,7 +10,7 @@ namespace SpectralPathTracer
     [GenerateHLSL]
     public enum VolumePlacement
     {
-        OutsideGlass = 0, // haze around glass objects but never in them
+        OutsideGlass = 0, // haze around glass but never inside it
         InsideGlass = 1, // milky water or a cloudy gem, only inside glass
         Anywhere = 2 // both
     }

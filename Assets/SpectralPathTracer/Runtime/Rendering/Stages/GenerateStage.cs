@@ -52,7 +52,7 @@ namespace SpectralPathTracer
          */
         public PathBuffers Record(RenderGraph renderGraph, in FrameContext frame, in SceneBuffers scene, int waveStart, int count, uint sampleIndex, in ProbeBuffers probe)
         {
-            PathBuffers paths = PathBuffers.Create(renderGraph, waveStart, count);
+            PathBuffers paths = PathBuffers.Create(renderGraph, count);
 
             using var builder = renderGraph.AddComputePass("Path Tracer: Generate", out PassData passData);
 
@@ -83,9 +83,9 @@ namespace SpectralPathTracer
             builder.UseBuffer(frame.Constants, AccessFlags.Read);
             scene.Declare(builder); // spectral paths draw their wavelength from the scene's distribution
             probe.Declare(builder);
-            builder.AllowGlobalStateModification(true); // the keyword is state on the shader, outside the graph's resources
+            builder.AllowGlobalStateModification(true); // the keyword lives on the shader, outside the graph's resources
 
-            // static to reject captured variables from the outer scope
+            // static so it cant grab variables from outside
             builder.SetRenderFunc(static (PassData data, ComputeGraphContext context) =>
             {
                 var cmd = context.cmd;

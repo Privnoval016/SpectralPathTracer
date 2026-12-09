@@ -105,7 +105,7 @@ namespace SpectralPathTracer
                     double fraction = steps - Mathf.Floor(steps);
                     expected += steps;
 
-                    // rounding up with probability f adds a coin flip of variance f(1 - f)
+                    // rounding up with probability f is just a coin flip with variance f(1 - f)
                     variance += fraction * (1.0 - fraction);
                 }
 

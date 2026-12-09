@@ -1,6 +1,6 @@
 /**
  * <summary>
- * Averages the accumulated sums, then applies exposure and a clamp for the screen.
+ * Averages the accumulated sums and turns them into screen colors, with gamut mapping, the split screen and the overlays.
  * </summary>
  */
 

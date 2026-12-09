@@ -11,6 +11,7 @@
 #include "../Materials/Bsdf.hlsl"
 #include "../Media.hlsl"
 #include "RayOffset.hlsl"
+#include "Phase.hlsl"
 
 struct Scatterer
 {

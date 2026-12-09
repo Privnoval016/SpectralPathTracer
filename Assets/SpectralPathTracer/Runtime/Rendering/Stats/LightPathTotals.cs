@@ -26,8 +26,8 @@ namespace SpectralPathTracer
         #region Properties
 
         public static double StartedPaths { get; private set; }
-        public static float ScenePower { get; private set; } // what the starting throughputs should average to in RGB
-        public static int MaxVertices { get; private set; }
+        public static float LightPower { get; private set; } // what the starting throughputs should average to in RGB
+        public static int MaxLightVertices { get; private set; }
         public static bool Spectral { get; private set; }
 
         #endregion
@@ -52,8 +52,8 @@ namespace SpectralPathTracer
         {
             Array.Clear(Sums, 0, Sums.Length);
             StartedPaths = 0.0;
-            ScenePower = scenePower;
-            MaxVertices = maxVertices;
+            LightPower = scenePower;
+            MaxLightVertices = maxVertices;
             Spectral = spectral;
         }
 

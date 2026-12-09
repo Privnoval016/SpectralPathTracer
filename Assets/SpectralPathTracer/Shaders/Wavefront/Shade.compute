@@ -24,6 +24,7 @@
 #include "../Include/Paths/Mis.hlsl"
 #include "../Include/Media.hlsl"
 #include "../Include/Paths/Scatterer.hlsl"
+#include "../Include/Paths/Bounce.hlsl"
 
 uint _Depth;
 RWStructuredBuffer<GpuRay> _Rays;
@@ -76,28 +77,7 @@ void ScatterOnward(inout GpuPathState path, GpuRay ray, Scatterer scatterer, Sur
         path.Flags |= PATHFLAGS_SAMPLED_LIGHTS; // a sample that adds nothing still counts
     }
 
-    // a phase function is sampled exactly so its weight is 1
-    float2 u = SampleBsdf2D(pixel, path.SampleIndex, _Depth);
-    float3 direction = SampleHenyeyGreenstein(ray.Direction, scatterer.Anisotropy, u);
-    if (scatterer.InFog && _Mis != 0u)
-    {
-        float phasePdf = ScatterPdf(scatterer, ray.Direction, direction);
-        MisBounce(path, 1.0f, phasePdf, phasePdf, false);
-    }
-
-    if (!scatterer.InFog)
-    {
-        BsdfSample bsdf = SampleBsdf(surface.Material, surface.Uv, surface.Facing, surface.FrontFace, ray.Direction, wavelengths, u, false, surface.Across);
-        if (_Mis != 0u)
-            MisBounce(path, abs(dot(surface.Facing, bsdf.Direction)), bsdf.Pdf, PdfBsdf(surface.Material, surface.Facing, -ray.Direction), delta);
-
-        // past dispersive glass only the hero's direction is right so the other wavelengths end here
-        if (bsdf.SingleLane)
-            KeepHeroOnly(path);
-        path.Throughput *= bsdf.Weight;
-        direction = bsdf.Direction;
-        CrossSurface(path, surface.GeometricFacing, direction);
-    }
+    float3 direction = SampleOnward(path, ray, scatterer, surface, wavelengths, SampleBsdf2D(pixel, path.SampleIndex, _Depth), false);
 
     bool continues = any(path.Throughput > 0.0f);
     if (continues && _RussianRoulette != 0u && _Depth >= 1u)
@@ -139,7 +119,7 @@ void Shade(uint3 id : SV_DispatchThreadID)
     uint2 pixel = OutputPixel(ray.Pixel);
 
     // fog may scatter the path before it reaches the hit or the sky
-    float reach = hit.Hit != 0u ? hit.T : ESCAPE_DISTANCE;
+    float reach = hit.Hit != 0u ? hit.T : FAR_DISTANCE;
     float distance;
     uint volumeIndex;
     bool inFog = SamplePathScatter(path, ray.Origin, ray.Direction, reach, pixel, BounceDimension(_Depth, SLOT_FREE_FLIGHT), wavelengths, distance, volumeIndex);
@@ -169,9 +149,7 @@ void Shade(uint3 id : SV_DispatchThreadID)
     }
     else
     {
-        // light crossing absorbing glass fades with the distance it traveled inside
-        if (!surface.FrontFace && IsAbsorbing(surface.Material))
-            path.Throughput *= GlassTransmittance(surface.Material, surface.Uv, wavelengths, hit.T);
+        AbsorbInGlass(path, surface, wavelengths, hit.T);
 
         if (_Mis != 0u)
             MisHit(path, hit.T, abs(dot(surface.Facing, ray.Direction)), false);

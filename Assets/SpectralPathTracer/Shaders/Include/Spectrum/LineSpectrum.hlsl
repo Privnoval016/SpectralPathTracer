@@ -1,6 +1,6 @@
 /**
  * <summary>
- * A light's emission resolved into a color and a table or lines when the spectrum isn't a sigmoid
+ * Gaussian emission lines summed at a wavelength, for lamps like sodium.
  * </summary>
  */
 
@@ -8,8 +8,9 @@
 #define SPT_LINE_SPECTRUM_INCLUDED
 
 #include "../GpuData.hlsl"
-#include "../SceneData.hlsl"
 #include "SampledSpectrum.hlsl"
+
+StructuredBuffer<float4> _Lines; // spectral lines: center nm, sigma nm, peak, unused
 
 /**
  * <summary>

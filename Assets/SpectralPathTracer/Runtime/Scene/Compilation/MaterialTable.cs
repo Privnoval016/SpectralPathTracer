@@ -27,7 +27,7 @@ namespace SpectralPathTracer
         private readonly SpectrumPool _spectra = new SpectrumPool();
         private readonly TextureTable _textures;
 
-        private readonly SigmoidTable _sigmoidTable; // null when no table is assigned which leaves every spectrum black
+        private readonly SigmoidTable _sigmoidTable; // null when no table is assigned, which makes every spectrum black
 
         #endregion
 
@@ -128,7 +128,7 @@ namespace SpectralPathTracer
 
         public void Upload()
         {
-            // the material buffer needs to hold at least one record
+            // the material buffer needs at least one record
             if (_materialData.Count == 0)
                 MaterialIndex(null);
 
@@ -224,7 +224,7 @@ namespace SpectralPathTracer
             Color linearAlbedo = albedo.linear;
             var albedoRgb = new Vector3(linearAlbedo.r, linearAlbedo.g, linearAlbedo.b);
 
-            // a measured spectrum replaces the picker color in both modes so RGB mode shows the same material
+            // a measured spectrum replaces the picker color in both modes so rgb mode shows the same material
             if (reflectance != null)
                 albedoRgb = reflectance.ReflectanceRgb();
 
@@ -242,7 +242,7 @@ namespace SpectralPathTracer
                 LineCount = _spectra.AddLines(emission.Lines),
                 AlbedoTexture = _textures.SliceOf(albedoTexture)
             };
-            surface.Pack(ref entry, _spectra); // each surface writes its own BSDF so the table never asks which kind it is
+            surface.Pack(ref entry, _spectra); // each surface writes its own bsdf so the table never asks what kind it is
 
             _materialData.Add(entry);
             return _materialData.Count - 1;

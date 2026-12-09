@@ -10,6 +10,6 @@ namespace SpectralPathTracer
     [GenerateHLSL]
     public enum AlbedoTextures
     {
-        Size = 1024 // texels per side, a power of two so wrapping is a bit mask
+        Size = 1024 // texels per side, a power of two so wrapping is just a bit mask
     }
 }

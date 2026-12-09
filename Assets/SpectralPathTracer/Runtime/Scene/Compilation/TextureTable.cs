@@ -21,7 +21,7 @@ namespace SpectralPathTracer
 
         #region Private Fields
 
-        private readonly SigmoidTable _sigmoidTable; // null when no table is assigned which leaves every spectrum black
+        private readonly SigmoidTable _sigmoidTable; // null when no table is assigned, which makes every spectrum black
 
         private readonly List<Texture2D> _textures = new List<Texture2D>(); // this build's textures, one slice each
         private readonly Dictionary<Texture2D, Baked> _baked = new Dictionary<Texture2D, Baked>();
@@ -70,7 +70,7 @@ namespace SpectralPathTracer
             if (texture == null)
                 return -1;
 
-            // the bake reads texels on the CPU which an unreadable texture doesn't allow
+            // the bake reads texels on the cpu and an unreadable texture won't allow that
             if (!texture.isReadable)
             {
                 if (_warned.Add(texture))
@@ -95,13 +95,13 @@ namespace SpectralPathTracer
 
         public void Upload()
         {
-            // the arrays are rebuilt only when the set of textures or one of them changed
+            // only rebuild the arrays when the texture set or one of them changed
             string key = Key();
             if (key == _uploaded && _colors != null)
                 return;
 
             Release();
-            int slices = Mathf.Max(1, _textures.Count); // the shader needs a texture bound even when no material uses one
+            int slices = Mathf.Max(1, _textures.Count); // the shader wants a texture bound even if no material uses one
             _colors = new Texture2DArray(Size, Size, slices, TextureFormat.RGBAHalf, false, true) { name = "PathTracerAlbedoColors", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Bilinear };
             _coefficients = new Texture2DArray(Size, Size, slices, TextureFormat.RGBAFloat, false, true) { name = "PathTracerAlbedoCoefficients", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Point };
 
@@ -150,7 +150,7 @@ namespace SpectralPathTracer
             {
                 for (int x = 0; x < Size; x++)
                 {
-                    // sampled at texel centers, then decoded since the texture stores sRGB
+                    // sample at texel centers then decode, the texture stores sRGB
                     Color linear = texture.GetPixelBilinear((x + 0.5f) / Size, (y + 0.5f) / Size).linear;
                     Vector4 coefficients = _sigmoidTable?.Reflectance(new Vector3(linear.r, linear.g, linear.b)) ?? Vector4.zero;
 
@@ -180,7 +180,7 @@ namespace SpectralPathTracer
             _colorsHandle = null;
             _coefficientsHandle = null;
 
-            // the arrays are runtime objects so they're destroyed by hand
+            // the arrays are runtime objects so we destroy them by hand
             if (_colors != null)
                 Object.DestroyImmediate(_colors);
 

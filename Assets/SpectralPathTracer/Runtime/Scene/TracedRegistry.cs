@@ -27,7 +27,7 @@ namespace SpectralPathTracer
 
         /**
          * <summary>
-         * Dirty flag for the scene registry incremented whenever a traced object is added or removed.
+         * Dirty flag for the scene registry, bumped when a traced object or asset is added, removed or edited. Sky colors and transforms are compared separately.
          * </summary>
          */
         public static int Version { get; private set; }

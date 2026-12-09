@@ -19,7 +19,7 @@ namespace SpectralPathTracer
         public float Strength;
     }
 
-    // a lamp that emits only at a few sharp wavelengths, each line a narrow Gaussian
+    // a lamp that only emits at a few sharp wavelengths, each line a narrow Gaussian
     [CreateAssetMenu(fileName = "LineSpectrum", menuName = "Spectral Path Tracer/Line Spectrum")]
     public class LineSpectrum : ScriptableObject
     {
@@ -104,14 +104,14 @@ namespace SpectralPathTracer
 
         private void OnValidate()
         {
-            TracedRegistry.MarkChanged(); // lamps that use these lines rebuild
+            TracedRegistry.MarkChanged(); // lamps using these lines rebuild
         }
 
         #region Helpers
 
         private Vector3 Integrate()
         {
-            // each line is far narrower than 1 nm steps could see so walk across it in fractions of its sigma
+            // each line is way narrower than 1 nm steps can see so walk across it in fractions of its sigma
             Vector3 xyz = Vector3.zero;
             foreach (Vector4 line in GpuLines())
             {

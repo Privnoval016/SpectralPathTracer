@@ -40,7 +40,7 @@ namespace SpectralPathTracer
             {
                 float t = xyz[axis] / white[axis];
 
-                // a cube root for most colors and a straight line near black where the root gets too steep
+                // a cube root for most colors and a straight line near black where the root gets too steep to handle
                 // we do this because the exact cube root stops being differentiable at zero which makes the jacobian blow up for black
                 if (t > LabDelta * LabDelta * LabDelta)
                 {

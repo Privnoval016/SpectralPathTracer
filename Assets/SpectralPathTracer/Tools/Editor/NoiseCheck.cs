@@ -7,7 +7,7 @@ using UnityEngine.SceneManagement;
 namespace SpectralPathTracer
 {
     // how far the open scene's image is from a high-sample render of the same scene so a sampling change can be
-    // measured in numbers instead of judged by eye
+    // measured in numbers instead of eyeballing it
     public static class NoiseCheck
     {
         #region Constants

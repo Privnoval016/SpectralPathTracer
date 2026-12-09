@@ -51,7 +51,7 @@ namespace SpectralPathTracer
 
                 default:
                 {
-                    // the color scaled to Y = 1 first so strength means the same thing for every kind
+                    // scale the color to Y = 1 first so strength means the same for every kind
                     Color linear = emitter.Color.linear;
                     var rgb = new Vector3(linear.r, linear.g, linear.b);
                     float y = Cie.LinearSrgbToXyz(rgb).y;

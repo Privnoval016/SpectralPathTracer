@@ -13,6 +13,6 @@ namespace SpectralPathTracer
         Quad = 0, // the unit square, stretched over the quad
         Sphere = 1, // longitude and latitude around the center
         Plane = 2, // local x and z, repeating every unit
-        Mesh = 3 // the texture coordinates stored on a mesh's vertices
+        Mesh = 3 // the texture coordinates stored on the mesh's vertices
     }
 }

@@ -13,7 +13,7 @@ namespace SpectralPathTracer
     {
         #region Constants
 
-        private const float UniformShare = 0.1f; // spread evenly so no light's chance is ever 0
+        private const float UniformPickShare = 0.1f; // spread evenly so no light ever has 0 chance
 
         #endregion
 
@@ -81,7 +81,7 @@ namespace SpectralPathTracer
                 return -1;
             }
 
-            light.ObjectIndex = objectIndex; // the shape doesn't know where it sits in the object table
+            light.ObjectIndex = objectIndex; // the shape has no idea where it sits in the object table
             light.MaterialIndex = materialIndex;
             _lightData.Add(light);
 
@@ -115,7 +115,7 @@ namespace SpectralPathTracer
             AssignProbabilities();
             _alias.Build(_probabilities);
 
-            _lights.Upload(_lightData); // an empty table still gets one record so the buffer always binds
+            _lights.Upload(_lightData); // empty table still gets one record so the buffer always binds
             _alias.Upload();
         }
 
@@ -152,12 +152,12 @@ namespace SpectralPathTracer
             for (int i = 0; i < _lightData.Count; i++)
             {
                 float share = total > 0f ? _powers[i] / total : 1f / _lightData.Count; // lights with no luminance at all share evenly
-                float probability = (1f - UniformShare) * share + UniformShare / _lightData.Count;
+                float probability = (1f - UniformPickShare) * share + UniformPickShare / _lightData.Count;
                 _probabilities.Add(probability);
 
                 GpuLight light = _lightData[i];
                 light.PickProbability = probability;
-                _lightData[i] = light; // the list hands back a copy so it goes back in
+                _lightData[i] = light; // the list hands back a copy so put it back
             }
         }
 

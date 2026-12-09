@@ -11,6 +11,12 @@ namespace SpectralPathTracer
     [Serializable]
     public class MetalSurface : Surface
     {
+        #region Private Fields
+
+        [NonSerialized] private bool _warned; // so a rebuild every frame doesn't spam the warning
+
+        #endregion
+
         #region Inspector Fields
 
         [field: Tooltip("The real part of the index of refraction over wavelength.")]
@@ -23,10 +29,12 @@ namespace SpectralPathTracer
 
         public override void Pack(ref GpuMaterial material, SpectrumPool spectra)
         {
-            // without both tables there is no index so it stays a plain gray mirror
+            // no tables means no index so it stays a plain gray mirror
             if (N == null || K == null)
             {
-                Debug.LogWarning("A metal surface is missing its n or k spectrum so it renders as a gray mirror.");
+                if (!_warned)
+                    Debug.LogWarning("A metal surface is missing its n or k spectrum so it renders as a gray mirror.");
+                _warned = true;
                 material.Type = (int)MaterialType.Mirror;
                 return;
             }
@@ -34,7 +42,7 @@ namespace SpectralPathTracer
             material.Type = (int)MaterialType.Metal;
             material.SurfaceParams = new Vector4(spectra.AddSpectrumTable(N.Resample()), spectra.AddSpectrumTable(K.Resample()), 0f, 0f);
 
-            // RGB mode has no wavelengths so it shows the head-on color with Schlick's falloff
+            // rgb mode has no wavelengths so it gets the head-on color with Schlick's falloff
             material.Albedo = Cie.ReflectanceRgb(lambda => HeadOn(N.Evaluate(lambda), K.Evaluate(lambda)));
             material.ReflectanceTable = -1;
             material.AlbedoTexture = -1;

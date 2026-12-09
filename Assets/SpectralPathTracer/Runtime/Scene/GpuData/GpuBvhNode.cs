@@ -14,7 +14,7 @@ namespace SpectralPathTracer
     public struct GpuBvhNode
     {
         public Vector3 Min;
-        public int LeftOrFirst; // the left child, the right one just after it, or a leaf's first triangle
+        public int LeftOrFirst; // the left child (right one is just after it), or a leaf's first triangle
         public Vector3 Max;
         public int Count; // the leaf's triangle count, 0 for a parent
 

@@ -24,7 +24,7 @@ namespace SpectralPathTracer
         {
             Keyframe[] keys = Curve.keys;
 
-            // a wall doesn't stop reflecting where the measurement stopped
+            // a wall doesn't stop reflecting just because the measurement ended
             float first = keys[0].time;
             float last = keys[keys.Length - 1].time;
 
@@ -84,7 +84,7 @@ namespace SpectralPathTracer
 
         private void OnValidate()
         {
-            TracedRegistry.MarkChanged(); // materials that use this spectrum rebuild
+            TracedRegistry.MarkChanged(); // materials using this spectrum rebuild
         }
 
         #region Helpers

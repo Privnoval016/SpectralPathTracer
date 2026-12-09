@@ -14,14 +14,14 @@ namespace SpectralPathTracer
 
         private const int BinCount = 16; // candidate split planes per axis
         private const int LeafSize = 4; // triangles a leaf may hold before splitting is weighed
-        private const int MaxLeafSize = 16; // past this a leaf splits at the median even when SAH says no
+        private const int MaxLeafSize = 16; // past this a run always splits, at the best SAH bin, or at the median only when every centroid coincides
         private const float TraversalCost = 1f; // a box test, in units of one triangle test
 
         #endregion
 
         #region Private Fields
 
-        // built trees by mesh so moving other objects never rebuilds one
+        // built trees keyed by mesh so moving other objects never rebuilds one
         private static readonly Dictionary<Mesh, MeshBvh> Cache = new Dictionary<Mesh, MeshBvh>();
 
         private Vector3[] _centroids;
@@ -78,7 +78,7 @@ namespace SpectralPathTracer
             Normals = new Vector4[vertices.Length];
             for (int i = 0; i < vertices.Length; i++)
             {
-                // the texture coordinates ride in the spare w of the position and the normal
+                // texture coords ride in the spare w of the position and the normal
                 Vector2 uv = uvs.Length == vertices.Length ? uvs[i] : Vector2.zero;
                 Positions[i] = new Vector4(vertices[i].x, vertices[i].y, vertices[i].z, uv.x);
                 Normals[i] = normals.Length == vertices.Length ? new Vector4(normals[i].x, normals[i].y, normals[i].z, uv.y) : new Vector4(0f, 0f, 0f, uv.y); // a zero normal asks for the flat one
@@ -102,7 +102,7 @@ namespace SpectralPathTracer
             Nodes.Add(default);
             Split(0, order, 0, triangleCount);
 
-            // the leaves' order becomes the triangle order so a leaf is one run
+            // leaf order becomes triangle order so a leaf is one run
             Triangles = new int[3 * triangleCount];
             for (int i = 0; i < triangleCount; i++)
             {
@@ -143,7 +143,7 @@ namespace SpectralPathTracer
                 return;
             }
 
-            // children sit side by side so a parent needs one index
+            // children sit side by side so a parent only needs one index
             int left = Nodes.Count;
             Nodes.Add(default);
             Nodes.Add(default);
@@ -188,7 +188,7 @@ namespace SpectralPathTracer
                     binCounts[bin]++;
                 }
 
-                // a sweep from each side gives every split's two areas and counts
+                // sweeping from each side gives every split's two areas and counts
                 var leftArea = new float[BinCount];
                 var leftCount = new int[BinCount];
                 Bounds sweep = default;
@@ -220,7 +220,7 @@ namespace SpectralPathTracer
                 }
             }
 
-            // a leaf costs one test per triangle so a split must beat that unless the leaf is too big
+            // a leaf costs one test per triangle so a split has to beat that unless the leaf is too big
             if (bestAxis < 0 || (bestCost >= count && count <= MaxLeafSize))
                 return bestAxis < 0 && count > MaxLeafSize ? (start + end) / 2 : -1;
 

@@ -62,11 +62,11 @@ namespace SpectralPathTracer
             builder.UseBuffer(sums, AccessFlags.ReadWrite);
             builder.UseBuffer(frame.Constants, AccessFlags.Read);
 
-            // static to reject captured variables from the outer scope
+            // static so it cant grab variables from outside
             builder.SetRenderFunc(static (PassData data, ComputeGraphContext context) =>
             {
                 var cmd = context.cmd;
-                cmd.SetComputeBufferParam(data.Shader, data.Kernel, ShaderIDs.StoredLightVerticesID, data.Vertices);
+                cmd.SetComputeBufferParam(data.Shader, data.Kernel, ShaderIDs.LightVerticesReadID, data.Vertices);
                 cmd.SetComputeBufferParam(data.Shader, data.Kernel, ShaderIDs.LightSumsID, data.Sums);
                 cmd.SetComputeIntParam(data.Shader, ShaderIDs.WaveStartID, data.WaveStart);
                 cmd.SetComputeIntParam(data.Shader, ShaderIDs.RayCountID, data.RayCount);

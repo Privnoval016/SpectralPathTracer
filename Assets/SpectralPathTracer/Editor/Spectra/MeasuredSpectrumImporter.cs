@@ -52,7 +52,7 @@ namespace SpectralPathTracer
                     curve.AddKey(lambda, value);
                 }
 
-                // straight lines between measurements since the data says nothing about the curve between them
+                // straight lines between measurements since the data says nothing about the curve in between
                 for (int key = 0; key < curve.length; key++)
                 {
                     AnimationUtility.SetKeyLeftTangentMode(curve, key, AnimationUtility.TangentMode.Linear);

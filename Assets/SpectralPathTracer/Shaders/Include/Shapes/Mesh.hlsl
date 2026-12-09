@@ -9,7 +9,7 @@
 
 #include "../GpuData.hlsl"
 
-static const uint MESH_STACK_SIZE = 48u; // nodes a ray keeps waiting, more than any tree this build makes holds
+static const uint MESH_STACK_SIZE = 48u; // nodes a ray keeps waiting, more than any tree we build holds
 
 /**
  * <summary>

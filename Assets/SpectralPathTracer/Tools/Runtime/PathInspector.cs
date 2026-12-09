@@ -174,7 +174,7 @@ namespace SpectralPathTracer
                 if (vertex.Event == (uint)ProbeEvent.None)
                     break;
 
-                // an escaping ray stores a point a meter along it so only its direction is drawn
+                // an escaping ray stores a point a meter along it so we only draw its direction
                 Vector3 end = vertex.Event == (uint)ProbeEvent.Escape ? previous + (vertex.Position - previous) * EscapeLength : vertex.Position;
                 Gizmos.color = WithAlpha(segment, alpha);
                 Gizmos.DrawLine(previous, end);
@@ -195,7 +195,7 @@ namespace SpectralPathTracer
 
         private void DrawCrosshair(Rect image, Vector2Int renderSize, float scale)
         {
-            // gui space counts down from the top while the image counts up from the bottom
+            // gui y counts down from the top and the image counts up from the bottom, classic
             float x = (image.x + (Pixel.x + 0.5f) / renderSize.x * image.width) / scale;
             float y = (Screen.height - (image.y + (Pixel.y + 0.5f) / renderSize.y * image.height)) / scale;
 
@@ -230,7 +230,7 @@ namespace SpectralPathTracer
             if (newest >= 0 && PathProbe.Paths[newest].Spectral != 0u)
                 DrawLanes(PathProbe.Paths[newest].Wavelengths, panel.x + 10f, panel.y + 30f);
 
-            // each bin holds the sum of L / p so dividing by the samples and the width gives radiance per nm
+            // each bin holds the sum of L / p so divide by the samples and the width to get radiance per nm
             float peak = 1e-6f;
             for (int bin = 0; bin < bins; bin++)
                 peak = Mathf.Max(peak, spectrum[bin]);

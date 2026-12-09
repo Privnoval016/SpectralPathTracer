@@ -43,7 +43,7 @@ namespace SpectralPathTracer
 
         public void Upload()
         {
-            _planes.Upload(_planeData); // an empty table still gets one record so the buffer always binds
+            _planes.Upload(_planeData); // empty table still gets one record so the buffer always binds
         }
 
         public BufferHandle Import(RenderGraph renderGraph)

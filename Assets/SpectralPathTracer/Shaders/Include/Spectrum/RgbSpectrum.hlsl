@@ -12,7 +12,7 @@
 #include "SigmoidSpectrum.hlsl"
 #include "SmitsTables.hlsl"
 
-static const float BOX_BLUE_GREEN_EDGE = 490.0f; // nm, as in RgbSpectrum
+static const float BOX_BLUE_GREEN_EDGE = 490.0f; // nm, as in Upsampling.cs
 static const float BOX_GREEN_RED_EDGE = 580.0f; // nm
 
 /**

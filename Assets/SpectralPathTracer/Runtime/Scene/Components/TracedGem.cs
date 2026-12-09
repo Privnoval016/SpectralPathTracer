@@ -15,7 +15,7 @@ namespace SpectralPathTracer
         #region Constants
 
         private const int Mains = 8; // bezel and pavilion main facets around the stone
-        private const int GirdleSides = 16; // upright faces standing in for the round girdle
+        private const int GirdleSides = 16; // upright faces faking the round girdle
         private const float StarAngle = 21f; // degrees the star facets tilt, shallower than the crown
         private const float UpperGirdleAngle = 42f; // degrees, steeper than the crown so they trim the girdle corners
         private const float LowerGirdleAngle = 42f; // degrees, steeper than the pavilion mains

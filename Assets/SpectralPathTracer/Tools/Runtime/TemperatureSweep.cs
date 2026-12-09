@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace SpectralPathTracer
 {
-    // sweeps an emitter's temperature evenly in mireds so Timeline only has to animate a 0 to 1 progress
+    // sweeps an emitter's temperature evenly in mireds so Timeline just animates a 0 to 1 progress
     [ExecuteAlways]
     [RequireComponent(typeof(Emitter))]
     public class TemperatureSweep : MonoBehaviour

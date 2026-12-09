@@ -4,7 +4,7 @@ namespace SpectralPathTracer
 {
     public class WaveScheduler
     {
-        private const float Smoothing = 0.1f; // share of each new measurement's contribution to the average
+        private const float Smoothing = 0.1f; // how much each new measurement counts toward the average
         private const int MaxWavesPerFrame = 16;
 
         private double _lastTime = -1.0;
@@ -12,7 +12,6 @@ namespace SpectralPathTracer
 
         public int Cursor { get; private set; } = 0; // the next wave of the current sample
         public float MsPerWave { get; private set; } = 0f; // the average time per wave in milliseconds
-        public int WavesPerFrame => _lastWaves;
 
 
         public void Restart() => Cursor = 0;
@@ -47,7 +46,7 @@ namespace SpectralPathTracer
             if (budgetMs > 0f)
             {
                 int fit = MsPerWave > 0f ? Mathf.FloorToInt(budgetMs / MsPerWave) : 1; // how many waves fit in the budget
-                int cap = Mathf.Min(MaxWavesPerFrame, Mathf.Max(1, _lastWaves * 2)); // how many waves are available to dispatch this frame based on max usage
+                int cap = Mathf.Min(MaxWavesPerFrame, Mathf.Max(1, _lastWaves * 2)); // most waves we can dispatch this frame based on max usage
 
                 waves = Mathf.Clamp(fit, 1, cap);
             }

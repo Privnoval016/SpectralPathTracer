@@ -2,9 +2,24 @@
 
 Debugging and filming tools, in their own assemblies so the core runtime never depends on the Input System or on any
 tool. They talk to the renderer only through static hooks in the runtime: `AccumulationProgress` to read how far
-accumulation has got, `PathTracerOverrides` to override the target, the budget or ask for a restart,
+accumulation has got, `PathTracerOverrides` to override settings or ask for a restart,
 `DisplayCapture` to read back a displayed frame, `AccumulationCapture` to read back each pixel's mean radiance, and
 `PathProbe` to record one pixel's paths and spectrum.
+
+`PathTracerOverrides` holds these, each nullable and cleared by `Clear()`:
+
+| Override | Sets |
+|---|---|
+| `TargetSamples` | the sample count accumulation stops at |
+| `FrameBudgetMs` | the frame budget, in ms |
+| `SplitPosition` | where the split screen divider sits |
+| `LockedWavelength` | the locked wavelength in nm |
+| `Spectral` | the color mode (a tool forcing one mode also turns split screen off) |
+| `Strategy` | the light transport strategy |
+| `StrategyView` | the one $(s, t)$ strategy shown |
+| `StrategyViewWeighted` | whether that view carries its MIS weight |
+
+`RequestRestart()` asks accumulation to start over. The probe pixel is not an override. `PathProbe.Pixel` holds it.
 
 - `FlyCamera` flies the camera in Play Mode (WASD, Q and E, look while Space or the right mouse button is held).
 - The "Follow Scene View" overlay makes the Main Camera copy the Scene view in Edit Mode.
@@ -30,15 +45,19 @@ accumulation has got, `PathTracerOverrides` to override the target, the budget o
   hue, counted lights yellow, lights skipped by suppression orange, shadow rays yellow when they reach the light and
   red when blocked) and puts a crosshair and a panel in the Game view with the newest path's four wavelengths and the
   pixel's spectrum, each 5 nm bin $\sum L/p$ over $N$ times 5 nm. Type the pixel or press P in Play Mode over the
-  pixel. Every demo scene has a disabled "Path Inspector" object; while it's off the renderer records nothing.
+  pixel. Most scenes have a disabled "Path Inspector" object (`DiamondVsGlass` has none); while it's off the renderer records nothing.
 - Tools > Spectral Path Tracer > Furnace Check reads the accumulated radiance back as floats and judges it against
   the scene's `FurnaceExpectation`.
 - Tools > Spectral Path Tracer > Light Furnace Check judges the light paths' throughput per depth (cp-52), see below.
 - Tools > Spectral Path Tracer > Noise Check > Save Reference stores the accumulated image of the open scene, ideally
   at a few thousand samples, in `Recordings/NoiseReferences/<scene>.bin`; Compare reports the current image's RMSE and
   relative MSE against it, in linear sRGB. Turn split screen off first.
+- Tools > Spectral Path Tracer > Splat Check (`SplatCheck`) runs the `SplatTest` kernel, a million threads adding to four pixels. Whole steps must sum exactly, fractional ones
+  must land within 5 sigma of their expected sum, and two runs must give identical sums (cp-51).
 - Tools > Spectral Path Tracer > Spectrum Check proves the CIE tables, the XYZ to sRGB matrix and the $1/p$ of
   wavelength sampling against known values.
+- The other Tools menu items (Generate CIE Shader Table, Generate Smits Shader Table, Import Spectra From CSV and Build
+  Sigmoid Table) are documented in `Runtime/Spectra/README.md`.
 
 ## Movie mode
 
@@ -90,6 +109,9 @@ the mean, min and max radiance and the sample counts. Run both after every check
 |---|---|---|---|
 | `Furnace` | albedo 1 sphere in a uniform sky of 1 | exactly 1 | every pixel, tolerance $10^{-4}$ |
 | `FurnacePlanes` | two facing planes, emission 1, linear albedo 0.5, black sky | $2 - 2^{-16} = 1.99998$ at 16 bounces | the mean, tolerance $2 \times 10^{-3}$ |
+| `FurnaceMirror` | a mirror sphere in the same sky of 1 | exactly 1 | every pixel, tolerance $10^{-4}$ |
+| `FurnaceGlass` | a glass sphere in the same sky | 1 | the mean, tolerance $10^{-3}$ |
+| `FurnaceDispersive` | a dispersive glass sphere in the same sky, which must stay flat and colorless | 1 | the mean, tolerance $10^{-3}$ |
 
 `BeamFloor` (cp-54) has no expectation component. A collimated beam of irradiance 1 at 30 degrees on a 50% floor must light
 its footprint at $\frac{0.5}{\pi}\cos 30^\circ = 0.13783$, path traced (NEE alone finds a beam) and light traced. At cp-54 both

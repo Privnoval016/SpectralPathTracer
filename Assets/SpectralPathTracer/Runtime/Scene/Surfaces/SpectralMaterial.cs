@@ -49,7 +49,7 @@ namespace SpectralPathTracer
          * The surface the material scatters with, matte when none is set.
          * </summary>
          */
-        public Surface Scattering => Surface ?? Surface.Lambertian; // materials made before surfaces existed have none
+        public Surface Scattering => Surface ?? Surface.Lambertian; // old materials from before surfaces existed have none
 
         #endregion
 

@@ -16,13 +16,13 @@ float3 SkyRadiance(float3 direction)
 {
     if (direction.y < 0.0f)
     {
-        // Below the horizon, use the ground color
+        // below the horizon it's just the ground color
         return _SkyGroundColor.rgb;
     }
     else
     {
-        // Above the horizon, interpolate between horizon and zenith based on the angle from the zenith
-        float elevation = asin(saturate(direction.y)) / (PI / 2.0f); // Normalize elevation to [0, 1]
+        // above the horizon, blend horizon to zenith by the angle from the zenith
+        float elevation = asin(saturate(direction.y)) / (PI / 2.0f); // squish elevation into [0, 1]
         return lerp(_SkyHorizonColor.rgb, _SkyZenithColor.rgb, elevation);
     }
 }

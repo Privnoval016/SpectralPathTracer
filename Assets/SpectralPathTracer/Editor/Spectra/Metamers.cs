@@ -173,7 +173,7 @@ namespace SpectralPathTracer
             return p;
         }
 
-        // the largest step along the black that keeps every sample between 0 and 1 since no paint reflects outside that
+        // the biggest step along the black that keeps every sample between 0 and 1 since no paint reflects outside that
         private static float[] AddWithinBounds(float[] reflectance, float[] black)
         {
             float step = float.MaxValue;
@@ -193,7 +193,7 @@ namespace SpectralPathTracer
             return metamer;
         }
 
-        // a Gaussian blur along wavelength with a standard deviation of width nm
+        // a gaussian blur along wavelength with a std dev of width nm
         private static Vector3[] Smooth(Vector3[] values, float width)
         {
             if (width <= 0f)

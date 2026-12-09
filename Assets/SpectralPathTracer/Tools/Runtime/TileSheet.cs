@@ -129,7 +129,7 @@ namespace SpectralPathTracer
             int left = (tile % _columns) * _tileSize.x + LabelMargin;
             int top = (_rows - tile / _columns) * _tileSize.y - 1 - LabelMargin; // the tile's top row, counted from the bottom
 
-            // a black copy grown by one pixel first so the white text reads on bright and dark tiles alike
+            // black copy grown by a pixel first so white text reads on bright and dark tiles
             DrawText(text, left, top, 1, new Color32(0, 0, 0, 255));
             DrawText(text, left, top, 0, new Color32(255, 255, 255, 255));
         }

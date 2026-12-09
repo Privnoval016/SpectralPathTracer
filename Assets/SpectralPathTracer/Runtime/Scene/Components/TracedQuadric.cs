@@ -24,7 +24,7 @@ namespace SpectralPathTracer
         {
             get
             {
-                // M^-T Q M^-1 moves the local quadric into world space, scale and rotation included
+                // M^-T Q M^-1 gets the quadric into world space, scale and rotation too
                 Matrix4x4 worldToLocal = transform.worldToLocalMatrix;
                 return worldToLocal.transpose * LocalQuadric * worldToLocal;
             }

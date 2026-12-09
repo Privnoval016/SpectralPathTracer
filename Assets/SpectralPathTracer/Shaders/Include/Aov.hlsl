@@ -9,7 +9,6 @@
 
 #include "GpuData.hlsl"
 #include "Camera.hlsl"
-#include "Paths/Rays.hlsl"
 #include "Sampling/Sampler.hlsl"
 #include "Sampling/Sampling.hlsl"
 

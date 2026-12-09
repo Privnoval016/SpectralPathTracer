@@ -66,9 +66,9 @@ namespace SpectralPathTracer
             builder.UseBuffer(vertices.SplatRays, AccessFlags.Read);
             builder.UseBuffer(vertices.Visible, AccessFlags.ReadWrite);
             builder.UseBuffer(splats, AccessFlags.ReadWrite);
-            scene.Declare(builder); // the visibility test traces the scene
+            scene.Declare(builder); // the visibility test has to trace the scene
 
-            // static to reject captured variables from the outer scope
+            // static so it cant grab variables from outside
             builder.SetRenderFunc(static (PassData data, ComputeGraphContext context) =>
             {
                 var cmd = context.cmd;
@@ -76,7 +76,7 @@ namespace SpectralPathTracer
                 cmd.SetComputeIntParam(data.Shader, ShaderIDs.SampleIndexID, (int)data.SampleIndex); // the bits arrive unchanged in the uint uniform
                 cmd.SetComputeIntParam(data.Shader, ShaderIDs.DepthID, data.Depth);
 
-                // two kernels since Metal drops one that traces then splats
+                // two kernels because metal just drops one that traces then splats
                 cmd.SetComputeBufferParam(data.Shader, data.VisibilityKernel, ShaderIDs.SplatRaysID, data.SplatRays);
                 cmd.SetComputeBufferParam(data.Shader, data.VisibilityKernel, ShaderIDs.VisibleID, data.Visible);
                 data.Scene.Bind(cmd, data.Shader, data.VisibilityKernel);

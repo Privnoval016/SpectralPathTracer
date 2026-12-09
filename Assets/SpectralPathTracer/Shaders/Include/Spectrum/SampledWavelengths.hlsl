@@ -8,9 +8,11 @@
 #define SPT_SAMPLED_WAVELENGTHS_INCLUDED
 
 #include "../GpuData.hlsl"
-#include "../SceneData.hlsl"
+#include "../Common.hlsl"
 #include "../Sampling/Sampler.hlsl"
 #include "Cie.hlsl"
+
+StructuredBuffer<float> _WavelengthCdf; // the wavelength distribution's CDF, WAVELENGTH_BINS + 1 values from 0 to 1
 
 static const uint WAVELENGTH_BINS = WAVELENGTHBINS_COUNT; // from the WavelengthBins enum so the CPU and the GPU can't disagree
 static const float WAVELENGTH_BIN_WIDTH = 1.0f / WAVELENGTHBINS_PER_NM; // nm
@@ -135,6 +137,22 @@ void StoreWavelengths(inout GpuPathState path, SampledWavelengths wavelengths)
 {
     path.Wavelengths = wavelengths.Lambda;
     path.WavelengthPdfs = wavelengths.Pdf;
+}
+
+/**
+ * <summary>
+ * The wavelength each lane stands for, which in RGB mode is where its channel sits.
+ * </summary>
+ * <param name="wavelengths">The path's wavelengths.</param>
+ * <returns>Each lane's wavelength in nm.</returns>
+ */
+float4 LaneWavelengths(SampledWavelengths wavelengths)
+{
+#ifdef SPECTRAL
+    return wavelengths.Lambda;
+#else
+    return RGB_WAVELENGTHS; // rgb pretends its three channels are three wavelengths
+#endif
 }
 
 #endif

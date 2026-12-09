@@ -102,7 +102,7 @@ namespace SpectralPathTracer
 
         public void Upload()
         {
-            // the spectrum buffer needs at least one value even when nothing is measured
+            // the spectrum buffer needs at least one value even if nothing is measured
             if (_spectrumData.Count == 0)
                 _spectrumData.Add(0f);
 

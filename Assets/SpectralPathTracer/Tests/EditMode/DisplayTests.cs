@@ -21,7 +21,7 @@ namespace SpectralPathTracer
         private const string KernelName = "Display";
         private const float Tolerance = 1e-6f;
 
-        // below, inside and above the displayable range, and a negative value
+        // below, inside and above the displayable range, plus a negative one
         private static readonly float[] Inputs = { 0.1f, 0.4f, 0.75f, 3f, -0.5f };
 
         #endregion

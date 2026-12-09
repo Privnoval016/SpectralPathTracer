@@ -28,7 +28,7 @@ namespace SpectralPathTracer
         {
             get
             {
-                // divide by the size after worldToLocal so the GPU always tests the unit square
+                // divide by the size after worldToLocal so the gpu only ever tests the unit square
                 Matrix4x4 sizeToUnit = Matrix4x4.Scale(new Vector3(1f / Size.x, 1f / Size.y, 1f));
                 return sizeToUnit * transform.worldToLocalMatrix;
             }
@@ -38,7 +38,7 @@ namespace SpectralPathTracer
 
         public override bool TryGetLight(out GpuLight light, out string problem)
         {
-            Matrix4x4 shapeToWorld = WorldToShape.inverse; // the inverse of what intersection uses so both see the same square
+            Matrix4x4 shapeToWorld = WorldToShape.inverse; // inverse of what intersection uses so both see the same square
 
             light = new GpuLight
             {

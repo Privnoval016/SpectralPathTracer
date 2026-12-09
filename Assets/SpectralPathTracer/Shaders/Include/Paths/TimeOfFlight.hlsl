@@ -10,37 +10,10 @@
 #include "../GpuData.hlsl"
 #include "../SceneData.hlsl"
 #include "../Camera.hlsl"
-#include "../Media.hlsl"
-#include "../Spectrum/TabulatedSpectrum.hlsl"
+#include "PathState.hlsl"
+#include "../Materials/Bsdf.hlsl"
 #include "../Spectrum/SampledSpectrum.hlsl"
 #include "../Spectrum/SampledWavelengths.hlsl"
-
-static const float GROUP_INDEX_STEP = 2.5f; // nm on each side of a wavelength for the index's slope, half the table's spacing
-
-/**
- * <summary>
- * The group index n - lambda dn/dlambda of glass, which sets how fast a pulse crosses it, per lane.
- * </summary>
- * <param name="glass">The glass's material.</param>
- * <param name="wavelengths">The path's wavelengths.</param>
- * <returns>Each lane's group index.</returns>
- */
-SampledSpectrum GroupIndex(GpuMaterial glass, SampledWavelengths wavelengths)
-{
-    SampledSpectrum index = glass.SurfaceParams.xxxx; // glass that doesn't disperse has n_g = n
-#ifdef SPECTRAL
-    if (glass.SurfaceParams.y >= 0.0f)
-    {
-        uint table = (uint)glass.SurfaceParams.y;
-        float4 lambda = wavelengths.Lambda;
-        SampledSpectrum slope = (TabulatedSpectrum(table, lambda + GROUP_INDEX_STEP) - TabulatedSpectrum(table, lambda - GROUP_INDEX_STEP)) / (2.0f * GROUP_INDEX_STEP);
-        index = TabulatedSpectrum(table, lambda) - lambda * slope;
-    }
-#endif
-
-
-    return index;
-}
 
 /**
  * <summary>
@@ -56,7 +29,7 @@ void AddFlightTime(inout GpuPathState path, float distance, SampledWavelengths w
     if (InGlass(path))
     {
         GpuMaterial glass = LoadMaterial(_Materials, path.MediumId);
-        if (glass.Type == MATERIALTYPE_GLASS)
+        if (IsGlass(glass))
             index = GroupIndex(glass, wavelengths);
     }
 

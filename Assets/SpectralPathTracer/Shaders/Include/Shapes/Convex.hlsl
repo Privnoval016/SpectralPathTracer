@@ -7,7 +7,7 @@
 #ifndef SPT_CONVEX_INCLUDED
 #define SPT_CONVEX_INCLUDED
 
-static const float CONVEX_FAR = 1e30f; // stands in for infinity without trusting float infinities
+#include "../Common.hlsl"
 
 /**
  * <summary>
@@ -28,8 +28,8 @@ bool IntersectConvex(StructuredBuffer<float4> planes, float4x4 worldToLocal, uin
     float3 o = mul(worldToLocal, float4(origin, 1.0f)).xyz;
     float3 d = mul(worldToLocal, float4(direction, 0.0f)).xyz;
 
-    float tEnter = -CONVEX_FAR;
-    float tExit = CONVEX_FAR;
+    float tEnter = -FAR_DISTANCE;
+    float tExit = FAR_DISTANCE;
     bool outside = false; // set when a parallel face already rules the ray out
     for (uint i = 0u; i < planeCount; i++)
     {
@@ -66,7 +66,7 @@ float3 ConvexNormal(StructuredBuffer<float4> planes, float4x4 worldToLocal, uint
     float3 local = mul(worldToLocal, float4(position, 1.0f)).xyz;
 
     // on the surface every n . x - h is at most 0 and the face the point lies on is the one at 0
-    float best = -CONVEX_FAR;
+    float best = -FAR_DISTANCE;
     float3 normal = float3(0.0f, 0.0f, 1.0f);
     for (uint i = 0u; i < planeCount; i++)
     {
@@ -78,7 +78,6 @@ float3 ConvexNormal(StructuredBuffer<float4> planes, float4x4 worldToLocal, uint
             normal = plane.xyz;
         }
     }
-
 
     return normalize(mul(transpose(worldToLocal), float4(normal, 0.0f)).xyz); // normals take the inverse transpose
 }

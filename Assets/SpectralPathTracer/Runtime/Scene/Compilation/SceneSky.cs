@@ -12,7 +12,7 @@ namespace SpectralPathTracer
     {
         #region Private Fields
 
-        private readonly SigmoidTable _sigmoidTable; // null when no table is assigned which leaves every spectrum black
+        private readonly SigmoidTable _sigmoidTable; // null when no table is assigned, which makes every spectrum black
         private bool _reportedMultipleSkies;
 
         #endregion

@@ -14,6 +14,9 @@
 #include "LineSpectrum.hlsl"
 #include "RgbSpectrum.hlsl"
 
+Texture2DArray<float4> _AlbedoColors; // linear albedo per texel, one slice per texture
+Texture2DArray<float4> _AlbedoCoefficients; // the same texels as sigmoid coefficients
+
 SamplerState linear_repeat_sampler; // Unity builds this sampler from its name
 
 /**

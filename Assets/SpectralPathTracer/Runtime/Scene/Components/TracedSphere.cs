@@ -13,7 +13,7 @@ namespace SpectralPathTracer
     {
         #region Private Fields
 
-        private const float UniformScaleTolerance = 1e-4f; // the relative gap between scale axes still counted as uniform
+        private const float UniformScaleTolerance = 1e-4f; // how far apart the scale axes can be and still count as uniform
 
         #endregion
 
@@ -27,13 +27,13 @@ namespace SpectralPathTracer
 
         #region Properties
 
+        public override UvMapping Uv => UvMapping.Sphere;
+
         /**
          * <summary>
          * The sphere as a quadric in its own local space: x^2 + y^2 + z^2 - r^2 = 0.
          * </summary>
          */
-        public override UvMapping Uv => UvMapping.Sphere;
-
         public override Matrix4x4 LocalQuadric
         {
             get
@@ -48,7 +48,7 @@ namespace SpectralPathTracer
 
         public override bool TryGetLight(out GpuLight light, out string problem)
         {
-            // a stretch packs uniform points unevenly over a curved surface so only a round sphere can be sampled
+            // a stretched sphere packs points unevenly so only a round one can be sampled
             if (!IsUniform(transform.lossyScale))
             {
                 light = default;

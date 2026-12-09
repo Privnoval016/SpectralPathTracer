@@ -84,4 +84,31 @@ void KeepHeroOnly(inout GpuPathState path)
     path.Flags &= ~(PATHFLAGS_LANE1 | PATHFLAGS_LANE2 | PATHFLAGS_LANE3);
 }
 
+/**
+ * <summary>
+ * Whether a path is inside glass, by the flag its crossings flip.
+ * </summary>
+ * <param name="path">The path.</param>
+ * <returns>True inside glass.</returns>
+ */
+bool InGlass(GpuPathState path)
+{
+    return (path.Flags & PATHFLAGS_IN_GLASS) != 0u;
+}
+
+/**
+ * <summary>
+ * Flips whether a path is inside glass when its bounce crosses the surface.
+ * </summary>
+ * <param name="path">The path, changed in place.</param>
+ * <param name="facing">The surface's normal on the side the path arrived from.</param>
+ * <param name="direction">The bounce's direction.</param>
+ */
+void CrossSurface(inout GpuPathState path, float3 facing, float3 direction)
+{
+    // a bounce to the far side went through the surface
+    if (dot(direction, facing) < 0.0f)
+        path.Flags ^= PATHFLAGS_IN_GLASS;
+}
+
 #endif

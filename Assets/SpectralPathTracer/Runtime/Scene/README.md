@@ -12,11 +12,11 @@ flowchart LR
         emit["Emitter component<br/>on a shape: blackbody, measured,<br/>lines or color light at a luminance"]
     end
 
-    reg["TracedRegistry<br/>enabled shapes and skies,<br/>Version bumps on shape add, remove or edit"]
+    reg["TracedRegistry<br/>enabled shapes and skies,<br/>Version bumps on an object or asset add, remove or edit"]
 
     subgraph FRAME["SceneCompiler.TryUpdate, every frame, in order"]
         skyp["SceneSky<br/>picks the one enabled sky,<br/>refits its spectra when its colors change"]
-        changes["SceneChanges<br/>Version, any transform or<br/>any EmitterState changed?"]
+        changes["SceneChanges<br/>Version, any shape, beam or volume<br/>transform, any EmitterState changed?"]
         build["SceneCompiler.Rebuild<br/>one record per shape"]
         mattab["MaterialTable<br/>deduplicates materials, an emitter<br/>gets its own entry, each Surface packs its BSDF,<br/>spectra and lines into SpectrumPool,<br/>bakes albedo textures (TextureTable)"]
         lighttab["LightTable<br/>each emissive shape's TryGetLight,<br/>warns once for one it can't sample,<br/>pick chances by power (AliasTable)"]
@@ -24,7 +24,7 @@ flowchart LR
     end
 
     subgraph GPU["GPU buffers"]
-        objs["objects<br/>Quadric, WorldToLocal, Type, MaterialIndex,<br/>LightId, MediumIn, MediumOut, PlaneStart, PlaneCount,<br/>MeshNodeStart"]
+        objs["objects<br/>Quadric, WorldToLocal, Type, MaterialIndex,<br/>LightId, PlaneStart, PlaneCount,<br/>MeshNodeStart"]
         ptab["planes<br/>(n, h) per convex face, in local space"]
         meshtab["mesh tables (cp-82)<br/>BVH nodes, triangles as corner indices,<br/>positions and normals in local space"]
         mtab["materials<br/>sigmoid coefficients, Albedo, Emission, Type,<br/>measured table indices"]
@@ -93,9 +93,13 @@ flowchart LR
 | `EmitterState` | Every value an emitter's light depends on, as an equatable struct. Timeline writes fields without `OnValidate`, so the compiler compares these every frame, like transforms. |
 | `UvMapping` | How each shape turns a hit into texture coordinates (the quad's unit square, a sphere's longitude and latitude, a plane repeating once per unit), stored on its GPU object since spheres and planes are both quadrics there. |
 | `TextureTable` | Bakes each readable albedo texture once per version into two `Texture2DArray` slices (linear colors, sigmoid coefficients) at the generated `AlbedoTextures.Size`; an unreadable texture warns once and renders untextured. |
+| `BeamEmitter` | A collimated beam along its forward axis (cp-54). It needs an `Emitter`, whose Strength is the beam's irradiance, and a `Size` for the aperture. It's a light with no shape, so the camera never hits it and `LightTable` adds its `GpuLight` as `LightShape.Beam`. |
+| `Sky` | The scene's environment: zenith, horizon and ground colors. `SkyColors` is the value type the compiler compares and `SceneSky` reads. With no `Sky`, `SkyColors.Default` is used. |
+| `SpectralMaterial` | The material asset: albedo color, an optional measured reflectance or texture, a `Surface` for how it scatters, and an emission color, strength and optional measured spectrum. |
+| `FogVolume` | A unit cube or sphere of homogeneous fog (see below). It registers like a shape but isn't an object, and `VolumeTable` uploads it. |
 | `TracedRegistry` | Static, data only. Moving a transform doesn't bump `Version`, which is why the compiler also compares matrices. |
 | `SceneCompiler` | Runs the parts below in order each frame, builds one object record per shape, and imports every table for the render graph. |
-| `SceneChanges` | Remembers the last build's version, transforms and emitter states, compared exactly, so a slow animation never skips a rebuild. |
+| `SceneChanges` | Remembers the last build's version, the shapes' transforms and emitter states, each beam's transform and emitter state, and each fog volume's transform, compared exactly, so a slow animation never skips a rebuild. |
 | `MaterialTable` | Deduplicates materials into one table (a shape with an emitter gets its own entry). Every color becomes sigmoid coefficients through `SigmoidTable`, each material's `Surface` packs its BSDF type into the entry, and `EmissionAt` evaluates any entry's light on the CPU the way Shade does. |
 | `Surface` | How a material scatters, a `[SerializeReference]` field on `SpectralMaterial` picked from a dropdown (`SubclassPickerDrawer`). `LambertSurface` (also what an empty field means), `MirrorSurface` (cp-41), `GlassSurface` (cp-43; from cp-48 an `IndexModel` (Cauchy, Abbe or catalog Sellmeier) tabulated into the spectrum pool with $n_d$ in `SurfaceParams.x` and the table in `y`, and an absorption distance in `w` for Beer-Lambert color), `ThinFilmSurface` (cp-72, a soap film with air on both sides, its index and thicknesses in `SurfaceParams`), `GratingSurface` (cp-74, a reflective grating, its groove spacing, pattern and order shares in `SurfaceParams`, the direction across its grooves found per hit in `GrooveAcross`) and `MetalSurface` (cp-45, its measured n and k added to the spectrum pool, their table indices in `SurfaceParams.xy`) each write their own part of the GPU entry in `Pack(ref entry, spectra)`, so the table never switches on material kind. |
 | `EmissionResolver` | Turns a material's or an emitter's light into a color and, when it has one, a resampled table or lines. The inspectors' previews call it too, so they can't disagree with the render. |
@@ -106,7 +110,7 @@ flowchart LR
 | `AliasTable` | Turns a list of probabilities into $N$ columns of `{Threshold, Alias}` with Vose's $O(N)$ method and owns their buffer, so the GPU picks in constant time with one random number. |
 | `GrowableBuffer<T>` | A persistent structured buffer that doubles its capacity when an upload outgrows it. |
 | `SceneBuffers` | The tables imported for one frame. `Declare` adds the reads to a pass and `Bind` sets every table that `SceneData.hlsl` declares. |
-| `GpuData/` | The GPU records. `LightId` is the shape's row in the light table, or -1 when it isn't a light. The medium ids stay -1 until media arrive, and a material's table indices are -1 unless it has a measured spectrum. |
+| `GpuData/` | The GPU records. `LightId` is the shape's row in the light table, or -1 when it isn't a light. A material's table indices are -1 unless it has a measured spectrum. |
 
 Emission is front-face only, and a sky with black colors turns the open Cornell box into the classic closed look.
 
@@ -118,14 +122,15 @@ extinction $\sigma_t$ per meter. Volumes aren't objects and are never hit. `Volu
 where the line's parameter is still world distance), clips the interval to the segment, and multiplies the light by
 $e^{-\sum \sigma_i d_i}$. Every segment of every strategy does this: camera and light path bounces, the sky, NEE shadow
 rays, light tracing's connections and joins. With no volumes the factor is exactly 1, so images without fog are
-unchanged. The object fields `MediumIn` and `MediumOut` and the path's `MediumId` stay reserved.
+unchanged. The path's `MediumId` holds the material index of the glass it is inside, which time of flight reads
+(`Paths/TimeOfFlight.hlsl`) to slow the pulse. `ShadeLight` sets it whenever a bounce enters glass.
 
 ### Scattering (cp-63)
 
 A volume's Albedo is the share of extinction that scatters, $\sigma_s = \text{Albedo}\,\sigma_t$, and Anisotropy is its
 Henyey-Greenstein $g$. Every path segment, camera or light, samples where the fog first scatters it (`SampleScatter`): each
 volume draws its own exponential distance $t_0 - \ln(1-u)/\sigma_s$ inside its interval, and the earliest wins, which is
-exactly the combined fog even where volumes overlap. Absorption stays analytic (`Attenuation` with absorption only), so a
+exactly the combined fog even where volumes overlap. Absorption stays analytic (`Transmittance` and `OpticalDepths`), so a
 scattering path is weighted by $e^{-\sigma_a t}$ and fog with albedo 0 never scatters, exactly as in cp-62. A point where a
 path scatters is a vertex like a surface: `Paths/Scatterer.hlsl` gives NEE, light tracing's camera connections, joins and the
 MIS recursion one interface for both (the BSDF or the phase function, $|\cos|$ or 1, an offset origin or the point itself).
@@ -135,7 +140,7 @@ free-flight distance pdfs, as pbrt's BDPT does; every strategy uses the same wei
 ### Fog and glass (cp-63a, cp-67)
 
 A path's `PathFlags.InGlass` flips whenever a bounce crosses a surface (`CrossSurface`), and free flight and absorption
-skip fog while it's set (`SamplePathScatter`, `PathAbsorption`). A fog volume can then overlap glass without filling it.
+skip fog while it's set (`SamplePathScatter`, `PathFlightWeight`). A fog volume can then overlap glass without filling it.
 Shadow rays, camera connections and joins can't pass through glass, so they never need the flag.
 
 ### Spectral fog (cp-64)

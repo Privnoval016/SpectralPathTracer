@@ -13,14 +13,14 @@ namespace SpectralPathTracer
     [StructLayout(LayoutKind.Sequential)]
     public struct FrameConstants
     {
-        // names match the shader uniforms and each group of fields fills one 16 byte register
+        // names match the shader uniforms, each group of fields fills one 16 byte register
         public Matrix4x4 _CameraToWorld; // bytes 0 to 63 (four registers)
 
         public float _TanHalfFov; // 64
         public float _AspectRatio; // 68
         public Vector2 _OutputScale; // 72 to 79
 
-        // float4 because Metal pads a float3 to 16 bytes and would shift every field after it
+        // float4 because Metal pads a float3 to 16 bytes and shifts every field after it (thanks metal)
         public Vector4 _SkyZenithColor; // 80 to 95
         public Vector4 _SkyHorizonColor; // 96 to 111
         public Vector4 _SkyGroundColor; // 112 to 127
@@ -65,5 +65,68 @@ namespace SpectralPathTracer
         public uint _PulseAtCamera; // 284, 1 to count the last leg to the camera
 
         // size = 288, a multiple of 16
+
+        /**
+         * <summary>
+         * Packs this frame's values into the layout the shaders read.
+         * </summary>
+         * <param name="renderParams">This frame's parameters.</param>
+         * <param name="sky">The compiled sky, in colors and spectra.</param>
+         * <param name="settings">The settings that carry exposure, overlays and the split axis.</param>
+         * <param name="splitPosition">Where the split divider sits, with any override applied.</param>
+         * <param name="probePixel">The pixel the path inspector records, or 0xFFFFFFFF for none.</param>
+         * <returns>This frame's constants.</returns>
+         */
+        public static FrameConstants From(in RenderParams renderParams, SceneSky sky, PathTracerSettings settings, float splitPosition, uint probePixel)
+        {
+            return new FrameConstants
+            {
+                _CameraToWorld = renderParams.Camera.CameraToWorld,
+                _TanHalfFov = renderParams.Camera.TanHalfFov,
+                _AspectRatio = renderParams.Camera.AspectRatio,
+                _OutputScale = renderParams.OutputScale,
+
+                _SkyZenithColor = sky.Colors.Zenith.linear,
+                _SkyHorizonColor = sky.Colors.Horizon.linear,
+                _SkyGroundColor = sky.Colors.Ground.linear,
+
+                _SkyZenithSpectrum = sky.ZenithSpectrum,
+                _SkyHorizonSpectrum = sky.HorizonSpectrum,
+                _SkyGroundSpectrum = sky.GroundSpectrum,
+
+                _MaxBounces = (uint)renderParams.MaxBounces,
+                _PixelJitter = renderParams.PixelJitter ? 1u : 0u,
+                _RussianRoulette = renderParams.RussianRoulette ? 1u : 0u,
+
+                _Aov = (uint)renderParams.Aov,
+                _DepthRange = renderParams.DepthRange,
+                _NoiseDimension = (uint)renderParams.NoiseDimension,
+
+                _ExposureScale = Mathf.Pow(2f, settings.Exposure),
+                _ApplyExposure = renderParams.Aov == Aov.None ? 1u : 0u, // AOVs are data with fixed encodings so they skip exposure
+                _ShowGrayRamp = settings.ShowGrayRamp ? 1u : 0u,
+                _ShowSpectrumStrip = settings.ShowSpectrumStrip ? 1u : 0u,
+                _AccumulatesXyz = renderParams.Spectral && !renderParams.SplitScreen && renderParams.Aov == Aov.None && renderParams.LockedWavelength == 0f ? 1u : 0u, // aovs stay as they are
+
+                _SplitPosition = splitPosition,
+                _SplitScreen = !renderParams.SplitScreen ? 0u : settings.SplitAxis == SplitAxis.Horizontal ? 2u : 1u,
+
+                // only set while a spectral image is drawn so Display can tell the locked image by it
+                _LockedWavelength = renderParams.Spectral || renderParams.SplitScreen ? renderParams.LockedWavelength : 0f,
+                _StratifyWavelengths = renderParams.StratifyWavelengths ? 1u : 0u,
+                _Upsampling = (uint)renderParams.Upsampling,
+                _LightSelection = (uint)renderParams.LightSelection,
+                _ProbePixel = probePixel,
+                _MaxLightVertices = (uint)renderParams.MaxLightVertices,
+                _Mis = renderParams.Mis ? 1u : 0u,
+                _ViewLightVertices = (uint)renderParams.StrategyView.x,
+                _ViewCameraVertices = (uint)renderParams.StrategyView.y,
+                _ViewWeighted = renderParams.StrategyViewWeighted ? 1u : 0u,
+                _Pulse = renderParams.Pulse.On ? 1u : 0u,
+                _PulseElapsed = renderParams.Pulse.Elapsed,
+                _PulseWindow = renderParams.Pulse.Window,
+                _PulseAtCamera = renderParams.Pulse.AtCamera ? 1u : 0u
+            };
+        }
     }
 }

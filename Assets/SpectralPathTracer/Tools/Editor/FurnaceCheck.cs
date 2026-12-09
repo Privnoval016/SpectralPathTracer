@@ -1,4 +1,3 @@
-using System;
 using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -6,7 +5,7 @@ using Object = UnityEngine.Object;
 namespace SpectralPathTracer
 {
     // in a uniform sky of 1 every lossless material reads exactly 1 at any sample count so after a change
-    // anything else in the furnace means a weight, a pdf or a leak is wrong
+    // anything else in the furnace means a weight, a pdf or a leak is busted
     public static class FurnaceCheck
     {
         /**

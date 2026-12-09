@@ -13,15 +13,11 @@ struct GpuObject
     int Type;
     int MaterialIndex;
     int LightId;
-    int MediumIn;
-    int MediumOut;
     int UvMapping;
     int PlaneStart;
     int PlaneCount;
     int MeshNodeStart;
     int Padding0;
-    int Padding1;
-    int Padding2;
 };
 
 

@@ -1,8 +1,8 @@
 # Color pipeline
 
 Every color in the renderer starts as something an artist picked or a lab measured and ends as a pixel on an sRGB
-screen. In between it passes through a few color spaces, and each step between them is one fixed transformation.
-RGB mode carries three numbers per path. Spectral mode carries radiance at sampled wavelengths and turns it into color
+screen. In between it passes through a few color spaces, and each step from one to the next is a fixed transformation.
+RGB mode carries three numbers per path. Spectral mode carries radiance at sampled wavelengths and converts it to color
 only at the end, through CIE XYZ.
 
 ## The color spaces
@@ -15,7 +15,7 @@ only at the end, through CIE XYZ.
 | Encoded sRGB | linear sRGB through the sRGB transfer curve, for 8-bit storage and screens | no | the color picker, PNGs, the camera target |
 | CIELAB | XYZ relative to the D65 white, through cube roots; distance is visible difference | no | only the offline fit, to measure error |
 
-D65 shows up twice: as a light (the spectrum of white light in spectral mode) and as a white point (the color sRGB
+D65 plays two roles. It is a light (the spectrum of white light in spectral mode) and a white point (the color sRGB
 maps to (1, 1, 1) and CIELAB measures against).
 
 ## From authoring to the screen
@@ -88,7 +88,7 @@ HLSL include. Both read the C# tables in `Cie`, so the CPU and the GPU use the s
 
 | Step | Formula | Code |
 |---|---|---|
-| Decode encoded sRGB | $c \le 0.04045:\ c/12.92$, else $\left(\frac{c + 0.055}{1.055}\right)^{2.4}$ | `Color.linear` in `SceneCompiler` |
+| Decode encoded sRGB | $c \le 0.04045:\ c/12.92$, else $\left(\frac{c + 0.055}{1.055}\right)^{2.4}$ | `Color.linear` in `MaterialTable`, `EmissionResolver` and `SceneSky` |
 | Spectrum to XYZ | $\mathrm{XYZ} = \int L(\lambda)\,\big(\bar x, \bar y, \bar z\big)(\lambda)\,d\lambda \,/\, \int \bar y\,d\lambda$ | `Cie.MatchingFunctions`, `MatchingFunctions` in `Cie.hlsl` |
 | Wavelength pdf | $p_i = w_i / (0.02 \sum w)$ per nm in 0.02 nm bins, $w = 0.99\,[(1 - \alpha)\,v/\sum v + \alpha\,\ell/\sum \ell] + 0.01/470$, eye $v = \bar x + \bar y + \bar z$, light $\ell = L\,(\bar x + \bar y + \bar z)$ | `WavelengthDistribution`, `SampleWavelengthCdf` |
 | One sample's XYZ | $\frac{1}{4}\sum_i L(\lambda_i)\,\bar{\mathbf x}(\lambda_i)/p(\lambda_i) \,/\, \int \bar y$ | `SpectrumToColor` in `SampledSpectrum.hlsl` |
@@ -111,34 +111,35 @@ HLSL include. Both read the C# tables in `Cie`, so the CPU and the GPU use the s
 
 - White stays white. A white wall is a flat reflectance of 1, a white light is D65 at $Y = 1$, and the two together
   come out sRGB (1, 1, 1). The furnaces check this in both modes.
-- The sums in spectral mode are XYZ and stay signed in sRGB terms: a single wavelength is outside the sRGB gamut, so
+- The sums in spectral mode are XYZ and stay signed in sRGB terms. A single wavelength is outside the sRGB gamut, so
   only the average over many samples is a displayable color. Only Display clamps.
-- In split screen both paths above run every wave: the RGB sums go to the first buffer, the XYZ sums to the second, and
-  Display converts only the spectral side.
+- In split screen both paths above run every wave. The RGB sums go to the first buffer and the XYZ sums to the second,
+  and Display converts only the spectral side.
 - A locked wavelength skips the XYZ step: Resolve sums $L(\lambda_0)$ as gray, and Display multiplies by the
   wavelength's tint, the strip's gamut-mapped color scaled so its brightest channel is 1.
 - Exact white and black albedos snap to flat spectra of 1 and 0 (a sigmoid with $c_2 = \pm 10^4$), since the fitted
   white only reaches 0.99986, which the locked furnace exposed.
-- An `Emitter`'s light has luminance $Y$ equal to its Strength whatever its kind, temperature or color, and RGB mode
-  uses the color its spectrum integrates to, so the light itself matches across modes and only bounces differ.
-- Lines are never read at whole nanometres: the table integrates each one into its bins with `erf`, and they must be
+- An `Emitter`'s light has luminance $Y$ equal to its Strength whatever its kind, temperature or color. RGB mode uses
+  the color its spectrum integrates to, so the light itself matches across modes and only the bounces differ.
+- Lines are never read at whole nanometres. The table integrates each one into its bins with `erf`, and each must be
   at least 0.05 nm wide (2.5 bins). The bin count is the generated `WavelengthBins` enum, read by C# and the shader.
-- The wavelength pdf may have any shape as long as it is positive wherever light can be seen, which the eye's half
-  and the 1% floor guarantee, and every sample divides by the probability of the bin it was drawn from. Changing Light
-  Share or stratification changes the noise, never the converged image.
+- The wavelength pdf may have any shape as long as it is positive wherever light can be seen. The eye's half and the
+  1% floor guarantee that, and every sample divides by the probability of the bin it was drawn from. Changing Light
+  Share or stratification changes the noise and leaves the converged image the same.
 - The Upsampling setting changes how every RGB color (albedos, textures, color lights, the sky) becomes a spectrum.
-  Smits and box spectra are computed from linear RGB on the GPU, the sigmoid from its baked coefficients; lights stay
-  shape times D65, so white is D65 under every method.
-- A textured albedo is baked once per texture version: linear colors for RGB mode (filtered by the hardware, since
-  linear RGB averages correctly) and sigmoid coefficients for spectral mode (point-loaded and blended after evaluation).
+  Smits and box spectra are computed from linear RGB on the GPU, and the sigmoid from its baked coefficients. Lights
+  stay shape times D65, so white is D65 under every method.
+- A textured albedo is baked once per texture version. RGB mode gets linear colors, filtered by the hardware since
+  linear RGB averages correctly. Spectral mode gets sigmoid coefficients, point-loaded and blended after evaluation.
   A texture wins over a measured reflectance, which wins over the fitted picker color.
 - Every spectral inspector draws its spectrum through the same code the renderer uses (`ResolvedEmission.At`,
   `EmissionResolver.EmitterEmission`), and the measured datasets' sources are listed in `Data/Spectra/README.md`.
-- Metamers match their originals under D65 because RGB mode bakes every measured material under D65, so the RGB
-  renderer can never separate them. Rebuild them from their `MetamerRecipe` after changing the originals or the lamp.
-- AOVs are data, not light. Resolve accumulates them as they are, and Display skips the XYZ conversion for them.
+- Metamers match their originals under D65. RGB mode bakes every measured material under D65, so the RGB renderer
+  can never separate them. Rebuild them from their `MetamerRecipe` after changing the originals or the lamp.
+- AOVs are data and carry no light. Resolve accumulates them as they are, and Display skips the XYZ conversion for them.
 - `Cie` (C#) is the single source of the CIE data. Regenerate `CieTables.hlsl` with Tools > Spectral Path Tracer >
   Generate CIE Shader Table after changing it, and rebuild the sigmoid table with Build Sigmoid Table after changing
   the fit.
 
-The checkpoint devlogs cp-25, cp-26, cp-29, cp-30, cp-31, cp-32, cp-33 and cp-34 in `Docs/Checkpoints` explain the math step by step.
+The checkpoint devlogs cp-25, cp-26, cp-29, cp-30, cp-31, cp-32, cp-33 and cp-34 in `Docs/Checkpoints` walk through the
+math step by step.

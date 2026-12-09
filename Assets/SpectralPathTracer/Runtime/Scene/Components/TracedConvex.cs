@@ -13,7 +13,7 @@ namespace SpectralPathTracer
         #region Properties
 
         public override ShapeType Type => ShapeType.Convex;
-        public override UvMapping Uv => UvMapping.Quad; // no face mapping yet so faces fall back to local xy
+        public override UvMapping Uv => UvMapping.Quad; // no face mapping yet so faces just use local xy
 
         #endregion
 

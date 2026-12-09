@@ -116,7 +116,7 @@ namespace SpectralPathTracer
             UpdateAccumulation(renderParams, sceneChanged);
             bool accumulating = !_settings.Paused && (TargetSamples == 0 || _sampleCount < TargetSamples);
 
-            BufferHandle constants = _constants.Record(renderGraph, BuildConstants(renderParams));
+            BufferHandle constants = _constants.Record(renderGraph, FrameConstants.From(renderParams, _sceneCompiler.Sky, _settings, SplitPosition, PathProbe.PixelIndex(renderParams.RenderSize)));
             var frame = new FrameContext(renderParams, constants, renderParams.Spectral);
 
             // without split screen the second image is the first buffer again so Display always has two to bind
@@ -235,65 +235,6 @@ namespace SpectralPathTracer
 
         /**
          * <summary>
-         * Packs this frame's values into the layout the shaders read.
-         * </summary>
-         * <param name="renderParams">This frame's parameters.</param>
-         * <returns>This frame's constants.</returns>
-         */
-        private FrameConstants BuildConstants(in RenderParams renderParams)
-        {
-            return new FrameConstants
-            {
-                _CameraToWorld = renderParams.Camera.CameraToWorld,
-                _TanHalfFov = renderParams.Camera.TanHalfFov,
-                _AspectRatio = renderParams.Camera.AspectRatio,
-                _OutputScale = renderParams.OutputScale,
-
-                _SkyZenithColor = _sceneCompiler.Sky.Colors.Zenith.linear,
-                _SkyHorizonColor = _sceneCompiler.Sky.Colors.Horizon.linear,
-                _SkyGroundColor = _sceneCompiler.Sky.Colors.Ground.linear,
-
-                _SkyZenithSpectrum = _sceneCompiler.Sky.ZenithSpectrum,
-                _SkyHorizonSpectrum = _sceneCompiler.Sky.HorizonSpectrum,
-                _SkyGroundSpectrum = _sceneCompiler.Sky.GroundSpectrum,
-
-                _MaxBounces = (uint)renderParams.MaxBounces,
-                _PixelJitter = renderParams.PixelJitter ? 1u : 0u,
-                _RussianRoulette = renderParams.RussianRoulette ? 1u : 0u,
-
-                _Aov = (uint)renderParams.Aov,
-                _DepthRange = renderParams.DepthRange,
-                _NoiseDimension = (uint)renderParams.NoiseDimension,
-
-                _ExposureScale = Mathf.Pow(2f, _settings.Exposure),
-                _ApplyExposure = renderParams.Aov == Aov.None ? 1u : 0u, // AOVs are data with fixed encodings so they skip exposure
-                _ShowGrayRamp = _settings.ShowGrayRamp ? 1u : 0u,
-                _ShowSpectrumStrip = _settings.ShowSpectrumStrip ? 1u : 0u,
-                _AccumulatesXyz = renderParams.Spectral && !renderParams.SplitScreen && renderParams.Aov == Aov.None && renderParams.LockedWavelength == 0f ? 1u : 0u, // aovs stay as they are
-
-                _SplitPosition = SplitPosition,
-                _SplitScreen = !renderParams.SplitScreen ? 0u : _settings.SplitAxis == SplitAxis.Horizontal ? 2u : 1u,
-
-                // only set while a spectral image is drawn so Display can tell the locked image by it
-                _LockedWavelength = renderParams.Spectral || renderParams.SplitScreen ? renderParams.LockedWavelength : 0f,
-                _StratifyWavelengths = renderParams.StratifyWavelengths ? 1u : 0u,
-                _Upsampling = (uint)renderParams.Upsampling,
-                _LightSelection = (uint)renderParams.LightSelection,
-                _ProbePixel = PathProbe.PixelIndex(renderParams.RenderSize),
-                _MaxLightVertices = (uint)renderParams.MaxLightVertices,
-                _Mis = renderParams.Mis ? 1u : 0u,
-                _ViewLightVertices = (uint)renderParams.StrategyView.x,
-                _ViewCameraVertices = (uint)renderParams.StrategyView.y,
-                _ViewWeighted = renderParams.StrategyViewWeighted ? 1u : 0u,
-                _Pulse = renderParams.Pulse.On ? 1u : 0u,
-                _PulseElapsed = renderParams.Pulse.Elapsed,
-                _PulseWindow = renderParams.Pulse.Window,
-                _PulseAtCamera = renderParams.Pulse.AtCamera ? 1u : 0u
-            };
-        }
-
-        /**
-         * <summary>
          * Records as many waves as fit in the frame budget, continuing from the scheduler's cursor.
          * </summary>
          * <param name="renderGraph">The render graph recording this frame.</param>
@@ -364,7 +305,7 @@ namespace SpectralPathTracer
             // depth 0 is the camera ray's hit so N bounces take N + 1 passes
             for (int depth = 0; depth <= cameraDepths; depth++)
             {
-                _intersectStage.Record(renderGraph, frame, paths, scene, depth);
+                _intersectStage.Record(renderGraph, paths, scene, depth);
 
                 // before Shade moves the ray and the MIS numbers past this vertex
                 if (lightPhase && frame.Params.Mis && depth + 1 < frame.MaxBounces)
@@ -404,7 +345,7 @@ namespace SpectralPathTracer
             // depth counts vertices from the first hit and the queues count bounces from 0
             for (int depth = 1; depth <= frame.Params.MaxLightVertices; depth++)
             {
-                _intersectStage.Record(renderGraph, frame, lightPaths, scene, depth - 1);
+                _intersectStage.Record(renderGraph, lightPaths, scene, depth - 1);
                 _shadeLightStage.Record(renderGraph, frame, lightPaths, vertices, scene, depth);
                 _connectStage.Record(renderGraph, lightPaths, vertices, scene, splats, _sampleCount, depth);
 

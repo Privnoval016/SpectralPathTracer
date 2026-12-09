@@ -1,6 +1,6 @@
 /**
  * <summary>
- * Picking a light and a point on it, with the pdfs next-event estimation divides by.
+ * Picking a light and a point on it for next-event estimation, and starting light paths from the lamps.
  * </summary>
  */
 

@@ -54,7 +54,7 @@ namespace SpectralPathTracer
             float[] c = Glass == CatalogGlass.Custom ? Coefficients : Catalog[(int)Glass];
             float l2 = lambda * 0.001f * lambda * 0.001f;
 
-            // each term is one resonance of the glass's electrons, two in the ultraviolet and one in the infrared
+            // each term is one resonance of the glass's electrons, two in the uv and one in the infrared
             float n2 = 1f;
             for (int i = 0; i < 3; i++)
                 n2 += c[i] * l2 / (l2 - c[i + 3]);

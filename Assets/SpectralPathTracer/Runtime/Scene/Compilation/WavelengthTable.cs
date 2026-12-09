@@ -16,7 +16,7 @@ namespace SpectralPathTracer
         private readonly GrowableBuffer<float> _cdf = new GrowableBuffer<float>("PathTracerWavelengthCdf");
         private readonly float[] _visualWeights = WavelengthDistribution.VisualWeights(); // the eye's part never changes
         private float _lightShare = -1f; // nothing uploaded yet
-        private readonly List<Vector4> _lines = new List<Vector4>(); // every line present in the scene integrated into the distribution
+        private readonly List<Vector4> _lines = new List<Vector4>(); // every line in the scene, folded into the distribution
 
         #endregion
 
@@ -70,7 +70,7 @@ namespace SpectralPathTracer
             float d65Scale = Cie.D65Scale();
             lines.Clear();
 
-            // every shape's emission and the sky at each nm
+            // every shape's emission plus the sky at each nm
             var light = new float[Cie.SampleCount];
             foreach (GpuObject gpuObject in objects)
                 AddEmission(light, lines, materials, gpuObject.MaterialIndex, d65Scale);

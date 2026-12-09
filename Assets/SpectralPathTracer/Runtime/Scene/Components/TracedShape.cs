@@ -50,7 +50,7 @@ namespace SpectralPathTracer
         public virtual bool TryGetLight(out GpuLight light, out string problem)
         {
             light = default;
-            problem = null; // shapes like planes can never be lights so there is nothing to report
+            problem = null; // planes can never be lights so nothing to report
             return false;
         }
 

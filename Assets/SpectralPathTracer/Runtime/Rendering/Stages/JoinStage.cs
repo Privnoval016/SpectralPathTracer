@@ -78,9 +78,9 @@ namespace SpectralPathTracer
             builder.UseBuffer(vertices.Vertices, AccessFlags.Read);
             scene.Declare(builder);
             builder.UseBuffer(frame.Constants, AccessFlags.Read);
-            builder.AllowGlobalStateModification(true); // the keyword is state on the shader, outside the graph's resources
+            builder.AllowGlobalStateModification(true); // the keyword lives on the shader, outside the graph's resources
 
-            // static to reject captured variables from the outer scope
+            // static so it cant grab variables from outside
             builder.SetRenderFunc(static (PassData data, ComputeGraphContext context) =>
             {
                 var cmd = context.cmd;
@@ -92,7 +92,7 @@ namespace SpectralPathTracer
                 cmd.SetComputeBufferParam(data.Shader, data.Kernel, ShaderIDs.QueueInID, data.QueueIn);
                 cmd.SetComputeBufferParam(data.Shader, data.Kernel, ShaderIDs.CountersID, data.Counters);
                 cmd.SetComputeIntParam(data.Shader, ShaderIDs.QueueInOffsetID, data.QueueInOffset);
-                cmd.SetComputeBufferParam(data.Shader, data.Kernel, ShaderIDs.StoredLightVerticesID, data.Vertices);
+                cmd.SetComputeBufferParam(data.Shader, data.Kernel, ShaderIDs.LightVerticesReadID, data.Vertices);
                 data.Scene.Bind(cmd, data.Shader, data.Kernel);
                 SetFrameConstants(cmd, data.Shader, data.Constants);
                 cmd.DispatchCompute(data.Shader, data.Kernel, data.Args, 0); // the group count comes from the GPU

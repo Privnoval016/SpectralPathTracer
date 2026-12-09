@@ -24,6 +24,7 @@
 #include "../Include/Media.hlsl"
 #include "../Include/Paths/Scatterer.hlsl"
 #include "../Include/Paths/TimeOfFlight.hlsl"
+#include "../Include/Paths/Bounce.hlsl"
 
 uint _Depth; // from 1 at the light path's first hit
 RWStructuredBuffer<GpuRay> _Rays;
@@ -39,11 +40,90 @@ uint2 _Resolution;
 RWStructuredBuffer<GpuSplatRay> _SplatRays;
 
 // a ShadeLight with one more buffer silently writes nothing on Metal
-StructuredBuffer<GpuLightVertex> _StoredLightVertices;
+StructuredBuffer<GpuLightVertex> _LightVerticesRead;
 RWByteAddressBuffer _LightSums; // per depth, what the light paths carry there
 uint _RayCount;
 uint _WaveStart;
 uint _SampleIndex;
+
+/**
+ * <summary>
+ * Stores a light path's vertex, and when it isn't a mirror or glass sends some of its light straight to the camera.
+ * </summary>
+ * <param name="path">The light path.</param>
+ * <param name="ray">The ray that reached the vertex.</param>
+ * <param name="hit">The ray's hit record.</param>
+ * <param name="scatterer">The surface or point in fog.</param>
+ * <param name="surface">The surface hit, read only when the scatterer is a surface.</param>
+ * <param name="volumeIndex">The fog volume, read only in fog.</param>
+ * <param name="wavelengths">The path's wavelengths.</param>
+ * <param name="slot">The path's slot.</param>
+ */
+void StoreAndConnect(GpuPathState path, GpuRay ray, GpuHit hit, Scatterer scatterer, SurfaceHit surface, uint volumeIndex, SampledWavelengths wavelengths, uint slot)
+{
+    bool inFog = scatterer.InFog;
+
+    // after the hit and before the bounce which a join replaces
+    if (inFog)
+        StoreFogVertex(_LightVertices, slot, _Depth, scatterer.Position, volumeIndex, -ray.Direction, path);
+    else
+        StoreLightVertex(_LightVertices, slot, _Depth, surface, hit, -ray.Direction, path);
+
+    // a diffuse vertex sends some of its light straight to the camera
+    if (inFog || !IsDelta(surface.Material))
+    {
+        float3 toCamera = normalize(CameraRayOrigin() - scatterer.Position);
+        SampledSpectrum f = ScatterValue(scatterer, wavelengths, ray.Direction, toCamera);
+        if (_Mis != 0u)
+            f *= ViewedWeight(CameraConnectionWeight(path, CameraPdfArea(scatterer.Position, scatterer.Facing, inFog), ScatterReversePdf(scatterer, ray.Direction, toCamera)), _Depth + 1u, 1u);
+
+        // Connect skips rays stamped with an older depth
+        GpuSplatRay splat;
+        if (BuildSplatRay(scatterer.Position, scatterer.Facing, inFog, path.Throughput * f * PulseGate(path, scatterer.Position), path, wavelengths, _Resolution, _Depth, splat))
+            _SplatRays[slot] = splat;
+    }
+}
+
+/**
+ * <summary>
+ * Samples a light path's next bounce and queues it, or finishes the path.
+ * </summary>
+ * <param name="path">The light path, changed in place.</param>
+ * <param name="ray">The ray that reached the vertex.</param>
+ * <param name="scatterer">The surface or point in fog.</param>
+ * <param name="surface">The surface hit, read only when the scatterer is a surface.</param>
+ * <param name="wavelengths">The path's wavelengths.</param>
+ * <param name="pixel">The output pixel whose stream seeds the draws.</param>
+ * <param name="slot">The path's slot.</param>
+ */
+void ContinueLightPath(inout GpuPathState path, GpuRay ray, Scatterer scatterer, SurfaceHit surface, SampledWavelengths wavelengths, uint2 pixel, uint slot)
+{
+    if (_Depth >= _MaxLightVertices)
+    {
+        Finish(path);
+        return;
+    }
+
+    float2 u = float2(SampleLightStream(pixel, path.SampleIndex, _Depth, SLOT_BSDF_U),
+                      SampleLightStream(pixel, path.SampleIndex, _Depth, SLOT_BSDF_V));
+    float3 direction = SampleOnward(path, ray, scatterer, surface, wavelengths, u, true);
+
+    // from the second hit, the same point camera paths start at
+    bool continues = any(path.Throughput > 0.0f);
+    if (continues && _RussianRoulette != 0u && _Depth >= 2u)
+        continues = SurvivesRouletteFrom(path.Throughput, path.Radiance, SampleLightStream(pixel, path.SampleIndex, _Depth, SLOT_RUSSIAN_ROULETTE));
+
+    if (continues)
+    {
+        StoreRay(_Rays, slot, LeavingRay(ray, scatterer, surface, direction));
+        Enqueue(_QueueOut, _Counters, _QueueOutOffset, slot);
+    }
+    else
+    {
+        EndLightVertices(_LightVertices, slot, _Depth + 1u);
+        Finish(path); // out of light, or stopped by roulette
+    }
+}
 
 /**
  * <summary>
@@ -70,7 +150,7 @@ void ShadeLight(uint3 id : SV_DispatchThreadID)
     uint2 pixel = OutputPixel(ray.Pixel);
 
     // fog may scatter the light before it reaches the hit
-    float reach = hit.Hit != 0u ? hit.T : ESCAPE_DISTANCE;
+    float reach = hit.Hit != 0u ? hit.T : FAR_DISTANCE;
     float distance;
     uint volumeIndex;
     bool inFog = SamplePathScatter(path, ray.Origin, ray.Direction, reach, pixel, BounceDimension(_Depth, SLOT_FREE_FLIGHT) | (STREAM_LIGHT << DIMENSION_STREAM_SHIFT), wavelengths, distance, volumeIndex);
@@ -79,96 +159,28 @@ void ShadeLight(uint3 id : SV_DispatchThreadID)
     {
         EndLightVertices(_LightVertices, slot, _Depth);
         Finish(path); // light leaving the scene reaches no camera
-    }
-    else
-    {
-        SurfaceHit surface = BuildSurfaceHit(ray, hit);
-        Scatterer scatterer = SurfaceScatterer(surface);
-        if (inFog)
-            scatterer = FogScatterer(ray.Origin + distance * ray.Direction, _Volumes[volumeIndex]);
-        path.Throughput *= PathFlightWeight(path, ray.Origin, ray.Direction, distance, inFog, volumeIndex, wavelengths); // the fog up to the vertex, its distance sampled
-        AddFlightTime(path, distance, wavelengths);
-
-        // light crossing absorbing glass fades with the distance it traveled inside
-        if (!inFog && !surface.FrontFace && IsAbsorbing(surface.Material))
-            path.Throughput *= GlassTransmittance(surface.Material, surface.Uv, wavelengths, hit.T);
-
-        // next-event estimation's pdf of the lamp point needs the first hit
-        float cosHit = ScatterCosine(scatterer, ray.Direction);
-        if (_Mis != 0u && _Depth == 1u)
-            MisFirstLightHit(path, DrawLightEmission(pixel, path.SampleIndex, wavelengths), scatterer.Position, distance, cosHit);
-        else if (_Mis != 0u)
-            MisHit(path, distance, cosHit, false);
-
-        // after the hit and before the bounce which a join replaces
-        if (inFog)
-            StoreFogVertex(_LightVertices, slot, _Depth, scatterer.Position, volumeIndex, -ray.Direction, path);
-        else
-            StoreLightVertex(_LightVertices, slot, _Depth, surface, hit, -ray.Direction, path);
-
-        // a diffuse vertex sends some of its light straight to the camera
-        if (inFog || !IsDelta(surface.Material))
-        {
-            float3 toCamera = normalize(CameraRayOrigin() - scatterer.Position);
-            SampledSpectrum f = ScatterValue(scatterer, wavelengths, ray.Direction, toCamera);
-            if (_Mis != 0u)
-                f *= ViewedWeight(CameraConnectionWeight(path, CameraPdfArea(scatterer.Position, scatterer.Facing, inFog), ScatterReversePdf(scatterer, ray.Direction, toCamera)), _Depth + 1u, 1u);
-
-            // Connect skips rays stamped with an older depth
-            GpuSplatRay splat;
-            if (BuildSplatRay(scatterer.Position, scatterer.Facing, inFog, path.Throughput * f * PulseGate(path, scatterer.Position), path, wavelengths, _Resolution, _Depth, splat))
-                _SplatRays[slot] = splat;
-        }
-
-        if (_Depth < _MaxLightVertices)
-        {
-            float2 u = float2(SampleLightStream(pixel, path.SampleIndex, _Depth, SLOT_BSDF_U),
-                              SampleLightStream(pixel, path.SampleIndex, _Depth, SLOT_BSDF_V));
-
-            // a phase function is sampled exactly so its weight is 1
-            float3 direction = SampleHenyeyGreenstein(ray.Direction, scatterer.Anisotropy, u);
-            if (inFog && _Mis != 0u)
-            {
-                float phasePdf = ScatterPdf(scatterer, ray.Direction, direction);
-                MisBounce(path, 1.0f, phasePdf, phasePdf, false);
-            }
-
-            if (!inFog)
-            {
-                BsdfSample bsdf = SampleBsdf(surface.Material, surface.Uv, surface.Facing, surface.FrontFace, ray.Direction, wavelengths, u, true, surface.Across);
-                if (_Mis != 0u)
-                    MisBounce(path, abs(dot(surface.Facing, bsdf.Direction)), bsdf.Pdf, PdfBsdf(surface.Material, surface.Facing, -ray.Direction), IsDelta(surface.Material));
-
-                // past dispersive glass only the hero's direction is right so the other wavelengths end here
-                if (bsdf.SingleLane)
-                    KeepHeroOnly(path);
-                path.Throughput *= bsdf.Weight;
-                direction = bsdf.Direction;
-                CrossSurface(path, surface.GeometricFacing, direction);
-                if (InGlass(path))
-                    path.MediumId = surface.MaterialIndex; // which glass sets the pulse's speed inside
-            }
-
-            // from the second hit, the same point camera paths start at
-            bool continues = any(path.Throughput > 0.0f);
-            if (continues && _RussianRoulette != 0u && _Depth >= 2u)
-                continues = SurvivesRouletteFrom(path.Throughput, path.Radiance, SampleLightStream(pixel, path.SampleIndex, _Depth, SLOT_RUSSIAN_ROULETTE));
-
-            if (continues)
-            {
-                StoreRay(_Rays, slot, LeavingRay(ray, scatterer, surface, direction));
-                Enqueue(_QueueOut, _Counters, _QueueOutOffset, slot);
-            }
-            else
-            {
-                EndLightVertices(_LightVertices, slot, _Depth + 1u);
-                Finish(path); // out of light, or stopped by roulette
-            }
-        }
-        else
-            Finish(path);
+        StorePath(_LightPaths, slot, path);
+        return;
     }
 
+    SurfaceHit surface = BuildSurfaceHit(ray, hit);
+    Scatterer scatterer = SurfaceScatterer(surface);
+    if (inFog)
+        scatterer = FogScatterer(ray.Origin + distance * ray.Direction, _Volumes[volumeIndex]);
+    path.Throughput *= PathFlightWeight(path, ray.Origin, ray.Direction, distance, inFog, volumeIndex, wavelengths); // the fog up to the vertex, its distance sampled
+    AddFlightTime(path, distance, wavelengths);
+    if (!inFog)
+        AbsorbInGlass(path, surface, wavelengths, hit.T);
+
+    // next-event estimation's pdf of the lamp point needs the first hit
+    float cosHit = ScatterCosine(scatterer, ray.Direction);
+    if (_Mis != 0u && _Depth == 1u)
+        MisFirstLightHit(path, DrawLightEmission(pixel, path.SampleIndex, wavelengths), scatterer.Position, distance, cosHit);
+    else if (_Mis != 0u)
+        MisHit(path, distance, cosHit, false);
+
+    StoreAndConnect(path, ray, hit, scatterer, surface, volumeIndex, wavelengths, slot);
+    ContinueLightPath(path, ray, scatterer, surface, wavelengths, pixel, slot);
     StorePath(_LightPaths, slot, path);
 }
 
@@ -189,7 +201,7 @@ void SumLightVertices(uint3 id : SV_DispatchThreadID)
     // a run ends at the first vertex its path never reached
     for (uint depth = 1u; depth <= _MaxLightVertices; depth++)
     {
-        GpuLightVertex vertex = _StoredLightVertices[id.x * _MaxLightVertices + depth - 1u];
+        GpuLightVertex vertex = _LightVerticesRead[id.x * _MaxLightVertices + depth - 1u];
         if (vertex.Depth != depth)
             break;
 

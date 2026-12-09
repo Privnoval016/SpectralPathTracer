@@ -17,11 +17,6 @@
 // bound together by SceneBuffers.Bind
 StructuredBuffer<GpuObject> _Objects;
 StructuredBuffer<GpuMaterial> _Materials;
-StructuredBuffer<float> _Spectra; // measured spectra, SPECTRUMTABLES_COUNT values each
-StructuredBuffer<float4> _Lines; // spectral lines: center nm, sigma nm, peak, unused
-StructuredBuffer<float> _WavelengthCdf;
-Texture2DArray<float4> _AlbedoColors; // linear albedo per texel, one slice per texture
-Texture2DArray<float4> _AlbedoCoefficients; // the same texels as sigmoid coefficients // the wavelength distribution's CDF, WAVELENGTH_BINS + 1 values from 0 to 1
 uint _ObjectCount;
 
 StructuredBuffer<GpuLight> _Lights; // the objects next-event estimation can aim at
@@ -111,7 +106,7 @@ float3 ObjectNormal(GpuObject obj, float3 position)
     if (obj.Type == SHAPETYPE_QUADRIC)
         normal = QuadricNormal(obj.Quadric, position);
     else if (obj.Type == SHAPETYPE_QUAD)
-        normal = QuadNormal(obj.WorldToLocal, position);
+        normal = QuadNormal(obj.WorldToLocal);
     else if (obj.Type == SHAPETYPE_CONVEX)
         normal = ConvexNormal(_Planes, obj.WorldToLocal, obj.PlaneStart, obj.PlaneCount, position);
 

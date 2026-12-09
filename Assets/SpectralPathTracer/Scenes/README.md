@@ -1,7 +1,8 @@
 # Scenes
 
 Every scene, grouped by what it's for. Open a scene, set the settings listed for it on the `PathTracerSettings` asset, and
-let it accumulate. Each scene's checkpoint devlog in `Docs/Checkpoints/` has the full story.
+let it accumulate. Each scene's checkpoint devlog in `Docs/Checkpoints/` has the full story. Timeline assets (`.playable`
+and `.anim`) live beside the scenes they animate, and `Prefabs/CornellBox.prefab` holds the Cornell box (cp-10).
 
 The last column says what is free and what we built. `Docs/Study/free-vs-built.md` has the full list. Tier 1 is free from path
 tracing. Tier 2 is free from spectral transport, using data alone. Tier 3 is one wavelength-dependent number in a material,

@@ -131,4 +131,29 @@ float3 SampleColor(SampledSpectrum radiance, uint flags, SampledWavelengths wave
     return color;
 }
 
+/**
+ * <summary>
+ * Picks one of a path's lanes evenly.
+ * </summary>
+ * <param name="lanes">The PathFlags lane bits still carrying light.</param>
+ * <param name="u">A uniform random number in the range [0, 1).</param>
+ * <returns>The lane's index, 0 to 3.</returns>
+ */
+uint PickLane(uint lanes, float u)
+{
+    uint target = min((uint)(u * countbits(lanes)), countbits(lanes) - 1u);
+    uint lane = 0u;
+    uint seen = 0u;
+    for (uint k = 0u; k < 4u; k++)
+    {
+        bool active = (lanes & (PATHFLAGS_LANE0 << k)) != 0u;
+        if (active && seen == target)
+            lane = k;
+        seen += active ? 1u : 0u;
+    }
+
+
+    return lane;
+}
+
 #endif

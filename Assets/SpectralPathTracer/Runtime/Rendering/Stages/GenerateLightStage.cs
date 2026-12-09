@@ -54,7 +54,7 @@ namespace SpectralPathTracer
          */
         public PathBuffers Record(RenderGraph renderGraph, in FrameContext frame, in SceneBuffers scene, int waveStart, int count, uint sampleIndex, BufferHandle sums, out LightVertexBuffers vertices)
         {
-            PathBuffers paths = PathBuffers.Create(renderGraph, waveStart, count);
+            PathBuffers paths = PathBuffers.Create(renderGraph, count);
             vertices = LightVertexBuffers.Create(renderGraph, count, frame.Params.MaxLightVertices);
 
             using var builder = renderGraph.AddComputePass("Path Tracer: Generate Light", out PassData passData);
@@ -88,9 +88,9 @@ namespace SpectralPathTracer
             builder.UseBuffer(vertices.SplatRays, AccessFlags.Write);
             builder.UseBuffer(frame.Constants, AccessFlags.Read);
             scene.Declare(builder); // the lamps, their alias table and their emission
-            builder.AllowGlobalStateModification(true); // the keyword is state on the shader, outside the graph's resources
+            builder.AllowGlobalStateModification(true); // the keyword lives on the shader, outside the graph's resources
 
-            // static to reject captured variables from the outer scope
+            // static so it cant grab variables from outside
             builder.SetRenderFunc(static (PassData data, ComputeGraphContext context) =>
             {
                 var cmd = context.cmd;

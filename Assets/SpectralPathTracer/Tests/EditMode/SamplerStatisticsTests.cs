@@ -70,7 +70,7 @@ namespace SpectralPathTracer
             double[] second = ToDoubles(Draw(dimension: 1, sampleIndex: 0));
 
             double correlation = Correlation(first, second);
-            Assert.That(correlation, Is.Not.NaN, "A constant series has no correlation"); // NaN would slip past the bound below
+            Assert.That(correlation, Is.Not.NaN, "A constant series has no correlation"); // NaN would sneak right past the bound below
             Assert.That(Math.Abs(correlation), Is.LessThan(Sigmas / Math.Sqrt(first.Length)), $"Correlation {correlation}");
         }
 
@@ -81,7 +81,7 @@ namespace SpectralPathTracer
             double[] second = ToDoubles(Draw(dimension: 0, sampleIndex: 1));
 
             double correlation = Correlation(first, second);
-            Assert.That(correlation, Is.Not.NaN, "A constant series has no correlation"); // NaN would slip past the bound below
+            Assert.That(correlation, Is.Not.NaN, "A constant series has no correlation"); // NaN would sneak right past the bound below
             Assert.That(Math.Abs(correlation), Is.LessThan(Sigmas / Math.Sqrt(first.Length)), $"Correlation {correlation}");
         }
 

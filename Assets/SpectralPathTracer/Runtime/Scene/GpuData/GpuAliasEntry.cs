@@ -7,7 +7,7 @@ namespace SpectralPathTracer
     [StructLayout(LayoutKind.Sequential)]
     public struct GpuAliasEntry
     {
-        public float Threshold; // below this the column picks itself
-        public int Alias; // the other choice sharing this column
+        public float Threshold; // below this the column just picks itself
+        public int Alias; // the other choice in this column
     }
 }

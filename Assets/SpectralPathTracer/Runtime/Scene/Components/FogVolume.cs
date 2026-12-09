@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace SpectralPathTracer
 {
-    // a box or sphere of fog that absorbs and scatters light
+    // a box or sphere of fog, it absorbs and scatters light
     [ExecuteAlways]
     [DisallowMultipleComponent]
     public class FogVolume : MonoBehaviour

@@ -4,7 +4,6 @@ namespace SpectralPathTracer
 {
     public static class ShaderIDs
     {
-        public static readonly int OutputID = Shader.PropertyToID("_Output");
         public static readonly int AccumulationID = Shader.PropertyToID("_Accumulation");
         public static readonly int SplatsID = Shader.PropertyToID("_Splats");
         public static readonly int PixelCountID = Shader.PropertyToID("_PixelCount");
@@ -31,7 +30,7 @@ namespace SpectralPathTracer
         public static readonly int LivePathsID = Shader.PropertyToID("_LivePaths");
         public static readonly int LightPathsID = Shader.PropertyToID("_LightPaths");
         public static readonly int LightVerticesID = Shader.PropertyToID("_LightVertices");
-        public static readonly int StoredLightVerticesID = Shader.PropertyToID("_StoredLightVertices");
+        public static readonly int LightVerticesReadID = Shader.PropertyToID("_LightVerticesRead");
         public static readonly int LightSumsID = Shader.PropertyToID("_LightSums");
         public static readonly int SplatRaysID = Shader.PropertyToID("_SplatRays");
         public static readonly int VisibleID = Shader.PropertyToID("_Visible");

@@ -28,7 +28,7 @@ namespace SpectralPathTracer
 
         #region Properties
 
-        public static LightPulse Active { get; private set; } // the pulse the renderer times light by, if any
+        public static LightPulse Active { get; private set; } // the pulse the renderer times light by, if there is one
 
         public PulseGate Gate => new PulseGate(true, Elapsed, Window, AtCamera);
 

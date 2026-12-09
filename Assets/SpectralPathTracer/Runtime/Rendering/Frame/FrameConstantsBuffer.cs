@@ -50,7 +50,7 @@ namespace SpectralPathTracer
 
             builder.UseBuffer(buffer, AccessFlags.Write);
 
-            // static to reject captured variables from the outer scope
+            // static so it cant grab variables from outside
             builder.SetRenderFunc(static (PassData data, ComputeGraphContext context) =>
             {
                 context.cmd.SetBufferData(data.Buffer, data.Constants);

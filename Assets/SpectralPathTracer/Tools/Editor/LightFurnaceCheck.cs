@@ -26,14 +26,14 @@ namespace SpectralPathTracer
 
             // only RGB lanes start at the lamps' power itself
             if (!LightPathTotals.Spectral)
-                Report("mean starting throughput over the lamps' power", start / LightPathTotals.ScenePower, 1f);
+                Report("mean starting throughput over the lamps' power", start / LightPathTotals.LightPower, 1f);
 
 
-            for (int depth = 1; depth <= LightPathTotals.MaxVertices; depth++)
+            for (int depth = 1; depth <= LightPathTotals.MaxLightVertices; depth++)
                 Report($"vertex {depth} over the start", Mean(LightPathTotals.MeanThroughput(depth)) / start, Mathf.Pow(SurfaceAlbedo, depth - 1));
 
             string mode = LightPathTotals.Spectral ? "spectral" : "RGB";
-            Debug.Log($"Light Furnace: {LightPathTotals.StartedPaths:N0} light paths ({mode}), lamps' power {LightPathTotals.ScenePower:F4}, mean start {start:F4}");
+            Debug.Log($"Light Furnace: {LightPathTotals.StartedPaths:N0} light paths ({mode}), lamps' power {LightPathTotals.LightPower:F4}, mean start {start:F4}");
         }
 
         /**

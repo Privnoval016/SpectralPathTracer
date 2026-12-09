@@ -10,7 +10,7 @@ namespace SpectralPathTracer
     {
         #region Private Fields
 
-        // the Game view's class is internal to the Editor so it can only be found by name
+        // the Game view's class is internal to the Editor so we have to find it by name
         private static readonly Type GameViewType = typeof(EditorWindow).Assembly.GetType("UnityEditor.GameView");
 
         #endregion

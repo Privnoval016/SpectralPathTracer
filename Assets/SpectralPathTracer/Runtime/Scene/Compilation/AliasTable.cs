@@ -38,23 +38,23 @@ namespace SpectralPathTracer
             _entries.Clear();
             for (int i = 0; i < count; i++)
             {
-                heights[i] = probabilities[i] * count; // the average column is then exactly 1 high
+                heights[i] = probabilities[i] * count; // so the average column is exactly 1 high
                 _entries.Add(new GpuAliasEntry { Threshold = 1f, Alias = i });
                 (heights[i] < 1f ? small : large).Push(i);
             }
 
-            // every step finishes one short column by topping it up from a tall one
+            // every step fills up one short column from a tall one
             while (small.Count > 0 && large.Count > 0)
             {
                 int shortColumn = small.Pop();
                 int tallColumn = large.Pop();
                 _entries[shortColumn] = new GpuAliasEntry { Threshold = heights[shortColumn], Alias = tallColumn };
 
-                heights[tallColumn] -= 1f - heights[shortColumn]; // it gives exactly the empty space on top
+                heights[tallColumn] -= 1f - heights[shortColumn]; // it gives up exactly the empty space on top
                 (heights[tallColumn] < 1f ? small : large).Push(tallColumn);
             }
 
-            // what's left is 1 up to rounding so it keeps its whole column
+            // what's left is 1 give or take rounding so it keeps its whole column
         }
 
         public void Upload()

@@ -11,26 +11,6 @@ static const float QUADRIC_EPSILON = 1e-6f;
 
 /**
  * <summary>
- * Computes the quadric matrix for a sphere given its center and radius.
- * </summary>
- * <param name="center">The center of the sphere in world space.</param>
- * <param name="radius">The radius of the sphere.</param>
- * <returns>A 4x4 matrix representing the quadric surface of the sphere.</returns>
- */
-float4x4 SphereQuadric(float3 center, float radius)
-{
-    float4x4 Q = float4x4(
-        1.0f, 0.0f, 0.0f, -center.x,
-        0.0f, 1.0f, 0.0f, -center.y,
-        0.0f, 0.0f, 1.0f, -center.z,
-        -center.x, -center.y, -center.z, dot(center, center) - radius * radius
-    );
-    return Q;
-}
-
-
-/**
- * <summary>
  * Computes the intersection of a ray with a quadric surface defined by a 4x4 matrix.
  * </summary>
  * <param name="q">The 4x4 matrix representing the quadric surface.</param>
@@ -42,19 +22,19 @@ float4x4 SphereQuadric(float3 center, float radius)
  */
 bool IntersectQuadric(float4x4 q, float3 origin, float3 direction, float tMin, out float t)
 {
-    float4 o = float4(origin, 1.0f); // Homogeneous coordinates for the ray origin
-    float4 d = float4(direction, 0.0f); // Homogeneous coordinates for the ray direction
+    float4 o = float4(origin, 1.0f); // homogeneous coords for the ray origin
+    float4 d = float4(direction, 0.0f); // homogeneous coords for the ray direction
     float4 qo = mul(q, o);
 
-    float a = dot(d, mul(q, d)); // Quadratic coefficient
-    float h = dot(d, qo); // Linear coefficient
-    float c = dot(o, qo); // Constant term
+    float a = dot(d, mul(q, d)); // quadratic coefficient
+    float h = dot(d, qo); // linear coefficient
+    float c = dot(o, qo); // constant term
     t = 0.0f;
     bool hit = false; // for some reason unitys hlsl compiler doesnt like having multiple return paths so its easier to have a variable here
 
     if (abs(a) < QUADRIC_EPSILON)
     {
-        // the linear case when the ray is tangent to the quadric or parallel to it
+        // the linear case, ray is tangent to the quadric or parallel to it
         if (abs(h) >= QUADRIC_EPSILON)
         {
             t = -c / (2.0f * h);
@@ -66,12 +46,12 @@ bool IntersectQuadric(float4x4 q, float3 origin, float3 direction, float tMin, o
         float discriminant = h * h - a * c;
         if (discriminant >= 0.0f)
         {
-            // dividing by negative will flip the order of the roots so we need to take the minimum of the two roots
+            // dividing by a negative flips the roots, so take the min of the two
             float sqrtDiscriminant = sqrt(discriminant);
             float t0 = min((-h - sqrtDiscriminant) / a, (-h + sqrtDiscriminant) / a);
             float t1 = max((-h - sqrtDiscriminant) / a, (-h + sqrtDiscriminant) / a);
 
-            t = t0 > tMin ? t0 : t1; // closest intersection that is in front of the ray origin
+            t = t0 > tMin ? t0 : t1; // closest hit that's in front of the ray origin
             hit = t > tMin;
         }
     }

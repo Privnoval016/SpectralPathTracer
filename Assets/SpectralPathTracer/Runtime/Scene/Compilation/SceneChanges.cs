@@ -27,14 +27,14 @@ namespace SpectralPathTracer
          * <summary>
          * Compares the registered shapes against the last build.
          * </summary>
-         * <returns>True if a shape was added, removed or edited, moved, or had its emitter changed.</returns>
+         * <returns>True if a shape, beam or fog volume was added, removed, edited or moved, or an emitter changed.</returns>
          */
         public bool HasChanged()
         {
             if (_builtVersion != TracedRegistry.Version)
                 return true;
 
-            // a moved object changes no version so compare every transform against the last build
+            // moving an object doesn't bump a version so compare every transform to the last build
             IReadOnlyList<TracedShape> shapes = TracedRegistry.Shapes;
             if (shapes.Count != _transforms.Count)
                 return true;
@@ -79,7 +79,7 @@ namespace SpectralPathTracer
                 _beamEmitters.Add(beams[i].Emitter.State);
             }
 
-            // a volume's settings change the version so only its transform needs remembering
+            // a volume's settings bump the version so only its transform needs remembering
             _volumeTransforms.Clear();
             IReadOnlyList<FogVolume> volumes = TracedRegistry.Volumes;
             for (int i = 0; i < volumes.Count; i++)

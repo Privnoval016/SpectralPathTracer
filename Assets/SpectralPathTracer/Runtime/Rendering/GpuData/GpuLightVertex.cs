@@ -6,7 +6,7 @@ namespace SpectralPathTracer
 {
     /**
      * <summary>
-     * One stored point of a light path and the light arriving there, padded to 80 bytes.
+     * One stored point of a light path and the light arriving there, 112 bytes with its MIS numbers.
      * </summary>
      */
     [GenerateHLSL(needAccessors: false)]

@@ -35,7 +35,7 @@ namespace SpectralPathTracer
 
         public void Upload()
         {
-            _volumes.Upload(_volumeData); // an empty table still gets one record so the buffer always binds
+            _volumes.Upload(_volumeData); // empty table still gets one record so the buffer always binds
         }
 
         public BufferHandle Import(RenderGraph renderGraph)

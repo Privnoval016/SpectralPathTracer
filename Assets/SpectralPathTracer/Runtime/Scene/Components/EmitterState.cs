@@ -34,7 +34,7 @@ namespace SpectralPathTracer
 
         public bool Equals(EmitterState other)
         {
-            // Color.Equals is exact, where == would miss a tiny animated step
+            // Color.Equals is exact, == would miss a tiny animated step
             return Kind == other.Kind
                 && Color.Equals(other.Color)
                 && Spectrum == other.Spectrum
@@ -50,7 +50,7 @@ namespace SpectralPathTracer
 
         public override int GetHashCode()
         {
-            // a hash may skip fields since equal states still match
+            // the hash can skip fields, equal states still match
             return HashCode.Combine(Kind, Temperature, Strength);
         }
     }

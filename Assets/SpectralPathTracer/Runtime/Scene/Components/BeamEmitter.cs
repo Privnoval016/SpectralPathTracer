@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace SpectralPathTracer
 {
-    // a collimated beam along forward whose Emitter strength is its irradiance
+    // a collimated beam along forward, the Emitter strength is its irradiance
     [ExecuteAlways]
     [DisallowMultipleComponent]
     [RequireComponent(typeof(Emitter))]
@@ -35,7 +35,7 @@ namespace SpectralPathTracer
                 {
                     ShapeToWorld = shapeToWorld,
                     Shape = (int)LightShape.Beam,
-                    ObjectIndex = -1, // a beam is no object the camera can hit
+                    ObjectIndex = -1, // a beam isn't an object the camera can hit
                     Area = Vector3.Cross(shapeToWorld.GetColumn(0), shapeToWorld.GetColumn(1)).magnitude
                 };
             }

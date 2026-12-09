@@ -1,6 +1,6 @@
 /**
  * <summary>
- * Multiple importance sampling between camera paths, next-event estimation and light tracing, kept as two running numbers per path.
+ * Multiple importance sampling between camera paths, next-event estimation, light tracing and joins, kept as two running numbers per path.
  * </summary>
  */
 

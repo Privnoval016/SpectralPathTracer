@@ -32,9 +32,9 @@ namespace SpectralPathTracer
             float halfApex = 0.5f * ApexAngle * Mathf.Deg2Rad;
             float height = 0.5f * Side / Mathf.Tan(halfApex);
             float slope = 0.5f * Side / Mathf.Sin(halfApex);
-            float inradius = Side * height / (Side + 2f * slope); // twice the area over the perimeter, the center to every side
+            float inradius = Side * height / (Side + 2f * slope); // twice the area over the perimeter, so center to every side
 
-            // the slopes' outward normals lean out from vertical by half the apex angle
+            // the slope normals lean out from vertical by half the apex angle
             float nx = Mathf.Cos(halfApex);
             float ny = Mathf.Sin(halfApex);
 

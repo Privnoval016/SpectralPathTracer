@@ -85,11 +85,6 @@ float3 SampleUniformHemisphere(float2 u)
     return float3(r * cos(phi), r * sin(phi), z);
 }
 
-float UniformHemispherePdf()
-{
-    return 1.0f / (2.0f * PI);
-}
-
 /**
  * <summary>
  * Samples a point uniformly on the unit sphere.

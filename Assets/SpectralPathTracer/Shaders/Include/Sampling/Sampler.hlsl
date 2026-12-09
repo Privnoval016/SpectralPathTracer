@@ -14,8 +14,8 @@
 static const uint DIMENSION_PIXEL_JITTER_X = 0u;
 static const uint DIMENSION_PIXEL_JITTER_Y = 1u;
 
-static const uint DIMENSION_BOUNCE_BASE = 2u; // each bounce uses 2 dimensions (u, v)
-static const uint DIMENSIONS_PER_BOUNCE = 16u;
+static const uint DIMENSION_BOUNCE_BASE = 2u; // bounces start after the two jitter dimensions
+static const uint DIMENSIONS_PER_BOUNCE = 16u; // room for every SLOT_ a bounce draws, with spares
 
 // the top 8 bits of a dimension are reserved for a stream id where the camera path is stream 0
 static const uint DIMENSION_STREAM_SHIFT = 24u;

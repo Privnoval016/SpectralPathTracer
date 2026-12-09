@@ -167,7 +167,7 @@ namespace SpectralPathTracer
 
             Vector3 mean = sum / directions.Length;
             double bound = Sigmas / Math.Sqrt(directions.Length);
-            Assert.That(float.IsNaN(mean.x) || float.IsNaN(mean.y) || float.IsNaN(mean.z), Is.False, "A NaN direction poisons the mean"); // NaN would slip past the bound below
+            Assert.That(float.IsNaN(mean.x) || float.IsNaN(mean.y) || float.IsNaN(mean.z), Is.False, "A NaN direction poisons the mean"); // NaN would sneak right past the bound below
             Assert.That((mean - expected).magnitude, Is.LessThan(bound), $"Mean {mean}, expected {expected}");
         }
 

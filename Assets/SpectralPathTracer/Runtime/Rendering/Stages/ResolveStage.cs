@@ -61,9 +61,9 @@ namespace SpectralPathTracer
             builder.UseBuffer(accumulation, AccessFlags.ReadWrite);
             builder.UseBuffer(frame.Constants, AccessFlags.Read);
             probe.Declare(builder);
-            builder.AllowGlobalStateModification(true); // the keyword is state on the shader, outside the graph's resources
+            builder.AllowGlobalStateModification(true); // the keyword lives on the shader, outside the graph's resources
 
-            // static to reject captured variables from the outer scope
+            // static so it cant grab variables from outside
             builder.SetRenderFunc(static (PassData data, ComputeGraphContext context) =>
             {
                 var cmd = context.cmd;

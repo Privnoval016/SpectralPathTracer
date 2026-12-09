@@ -35,12 +35,11 @@ namespace SpectralPathTracer
          * Records the pass that finds where each queued path's ray hits the scene, sized on the GPU by indirect dispatch.
          * </summary>
          * <param name="renderGraph">The render graph recording this frame.</param>
-         * <param name="frame">This frame's context.</param>
          * <param name="paths">The wave's rays and queues.</param>
          * <param name="scene">The scene's buffers, imported this frame.</param>
          * <param name="depth">The bounce depth which picks the queue to read.</param>
          */
-        public void Record(RenderGraph renderGraph, in FrameContext frame, in PathBuffers paths, in SceneBuffers scene, int depth)
+        public void Record(RenderGraph renderGraph, in PathBuffers paths, in SceneBuffers scene, int depth)
         {
             using var builder = renderGraph.AddComputePass("Path Tracer: Intersect", out PassData passData);
 
@@ -63,7 +62,7 @@ namespace SpectralPathTracer
             builder.UseBuffer(paths.Args, AccessFlags.Read);
             scene.Declare(builder);
 
-            // static to reject captured variables from the outer scope
+            // static so it cant grab variables from outside
             builder.SetRenderFunc(static (PassData data, ComputeGraphContext context) =>
             {
                 var cmd = context.cmd;

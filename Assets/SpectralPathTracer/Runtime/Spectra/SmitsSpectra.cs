@@ -83,7 +83,7 @@ namespace SpectralPathTracer
         {
             float value;
 
-            // the smallest channel is the white everyone shares, the middle one the secondary color, the rest the primary
+            // smallest channel is the white everyone shares, middle one the secondary color, the rest the primary
             if (rgb.x <= rgb.y && rgb.x <= rgb.z)
                 value = rgb.x * Basis(White, lambda) + (rgb.y <= rgb.z
                     ? (rgb.y - rgb.x) * Basis(Cyan, lambda) + (rgb.z - rgb.y) * Basis(Blue, lambda)
@@ -103,7 +103,7 @@ namespace SpectralPathTracer
 
         #region Helpers
 
-        // one basis between its evenly spaced samples, holding the ends
+        // one basis between its evenly spaced samples, ends held flat
         private static float Basis(float[] basis, float lambda)
         {
             float position = Mathf.Clamp((lambda - FirstWavelength) / (LastWavelength - FirstWavelength) * (Count - 1), 0f, Count - 1);

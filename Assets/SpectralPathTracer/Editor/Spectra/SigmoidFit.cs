@@ -101,7 +101,7 @@ namespace SpectralPathTracer
             const float offset = Cie.FirstWavelength;
             const float scale = 1f / WavelengthRange;
 
-            // expand c0 (scale (lambda - offset))^2 + c1 scale (lambda - offset) + c2 and collect powers of lambda
+            // just expand c0 (scale (lambda - offset))^2 + c1 scale (lambda - offset) + c2 and collect powers of lambda
             float a = normalized.x * scale * scale;
             float b = normalized.y * scale - 2f * normalized.x * offset * scale * scale;
             float c = normalized.z - normalized.y * offset * scale + normalized.x * (offset * scale) * (offset * scale);
