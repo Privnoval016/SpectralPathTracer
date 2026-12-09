@@ -306,6 +306,9 @@ MonoBehaviour:
   zenithColor: {r: 0, g: 0, b: 0, a: 1}
   horizonColor: {r: 0, g: 0, b: 0, a: 1}
   groundColor: {r: 0, g: 0, b: 0, a: 1}
+  environment: {fileID: 2800000, guid: 2088540bbc99341fb991490fc3261c2b, type: 3}
+  environmentStrength: 1
+  environmentRotation: 90
 --- !u!4 &281984236
 Transform:
   m_ObjectHideFlags: 0
@@ -521,7 +524,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &1172383439
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -751,7 +754,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &2059039781
 MonoBehaviour:
   m_ObjectHideFlags: 0

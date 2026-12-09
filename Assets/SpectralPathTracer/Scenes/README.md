@@ -55,7 +55,7 @@ One feature each, in the order the renderer gained them.
 | `Showcases/Glass/Prism` | A convex prism refracting | cp-42, cp-43 | Tier 1: refraction, Fresnel |
 | `Showcases/Glass/Metals` | Gold, copper and other metals from measured n and k | cp-45 | Tier 3: complex n + ik |
 | `Showcases/Glass/BacklitPrism` | A backlit wedge, the first thing RGB can't render | cp-47 | Tier 3: $n(\lambda)$ |
-| `Showcases/Glass/GlassDragon` | The Stanford dragon (202,520 triangles) in SF11 glass on a white floor under the studio lamps, the first triangle mesh. Render it with Strategy MIS so its caustics reach the floor | cp-82 | Tier 3 colors, tier 4 mesh, BVH |
+| `Showcases/Glass/GlassDragon` | The Stanford dragon (202,520 triangles) in SF11 glass on a glossy black floor (a 25% mirror) in the photographed Studio Small 09 (HDRI turned 90 degrees), the first triangle mesh (look-dev 2026-12-09). Strategy MIS, exposure +1, thousands of samples for the final | cp-82 | Tier 3 colors, tier 4 mesh, BVH |
 | `Showcases/Glass/PrismScreen` | A slit lamp's rainbow found by path tracing alone, the noisy cliffhanger before light tracing | cp-50 | Tier 4: light tracing makes it visible |
 
 ### Fog
@@ -72,7 +72,7 @@ One feature each, in the order the renderer gained them.
 
 | Scene | What it shows | Checkpoint | Free or built |
 |---|---|---|---|
-| `Showcases/Waves/SoapBubble` | A soap bubble in a dark studio, two softboxes reflected in its film with interference colors, thinnest at the top where it drains. Raise the `SoapFilm` material's Drainage to 3000 nm and the spectral film turns white below while RGB keeps fake rainbow stripes. Max Bounces 16, exposure +1, Gamut Mapping on | cp-72 | Tier 4: thin-film BSDF |
+| `Showcases/Waves/SoapBubble` | A soap bubble floating in a real photographed studio (the Studio Small 09 HDRI turned 90 degrees, look-dev 2026-12-09), its film reflecting the softboxes with interference colors, thinnest at the top where it drains. Raise the `SoapFilm` material's Drainage to 3000 nm and the spectral film turns white below while RGB keeps fake rainbow stripes. Max Bounces 16, exposure +1, Gamut Mapping on | cp-72 | Tier 4: thin-film BSDF |
 | `Showcases/Waves/CompactDisc` | A CD (circular grooves 1.6 $\mu$m apart) under small lamps. Each lamp throws a rainbow streak through the center, and RGB shows separate red, green and blue dots instead. Strategy MIS, Max Bounces 8, exposure +1, Gamut Mapping on | cp-74 | Tier 4: grating BSDF |
 
 ## Furnaces
