@@ -89,7 +89,7 @@ namespace SpectralPathTracer
          */
         public SceneBuffers Import(RenderGraph renderGraph)
         {
-            return new SceneBuffers(_objects.Import(renderGraph), _materials.ImportMaterials(renderGraph), _materials.ImportSpectra(renderGraph), _materials.ImportLines(renderGraph), _wavelengths.Import(renderGraph), _materials.ImportTextureColors(renderGraph), _materials.ImportTextureCoefficients(renderGraph), ObjectCount, _lights.Import(renderGraph), _lights.Count, _lights.ImportAlias(renderGraph), _planes.Import(renderGraph), _volumes.Import(renderGraph), _volumes.Count, _meshes.ImportNodes(renderGraph), _meshes.ImportTriangles(renderGraph), _meshes.ImportPositions(renderGraph), _meshes.ImportNormals(renderGraph));
+            return new SceneBuffers(_objects.Import(renderGraph), _materials.ImportMaterials(renderGraph), _materials.ImportSpectra(renderGraph), _materials.ImportLines(renderGraph), _wavelengths.Import(renderGraph), _materials.ImportTextureColors(renderGraph), _materials.ImportTextureCoefficients(renderGraph), ObjectCount, _lights.Import(renderGraph), _lights.Count, _lights.ImportAlias(renderGraph), _planes.Import(renderGraph), _volumes.Import(renderGraph), _volumes.Count, _meshes.ImportNodes(renderGraph), _meshes.ImportTriangles(renderGraph), _meshes.ImportPositions(renderGraph), _meshes.ImportNormals(renderGraph), Sky.Environment.ImportColors(renderGraph), Sky.Environment.ImportCoefficients(renderGraph));
         }
 
 
@@ -102,6 +102,7 @@ namespace SpectralPathTracer
             _planes.Dispose();
             _volumes.Dispose();
             _meshes.Dispose();
+            Sky.Environment.Dispose();
         }
 
         #region Helpers

@@ -25,6 +25,11 @@ namespace SpectralPathTracer
         public Vector4 HorizonSpectrum { get; private set; }
         public Vector4 GroundSpectrum { get; private set; }
 
+        public EnvironmentMap Environment { get; } // the sky's photo, when it has one
+        public float EnvironmentStrength { get; private set; }
+        public float EnvironmentRotation { get; private set; } // degrees around the up axis
+        public Vector4 EnvironmentSpectrum { get; private set; } // the photo's average as an unbounded spectrum
+
         #endregion
 
         /**
@@ -36,6 +41,7 @@ namespace SpectralPathTracer
         public SceneSky(SigmoidTable spectra)
         {
             _sigmoidTable = spectra;
+            Environment = new EnvironmentMap(spectra);
         }
 
         /**
@@ -48,12 +54,22 @@ namespace SpectralPathTracer
         public bool TryUpdate(out bool changed)
         {
             changed = false;
-            if (!TryResolve(out SkyColors sky))
+            if (!TryResolve(out SkyColors sky, out Sky component))
                 return false;
 
             // sky colors change without a version bump so compare them directly
             changed = !sky.Zenith.Equals(Colors.Zenith) || !sky.Horizon.Equals(Colors.Horizon) || !sky.Ground.Equals(Colors.Ground);
             Colors = sky;
+
+            // the photo rebakes only when it's swapped or edited, strength and rotation are just numbers
+            float strength = component != null ? component.EnvironmentStrength : 0f;
+            float rotation = component != null ? component.EnvironmentRotation : 0f;
+            bool photoChanged = Environment.Update(component != null ? component.Environment : null);
+            changed |= photoChanged || strength != EnvironmentStrength || rotation != EnvironmentRotation;
+            EnvironmentStrength = strength;
+            EnvironmentRotation = rotation;
+            if (photoChanged)
+                EnvironmentSpectrum = Unbounded(Environment.Mean);
 
             // the sky is a light so its colors become unbounded spectra once per change
             if (changed)
@@ -77,7 +93,14 @@ namespace SpectralPathTracer
         public float RadianceAt(int lambda, float d65Scale)
         {
             float shape = SigmoidSpectrum.EvaluateScaled(ZenithSpectrum, lambda) + SigmoidSpectrum.EvaluateScaled(HorizonSpectrum, lambda) + SigmoidSpectrum.EvaluateScaled(GroundSpectrum, lambda);
-            return shape / 3f * Cie.D65At(lambda) * d65Scale;
+            shape /= 3f;
+
+            // a photo sky lights the scene with its average instead of the three colors
+            if (Environment.On)
+                shape = SigmoidSpectrum.EvaluateScaled(EnvironmentSpectrum, lambda) * EnvironmentStrength;
+
+
+            return shape * Cie.D65At(lambda) * d65Scale;
         }
 
         #region Helpers
@@ -92,10 +115,12 @@ namespace SpectralPathTracer
         * Picks this frame's sky.
         * </summary>
         * <param name="sky">The sky to render with.</param>
+        * <param name="component">The enabled Sky, or null for the default sky.</param>
         * <returns>False if more than one Sky is enabled.</returns>
         */
-        private bool TryResolve(out SkyColors sky)
+        private bool TryResolve(out SkyColors sky, out Sky component)
         {
+            component = null;
             IReadOnlyList<Sky> skies = TracedRegistry.Skies;
 
             if (skies.Count > 1)
@@ -109,7 +134,8 @@ namespace SpectralPathTracer
             }
 
             _reportedMultipleSkies = false;
-            sky = skies.Count == 1 ? skies[0].Colors : SkyColors.Default;
+            component = skies.Count == 1 ? skies[0] : null;
+            sky = component != null ? component.Colors : SkyColors.Default;
             return true;
         }
 

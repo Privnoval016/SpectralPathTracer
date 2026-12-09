@@ -64,7 +64,12 @@ namespace SpectralPathTracer
         public float _PulseWindow; // 280, meters of travel gathered around it
         public uint _PulseAtCamera; // 284, 1 to count the last leg to the camera
 
-        // size = 288, a multiple of 16
+        public float _EnvironmentStrength; // 288, the sky photo's brightness, 0 when the sky has no photo
+        public float _EnvironmentRotation; // 292, radians the photo turns around the up axis
+        public float _EnvironmentPadding0; // 296
+        public float _EnvironmentPadding1; // 300
+
+        // size = 304, a multiple of 16
 
         /**
          * <summary>
@@ -125,7 +130,9 @@ namespace SpectralPathTracer
                 _Pulse = renderParams.Pulse.On ? 1u : 0u,
                 _PulseElapsed = renderParams.Pulse.Elapsed,
                 _PulseWindow = renderParams.Pulse.Window,
-                _PulseAtCamera = renderParams.Pulse.AtCamera ? 1u : 0u
+                _PulseAtCamera = renderParams.Pulse.AtCamera ? 1u : 0u,
+                _EnvironmentStrength = sky.Environment.On ? sky.EnvironmentStrength : 0f,
+                _EnvironmentRotation = sky.EnvironmentRotation * Mathf.Deg2Rad
             };
         }
     }

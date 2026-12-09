@@ -44,6 +44,10 @@ CBUFFER_START(FrameConstants)
     float _PulseElapsed;
     float _PulseWindow;
     uint _PulseAtCamera;
+    float _EnvironmentStrength;
+    float _EnvironmentRotation;
+    float _EnvironmentPadding0;
+    float _EnvironmentPadding1;
 CBUFFER_END
 
 
