@@ -138,20 +138,24 @@ MirrorBox, spectral, 4 bounces, 1024 samples, each mode over Path Tracing:
 
 The caustic's 0.9% is the path-traced reference's own noise there.
 
-Noise at 64 samples, relative RMSE:
+Noise at 64 samples, relative RMSE (back wall and plain floor corrected in cp-59, see below):
 
-| Mode | Back wall | Caustic | Mirror and glass |
-|---|---|---|---|
-| Path Tracing | 0.310 | 0.661 | 0.482 |
-| Light Tracing | 0.108 | 0.027 | (black) |
-| Sum | 0.200 | 0.333 | 0.482 |
-| Average | 0.200 | 0.333 | 0.482 |
+| Mode | Back wall | Plain floor | Caustic | Mirror and glass |
+|---|---|---|---|---|
+| Path Tracing | 0.210 | 0.322 | 0.661 | 0.482 |
+| Light Tracing | 0.082 | 0.080 | 0.027 | (black) |
+| Sum | 0.113 | 0.166 | 0.333 | 0.482 |
+| Average | 0.113 | 0.166 | 0.333 | 0.482 |
 
-- Light paths beat camera paths 24x on the caustic and 3x on the back wall, and only camera paths see the balls. Neither
-  strategy wins everywhere.
+- Light paths beat camera paths 24x on the caustic and about 2.6x on the back wall, and only camera paths see the balls.
+  Neither strategy wins everywhere.
 - Sum and Average have the same relative noise, since Average is Sum halved.
-- A fixed half and half is worse than the better strategy alone. On the back wall it's 0.200 against light tracing's 0.108,
+- A fixed half and half is worse than the better strategy alone. On the back wall it's 0.113 against light tracing's 0.082,
   and on the caustic it keeps half of path tracing's speckle. Per-path weights (cp-59) can do better than both.
+
+**Correction (cp-59).** The first version of this table measured the back wall in a box that, with the dumped rows
+running bottom-up, also covered the tops of both balls (10,473 delta pixels). It read 0.310, 0.108 and 0.200. The table
+above uses a box on the wall alone and adds the plain floor.
 
 ## Shots to capture
 
