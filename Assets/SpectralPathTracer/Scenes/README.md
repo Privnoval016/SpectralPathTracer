@@ -18,6 +18,7 @@ The presentation's shots. Each one is a comparison: RGB against spectral, in spl
 | `Demos/DiamondVsGlass` | Proposal demo #2. A round brilliant diamond above the same cut in crown glass: brilliance and fire against a dull stone. `GemTurntable` spins them for movie mode. | Max Bounces 64, Gamut Mapping on, exposure +1, Split Axis Vertical | cp-70, cp-57a | Brilliance tier 1, fire tier 3 |
 | `Demos/TwoPrisms` | Newton's recombination. A second, reversed prism turns the rainbow back into white. | Strategy Sum or MIS, Gamut Mapping on, Split Axis Horizontal | cp-57 | Tier 3: $n(\lambda)$, tier 4: beam |
 | `Demos/PrismOnBlack` | The classic prism on black: a flint prism at minimum deviation, the white beam and the spectrum glowing in a thin haze. RGB shows one white beam. Full frames side by side, since the spectrum runs diagonally. | Strategy MIS, Max Bounces 8, Gamut Mapping on, exposure +3 | cp-63a | Tier 3: $n(\lambda)$, tier 4: haze |
+| `Demos/GratingProjection` | Proposal demo #4. The white beam on a reflection grating (straight grooves 1.6 $\mu$m apart) throws a white order 0, a compact first-order rainbow and a wide, dimmer second order onto each side of a wall. RGB shows three colored lines per order. | Strategy MIS, Max Bounces 8, Gamut Mapping on, exposure +3, Split Axis Horizontal | cp-76 | Tier 4: grating BSDF, light tracing |
 
 ## Showcases
 
