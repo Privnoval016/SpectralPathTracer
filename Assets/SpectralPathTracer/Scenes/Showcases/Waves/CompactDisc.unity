@@ -267,8 +267,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 155267509}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.3007058, y: 0, z: 0, w: 0.95371693}
-  m_LocalPosition: {x: 0, y: 0.2, z: -0.26}
+  m_LocalRotation: {x: 0.34202015, y: 0, z: 0, w: 0.9396927}
+  m_LocalPosition: {x: 0, y: 0.15, z: -0.17}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -306,6 +306,9 @@ MonoBehaviour:
   zenithColor: {r: 0.06, g: 0.06, b: 0.06, a: 1}
   horizonColor: {r: 0.03, g: 0.03, b: 0.03, a: 1}
   groundColor: {r: 0, g: 0, b: 0, a: 1}
+  environment: {fileID: 2800000, guid: 2088540bbc99341fb991490fc3261c2b, type: 3}
+  environmentStrength: 1
+  environmentRotation: 0
 --- !u!4 &281984236
 Transform:
   m_ObjectHideFlags: 0
@@ -810,7 +813,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 32e7a28cb7233435782ea27fa734c5c6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SpectralPathTracer::SpectralPathTracer.TracedPlane
-  <Material>k__BackingField: {fileID: 11400000, guid: e4dd26ff18d2740c694f52b1bb5e13e7, type: 2}
+  <Material>k__BackingField: {fileID: 11400000, guid: 49e9e0bdd2de24b5db3630e5c0bce216, type: 2}
 --- !u!4 &2059039782
 Transform:
   m_ObjectHideFlags: 0

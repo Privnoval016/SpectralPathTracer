@@ -33,4 +33,4 @@ MonoBehaviour:
       type: {class: AbbeIndex, ns: SpectralPathTracer, asm: SpectralPathTracer}
       data:
         <Nd>k__BackingField: 2.4175
-        <Vd>k__BackingField: 15
+        <Vd>k__BackingField: 55.3
