@@ -87,7 +87,7 @@ void ScatterOnward(inout GpuPathState path, GpuRay ray, Scatterer scatterer, Sur
 
     if (!scatterer.InFog)
     {
-        BsdfSample bsdf = SampleBsdf(surface.Material, surface.Uv, surface.Facing, surface.FrontFace, ray.Direction, wavelengths, u, false);
+        BsdfSample bsdf = SampleBsdf(surface.Material, surface.Uv, surface.Facing, surface.FrontFace, ray.Direction, wavelengths, u, false, surface.Across);
         if (_Mis != 0u)
             MisBounce(path, abs(dot(surface.Facing, bsdf.Direction)), bsdf.Pdf, PdfBsdf(surface.Material, surface.Facing, -ray.Direction), delta);
 

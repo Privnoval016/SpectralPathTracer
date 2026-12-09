@@ -19,6 +19,7 @@ struct SurfaceHit
     float3 Normal;
     float3 Facing; // the normal on the side the ray arrived from
     float3 GeometricFacing; // the flat face's normal on that side, which rays step off
+    float3 Across; // across a grating's grooves in the surface, zero on other materials
     bool FrontFace;
     float2 Uv; // where a texture is read
     GpuMaterial Material;
@@ -65,6 +66,33 @@ GpuHit ClosestHit(GpuRay ray)
 
 /**
  * <summary>
+ * The direction across a grating's grooves at a point, in the surface's plane.
+ * </summary>
+ * <param name="obj">The object the grating is on.</param>
+ * <param name="position">The point in world space.</param>
+ * <param name="normal">The surface normal there.</param>
+ * <param name="circular">Whether the grooves circle the object's origin instead of running along its local x axis.</param>
+ * <returns>The unit direction across the grooves, or zero where it has none.</returns>
+ */
+float3 GrooveAcross(GpuObject obj, float3 position, float3 normal, bool circular)
+{
+    // the columns of the world-to-local matrix's inverse come from its rows' cross products
+    float3 r0 = obj.WorldToLocal[0].xyz;
+    float3 r1 = obj.WorldToLocal[1].xyz;
+    float3 r2 = obj.WorldToLocal[2].xyz;
+    float3x3 localToWorld = transpose(float3x3(cross(r1, r2), cross(r2, r0), cross(r0, r1))) / dot(r0, cross(r1, r2));
+    float3 center = -mul(localToWorld, float3(obj.WorldToLocal[0].w, obj.WorldToLocal[1].w, obj.WorldToLocal[2].w));
+
+    // circular grooves are crossed by heading away from the center, straight ones along local x
+    float3 across = circular ? position - center : mul(localToWorld, float3(1.0f, 0.0f, 0.0f));
+    across -= normal * dot(across, normal);
+
+
+    return dot(across, across) > 0.0f ? normalize(across) : (float3)0.0f;
+}
+
+/**
+ * <summary>
  * Rebuilds the surface a ray hit from the ray and its hit record.
  * </summary>
  * <param name="ray">The ray.</param>
@@ -93,6 +121,8 @@ SurfaceHit BuildSurfaceHit(GpuRay ray, GpuHit hit)
         surface.Material = LoadMaterial(_Materials, hitObject.MaterialIndex);
         surface.Uv = ObjectUv(hitObject, surface.Position);
         surface.LightId = hitObject.LightId;
+        if (surface.Material.Type == MATERIALTYPE_GRATING)
+            surface.Across = GrooveAcross(hitObject, surface.Position, surface.Normal, surface.Material.SurfaceParams.y > 0.0f);
     }
 
     return surface;

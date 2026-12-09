@@ -68,6 +68,7 @@ One feature each, in the order the renderer gained them.
 | Scene | What it shows | Checkpoint | Free or built |
 |---|---|---|---|
 | `Showcases/Waves/SoapBubble` | A soap bubble in a dark studio, two softboxes reflected in its film with interference colors, thinnest at the top where it drains. Raise the `SoapFilm` material's Drainage to 3000 nm and the spectral film turns white below while RGB keeps fake rainbow stripes. Max Bounces 16, exposure +1, Gamut Mapping on | cp-72 | Tier 4: thin-film BSDF |
+| `Showcases/Waves/CompactDisc` | A CD (circular grooves 1.6 $\mu$m apart) under small lamps. Each lamp throws a rainbow streak through the center, and RGB shows separate red, green and blue dots instead. Strategy MIS, Max Bounces 8, exposure +1, Gamut Mapping on | cp-74 | Tier 4: grating BSDF |
 
 ## Furnaces
 

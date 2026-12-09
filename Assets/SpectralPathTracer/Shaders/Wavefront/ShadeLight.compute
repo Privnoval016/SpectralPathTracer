@@ -133,7 +133,7 @@ void ShadeLight(uint3 id : SV_DispatchThreadID)
 
             if (!inFog)
             {
-                BsdfSample bsdf = SampleBsdf(surface.Material, surface.Uv, surface.Facing, surface.FrontFace, ray.Direction, wavelengths, u, true);
+                BsdfSample bsdf = SampleBsdf(surface.Material, surface.Uv, surface.Facing, surface.FrontFace, ray.Direction, wavelengths, u, true, surface.Across);
                 if (_Mis != 0u)
                     MisBounce(path, abs(dot(surface.Facing, bsdf.Direction)), bsdf.Pdf, PdfBsdf(surface.Material, surface.Facing, -ray.Direction), IsDelta(surface.Material));
 

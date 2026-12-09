@@ -30,7 +30,7 @@ struct BsdfSample
  */
 bool IsDelta(GpuMaterial material)
 {
-    return material.Type == MATERIALTYPE_MIRROR || material.Type == MATERIALTYPE_GLASS || material.Type == MATERIALTYPE_METAL || material.Type == MATERIALTYPE_THIN_FILM;
+    return material.Type == MATERIALTYPE_MIRROR || material.Type == MATERIALTYPE_GLASS || material.Type == MATERIALTYPE_METAL || material.Type == MATERIALTYPE_THIN_FILM || material.Type == MATERIALTYPE_GRATING;
 }
 
 /**
@@ -391,6 +391,94 @@ BsdfSample SampleThinFilm(GpuMaterial material, float2 uv, float3 facing, bool f
     return bsdf;
 }
 
+static const uint GRATING_ORDERS = 5u; // orders 0, +1, -1, +2 and -2
+
+/**
+ * <summary>
+ * Picks a diffraction order by the share of light each one gets.
+ * </summary>
+ * <param name="material">The grating's material.</param>
+ * <param name="u">A uniform random number in the range [0, 1).</param>
+ * <param name="chance">The chance of the order picked.</param>
+ * <returns>The order, from -2 to 2.</returns>
+ */
+int PickOrder(GpuMaterial material, float u, out float chance)
+{
+    float first = material.SurfaceParams.z;
+    float second = material.SurfaceParams.w;
+    float shares[GRATING_ORDERS] = { 1.0f - 2.0f * (first + second), first, first, second, second };
+    int orders[GRATING_ORDERS] = { 0, 1, -1, 2, -2 };
+
+    // walk the shares until they pass u, the last order catching rounding
+    int order = -2;
+    chance = second;
+    float total = 0.0f;
+    bool found = false;
+    [unroll]
+    for (uint i = 0u; i < GRATING_ORDERS; i++)
+    {
+        total += shares[i];
+        if (!found && u < total)
+        {
+            order = orders[i];
+            chance = shares[i];
+            found = true;
+        }
+    }
+
+
+    return order;
+}
+
+/**
+ * <summary>
+ * Reflects off a diffraction grating into one order, turned across the grooves by the order times the wavelength over the spacing.
+ * </summary>
+ * <param name="material">The grating's material.</param>
+ * <param name="uv">Where on the material's texture the surface was hit.</param>
+ * <param name="facing">The normal on the side the ray arrived from.</param>
+ * <param name="across">The direction across the grooves in the surface.</param>
+ * <param name="wavelengths">The path's wavelengths.</param>
+ * <param name="incoming">The direction the ray arrived along.</param>
+ * <param name="u">A 2D uniform random sample in the range [0, 1), the order and in RGB mode the channel.</param>
+ * <returns>The order's direction, its weight and the chance of the order.</returns>
+ */
+BsdfSample SampleGrating(GpuMaterial material, float2 uv, float3 facing, float3 across, SampledWavelengths wavelengths, float3 incoming, float2 u)
+{
+    float chance;
+    int order = PickOrder(material, u.x, chance);
+    SampledSpectrum tint = ReflectanceSpectrum(material, uv, wavelengths);
+
+#ifdef SPECTRAL
+    float lambda = wavelengths.Lambda.x; // the hero's wavelength decides the angle
+    SampledSpectrum lanes = (SampledSpectrum)1.0f;
+#else
+    // RGB has three wavelengths so an order sends one channel at a time
+    uint channel = min((uint)(u.y * 3.0f), 2u);
+    float lambda = RGB_WAVELENGTHS[channel];
+    SampledSpectrum lanes = order == 0 ? (SampledSpectrum)1.0f : 3.0f * float4(channel == 0u, channel == 1u, channel == 2u, 0.0f);
+#endif
+
+    // the grating equation keeps the travel along the grooves and shifts the travel across them
+    float3 along = incoming - facing * dot(incoming, facing);
+    along += (float)order * lambda / material.SurfaceParams.x * across;
+    float leftover = 1.0f - dot(along, along);
+    bool exists = leftover > 0.0f; // past grazing an order can't leave the surface
+
+    BsdfSample bsdf;
+    bsdf.Direction = along + facing * sqrt(max(leftover, 0.0f));
+    bsdf.Weight = exists ? tint * lanes : (SampledSpectrum)0.0f; // each order's share over its chance is 1
+    bsdf.Pdf = chance;
+#ifdef SPECTRAL
+    bsdf.SingleLane = order != 0; // other wavelengths would leave at other angles
+#else
+    bsdf.SingleLane = false;
+#endif
+
+
+    return bsdf;
+}
+
 /**
  * <summary>
  * Samples the direction a path bounces in.
@@ -403,9 +491,10 @@ BsdfSample SampleThinFilm(GpuMaterial material, float2 uv, float3 facing, bool f
  * <param name="wavelengths">The path's wavelengths.</param>
  * <param name="u">A 2D uniform random sample in the range [0, 1).</param>
  * <param name="importance">Whether the path carries light from a lamp instead of gathering it for the camera.</param>
+ * <param name="across">The direction across a grating's grooves, zero on other materials.</param>
  * <returns>The bounce direction, its weight and its pdf.</returns>
  */
-BsdfSample SampleBsdf(GpuMaterial material, float2 uv, float3 facing, bool frontFace, float3 incoming, SampledWavelengths wavelengths, float2 u, bool importance)
+BsdfSample SampleBsdf(GpuMaterial material, float2 uv, float3 facing, bool frontFace, float3 incoming, SampledWavelengths wavelengths, float2 u, bool importance, float3 across)
 {
     BsdfSample bsdf;
     if (material.Type == MATERIALTYPE_GLASS)
@@ -416,6 +505,8 @@ BsdfSample SampleBsdf(GpuMaterial material, float2 uv, float3 facing, bool front
         bsdf = SampleMirror(material, uv, facing, wavelengths, incoming);
     else if (material.Type == MATERIALTYPE_THIN_FILM)
         bsdf = SampleThinFilm(material, uv, facing, frontFace, wavelengths, incoming, u.x);
+    else if (material.Type == MATERIALTYPE_GRATING)
+        bsdf = SampleGrating(material, uv, facing, across, wavelengths, incoming, u);
     else
         bsdf = SampleLambert(material, uv, facing, wavelengths, u);
 
