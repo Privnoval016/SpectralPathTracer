@@ -95,6 +95,10 @@ the mean, min and max radiance and the sample counts. Run both after every check
 its footprint at $\frac{0.5}{\pi}\cos 30^\circ = 0.13783$, path traced (NEE alone finds a beam) and light traced. At cp-54 both
 gave 0.13783 over the footprint's 10,375 interior pixels at 512 samples.
 
+`FogBeamFloor` (cp-62) adds a 0.4 m fog slab of $\sigma_t = 1$ between the beam and the floor. Each footprint pixel must read
+$0.13783\, e^{-0.4/\cos 30^\circ} e^{-0.4/|d_y|}$, the beam's crossing times the camera ray's, with $d_y$ that pixel's ray
+direction. At cp-62 path tracing, light tracing and BDPT all gave 1.0000 of it over 11,151 pixels at 256 samples.
+
 ### Light furnace
 
 `Furnaces/LightFurnace.unity` checks light paths, which never reach the image before cp-53. It is a 2 m sphere seen

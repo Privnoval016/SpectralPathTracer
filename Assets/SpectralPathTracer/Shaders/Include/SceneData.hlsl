@@ -29,6 +29,9 @@ StructuredBuffer<GpuAliasEntry> _LightAlias;
 
 StructuredBuffer<float4> _Planes; // convex faces as (n, h) in each shape's local space
 
+StructuredBuffer<GpuVolume> _Volumes; // fog that dims segments without being hit
+uint _VolumeCount;
+
 /**
  * <summary>
  * Reads an object record from the scene's object buffer.

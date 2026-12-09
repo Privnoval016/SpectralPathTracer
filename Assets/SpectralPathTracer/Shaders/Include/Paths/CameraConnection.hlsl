@@ -11,6 +11,7 @@
 #include "../Camera.hlsl"
 #include "../Spectrum/SampledSpectrum.hlsl"
 #include "RayOffset.hlsl"
+#include "../Media.hlsl"
 
 struct CameraConnection
 {
@@ -52,7 +53,7 @@ bool ConnectToCamera(float3 position, float3 facing, SampledSpectrum weight, uin
     {
         uint2 pixel = min((uint2)((ndc * 0.5f + 0.5f) * resolution), resolution - 1u); // ndc just under 1 can round up to the edge
         connection.PixelIndex = pixel.y * resolution.x + pixel.x;
-        connection.Contribution = weight * cosVertex * cosCamera * CameraImportance(cosCamera) / distanceSquared;
+        connection.Contribution = weight * cosVertex * cosCamera * CameraImportance(cosCamera) / distanceSquared * Transmittance(position, direction, sqrt(distanceSquared));
 
         // the visibility ray steps off the surface and stops at the pinhole
         connection.Origin = OffsetRayOrigin(position, facing);

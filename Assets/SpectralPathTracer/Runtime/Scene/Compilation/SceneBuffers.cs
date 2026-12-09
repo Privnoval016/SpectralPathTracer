@@ -25,10 +25,12 @@ namespace SpectralPathTracer
         public int LightCount { get; }
         public BufferHandle LightAlias { get; }
         public BufferHandle Planes { get; }
+        public BufferHandle Volumes { get; }
+        public int VolumeCount { get; }
 
         #endregion
 
-        public SceneBuffers(BufferHandle objects, BufferHandle materials, BufferHandle spectra, BufferHandle lines, BufferHandle wavelengthCdf, TextureHandle albedoColors, TextureHandle albedoCoefficients, int objectCount, BufferHandle lights, int lightCount, BufferHandle lightAlias, BufferHandle planes)
+        public SceneBuffers(BufferHandle objects, BufferHandle materials, BufferHandle spectra, BufferHandle lines, BufferHandle wavelengthCdf, TextureHandle albedoColors, TextureHandle albedoCoefficients, int objectCount, BufferHandle lights, int lightCount, BufferHandle lightAlias, BufferHandle planes, BufferHandle volumes, int volumeCount)
         {
             Objects = objects;
             Materials = materials;
@@ -42,6 +44,8 @@ namespace SpectralPathTracer
             LightCount = lightCount;
             LightAlias = lightAlias;
             Planes = planes;
+            Volumes = volumes;
+            VolumeCount = volumeCount;
         }
 
         /**
@@ -62,6 +66,7 @@ namespace SpectralPathTracer
             builder.UseBuffer(Lights, AccessFlags.Read);
             builder.UseBuffer(LightAlias, AccessFlags.Read);
             builder.UseBuffer(Planes, AccessFlags.Read);
+            builder.UseBuffer(Volumes, AccessFlags.Read);
         }
 
         /**
@@ -86,6 +91,8 @@ namespace SpectralPathTracer
             cmd.SetComputeIntParam(shader, ShaderIDs.LightCountID, LightCount);
             cmd.SetComputeBufferParam(shader, kernel, ShaderIDs.LightAliasID, LightAlias);
             cmd.SetComputeBufferParam(shader, kernel, ShaderIDs.PlanesID, Planes);
+            cmd.SetComputeBufferParam(shader, kernel, ShaderIDs.VolumesID, Volumes);
+            cmd.SetComputeIntParam(shader, ShaderIDs.VolumeCountID, VolumeCount);
         }
     }
 }

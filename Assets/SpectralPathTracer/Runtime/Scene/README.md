@@ -33,6 +33,7 @@ flowchart LR
         cdf["wavelength CDF<br/>23,501 values from 0 to 1"]
         ltab["lights<br/>ShapeToWorld, Shape, ObjectIndex, Area,<br/>PickProbability, MaterialIndex<br/>(shapes and beams)"]
         atab["light alias table<br/>Threshold, Alias per column"]
+        vtab["fog volumes (cp-62)<br/>WorldToLocal, Shape (box or sphere),<br/>Extinction sigma_t per meter"]
     end
 
     shapes -- "OnEnable, OnDisable, OnValidate" --> reg
@@ -53,6 +54,8 @@ flowchart LR
     lighttab --> atab
     atab -- "SceneBuffers.Bind" --> kernels
     ltab -- "SceneBuffers.Bind" --> kernels
+    build -- "FogVolume.Volume" --> vtab
+    vtab -- "SceneBuffers.Bind" --> kernels
     mattab --> mtab
     mattab -- "resampled to 5 nm" --> stab
     mattab -- "an emitter's lines" --> lines
@@ -99,3 +102,13 @@ flowchart LR
 | `GpuData/` | The GPU records. `LightId` is the shape's row in the light table, or -1 when it isn't a light. The medium ids stay -1 until media arrive, and a material's table indices are -1 unless it has a measured spectrum. |
 
 Emission is front-face only, and a sky with black colors turns the open Cornell box into the classic closed look.
+
+## Fog volumes (cp-62)
+
+A `FogVolume` is a unit cube or a sphere of diameter 1, placed and scaled by its transform, filled with homogeneous fog of
+extinction $\sigma_t$ per meter. Volumes aren't objects and are never hit. `VolumeTable` uploads them as `_Volumes`, and
+`Media.hlsl` intersects every segment with each one analytically (a slab test or a quadratic in the volume's own space,
+where the line's parameter is still world distance), clips the interval to the segment, and multiplies the light by
+$e^{-\sum \sigma_i d_i}$. Every segment of every strategy does this: camera and light path bounces, the sky, NEE shadow
+rays, light tracing's connections and joins. With no volumes the factor is exactly 1, so images without fog are
+unchanged. The object fields `MediumIn` and `MediumOut` and the path's `MediumId` stay reserved.

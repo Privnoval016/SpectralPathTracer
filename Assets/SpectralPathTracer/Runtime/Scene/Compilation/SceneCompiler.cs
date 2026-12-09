@@ -20,6 +20,7 @@ namespace SpectralPathTracer
         private readonly WavelengthTable _wavelengths = new WavelengthTable();
         private readonly LightTable _lights = new LightTable();
         private readonly PlaneTable _planes = new PlaneTable();
+        private readonly VolumeTable _volumes = new VolumeTable();
         private readonly List<int> _beamMaterials = new List<int>(); // beams' emission for the wavelength distribution
 
         #endregion
@@ -66,6 +67,7 @@ namespace SpectralPathTracer
                 _materials.Upload();
                 _lights.Upload();
                 _planes.Upload();
+                _volumes.Upload();
                 _changes.Remember();
             }
 
@@ -85,7 +87,7 @@ namespace SpectralPathTracer
          */
         public SceneBuffers Import(RenderGraph renderGraph)
         {
-            return new SceneBuffers(_objects.Import(renderGraph), _materials.ImportMaterials(renderGraph), _materials.ImportSpectra(renderGraph), _materials.ImportLines(renderGraph), _wavelengths.Import(renderGraph), _materials.ImportTextureColors(renderGraph), _materials.ImportTextureCoefficients(renderGraph), ObjectCount, _lights.Import(renderGraph), _lights.Count, _lights.ImportAlias(renderGraph), _planes.Import(renderGraph));
+            return new SceneBuffers(_objects.Import(renderGraph), _materials.ImportMaterials(renderGraph), _materials.ImportSpectra(renderGraph), _materials.ImportLines(renderGraph), _wavelengths.Import(renderGraph), _materials.ImportTextureColors(renderGraph), _materials.ImportTextureCoefficients(renderGraph), ObjectCount, _lights.Import(renderGraph), _lights.Count, _lights.ImportAlias(renderGraph), _planes.Import(renderGraph), _volumes.Import(renderGraph), _volumes.Count);
         }
 
 
@@ -96,6 +98,7 @@ namespace SpectralPathTracer
             _wavelengths.Dispose();
             _lights.Dispose();
             _planes.Dispose();
+            _volumes.Dispose();
         }
 
         #region Helpers
@@ -106,6 +109,7 @@ namespace SpectralPathTracer
             _materials.Clear();
             _lights.Clear();
             _planes.Clear();
+            _volumes.Clear();
             _beamMaterials.Clear();
 
             IReadOnlyList<TracedShape> shapes = TracedRegistry.Shapes;
@@ -142,6 +146,11 @@ namespace SpectralPathTracer
                 _lights.Add(beams[i], materialIndex, _materials.EmissionOf(materialIndex));
                 _beamMaterials.Add(materialIndex);
             }
+
+            // fog fills space without being anything a ray can hit
+            IReadOnlyList<FogVolume> volumes = TracedRegistry.Volumes;
+            for (int i = 0; i < volumes.Count; i++)
+                _volumes.Add(volumes[i]);
         }
 
         #endregion

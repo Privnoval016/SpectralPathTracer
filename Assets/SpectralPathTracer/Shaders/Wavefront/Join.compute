@@ -16,6 +16,7 @@
 #include "../Include/Paths/RayOffset.hlsl"
 #include "../Include/Paths/Queues.hlsl"
 #include "../Include/Paths/Mis.hlsl"
+#include "../Include/Media.hlsl"
 
 uint _Depth; // the camera vertex's depth, 0 at the camera ray's hit
 StructuredBuffer<GpuRay> _Rays;
@@ -66,7 +67,8 @@ SampledSpectrum JoinLight(SurfaceHit surface, float3 incoming, GpuPathState path
     uint sharedLanes = cameraLanes & vertex.Lanes;
     float laneScale = sharedLanes != 0u ? (float)countbits(cameraLanes) / countbits(sharedLanes) : 0.0f;
 
-    SampledSpectrum light = path.Throughput * fCamera * geometry * fLight * vertex.Throughput * weight * LaneMask(sharedLanes) * laneScale;
+    float fog = Transmittance(surface.Position, direction, sqrt(distanceSquared));
+    SampledSpectrum light = path.Throughput * fCamera * geometry * fog * fLight * vertex.Throughput * weight * LaneMask(sharedLanes) * laneScale;
 
     // both ends step off their surfaces so neither one counts as a blocker
     float3 origin = OffsetRayOrigin(surface.Position, surface.Facing);
@@ -105,8 +107,9 @@ void JoinVertices(uint3 id : SV_DispatchThreadID)
     if (IsDelta(surface.Material))
         return;
 
-    // the numbers cross this hit here too since Shade's copy comes later
+    // the numbers and the fog cross this hit here too since Shade's copy comes later
     MisHit(path, hit.T, abs(dot(surface.Facing, ray.Direction)), false);
+    path.Throughput *= Transmittance(ray.Origin, ray.Direction, hit.T);
     SampledWavelengths wavelengths = LoadWavelengths(path);
 
     // joins stop at the length the other strategies reach

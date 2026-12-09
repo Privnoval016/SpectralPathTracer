@@ -12,6 +12,7 @@
 #include "../Materials/Bsdf.hlsl"
 #include "RayOffset.hlsl"
 #include "Mis.hlsl"
+#include "../Media.hlsl"
 
 /**
  * <summary>
@@ -50,7 +51,7 @@ bool SampleDirectLight(SurfaceHit surface, SampledWavelengths wavelengths, GpuPa
         SampledSpectrum f = EvalBsdf(surface.Material, surface.Uv, surface.Facing, wavelengths, direction);
 
         float pdf = lightSample.Pdf * lightPdf; // per steradian with the light's pick
-        shadow.Contribution = path.Throughput * f * emitted * cosSurface / pdf;
+        shadow.Contribution = path.Throughput * f * emitted * cosSurface / pdf * Transmittance(surface.Position, direction, sqrt(distanceSquared));
 
         // lamp hits and light paths can find the same light
         if (_Mis != 0u)

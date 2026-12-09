@@ -17,6 +17,7 @@ namespace SpectralPathTracer
         private readonly List<EmitterState?> _emitters = new List<EmitterState?>();
         private readonly List<Matrix4x4> _beamTransforms = new List<Matrix4x4>();
         private readonly List<EmitterState> _beamEmitters = new List<EmitterState>();
+        private readonly List<Matrix4x4> _volumeTransforms = new List<Matrix4x4>();
 
         private int _builtVersion = -1;
 
@@ -48,7 +49,7 @@ namespace SpectralPathTracer
             }
 
 
-            return BeamsChanged();
+            return BeamsChanged() || VolumesChanged();
         }
 
         /**
@@ -78,6 +79,12 @@ namespace SpectralPathTracer
                 _beamEmitters.Add(beams[i].Emitter.State);
             }
 
+            // a volume's settings change the version so only its transform needs remembering
+            _volumeTransforms.Clear();
+            IReadOnlyList<FogVolume> volumes = TracedRegistry.Volumes;
+            for (int i = 0; i < volumes.Count; i++)
+                _volumeTransforms.Add(volumes[i].transform.localToWorldMatrix);
+
             _builtVersion = TracedRegistry.Version;
         }
 
@@ -98,6 +105,28 @@ namespace SpectralPathTracer
             for (int i = 0; i < beams.Count; i++)
             {
                 if (!beams[i].transform.localToWorldMatrix.Equals(_beamTransforms[i]) || !beams[i].Emitter.State.Equals(_beamEmitters[i]))
+                    return true;
+            }
+
+
+            return false;
+        }
+
+        /**
+         * <summary>
+         * Compares the registered fog volumes' transforms against the last build.
+         * </summary>
+         * <returns>True if a volume was added, removed or moved.</returns>
+         */
+        private bool VolumesChanged()
+        {
+            IReadOnlyList<FogVolume> volumes = TracedRegistry.Volumes;
+            if (volumes.Count != _volumeTransforms.Count)
+                return true;
+
+            for (int i = 0; i < volumes.Count; i++)
+            {
+                if (!volumes[i].transform.localToWorldMatrix.Equals(_volumeTransforms[i]))
                     return true;
             }
 

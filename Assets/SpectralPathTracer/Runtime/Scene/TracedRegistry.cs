@@ -14,6 +14,7 @@ namespace SpectralPathTracer
         private static readonly List<Sky> SkyList = new List<Sky>();
         private static readonly List<TracedShape> ShapeList = new List<TracedShape>();
         private static readonly List<BeamEmitter> BeamList = new List<BeamEmitter>();
+        private static readonly List<FogVolume> VolumeList = new List<FogVolume>();
 
         #endregion
 
@@ -22,6 +23,7 @@ namespace SpectralPathTracer
         public static IReadOnlyList<Sky> Skies => SkyList;
         public static IReadOnlyList<TracedShape> Shapes => ShapeList;
         public static IReadOnlyList<BeamEmitter> Beams => BeamList;
+        public static IReadOnlyList<FogVolume> Volumes => VolumeList;
 
         /**
          * <summary>
@@ -68,6 +70,20 @@ namespace SpectralPathTracer
         public static void Unregister(BeamEmitter beam)
         {
             BeamList.Remove(beam);
+            MarkChanged();
+        }
+
+        public static void Register(FogVolume volume)
+        {
+            if (!VolumeList.Contains(volume))
+                VolumeList.Add(volume);
+
+            MarkChanged();
+        }
+
+        public static void Unregister(FogVolume volume)
+        {
+            VolumeList.Remove(volume);
             MarkChanged();
         }
 

@@ -49,6 +49,8 @@ namespace SpectralPathTracer
         public static readonly int LightCountID = Shader.PropertyToID("_LightCount");
         public static readonly int LightAliasID = Shader.PropertyToID("_LightAlias");
         public static readonly int PlanesID = Shader.PropertyToID("_Planes");
+        public static readonly int VolumesID = Shader.PropertyToID("_Volumes");
+        public static readonly int VolumeCountID = Shader.PropertyToID("_VolumeCount");
         public static readonly int ProbePathsID = Shader.PropertyToID("_ProbePaths");
         public static readonly int ProbeVerticesID = Shader.PropertyToID("_ProbeVertices");
         public static readonly int ProbeSpectrumID = Shader.PropertyToID("_ProbeSpectrum");

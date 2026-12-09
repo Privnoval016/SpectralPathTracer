@@ -21,6 +21,7 @@
 #include "../Include/Paths/Splat.hlsl"
 #include "../Include/Paths/CameraConnection.hlsl"
 #include "../Include/Paths/Mis.hlsl"
+#include "../Include/Media.hlsl"
 
 uint _Depth; // from 1 at the light path's first hit
 RWStructuredBuffer<GpuRay> _Rays;
@@ -72,6 +73,7 @@ void ShadeLight(uint3 id : SV_DispatchThreadID)
     else
     {
         SurfaceHit surface = BuildSurfaceHit(ray, hit);
+        path.Throughput *= Transmittance(ray.Origin, ray.Direction, hit.T); // fog dims the segment up to the hit
 
         // light crossing absorbing glass fades with the distance it traveled inside
         if (!surface.FrontFace && IsAbsorbing(surface.Material))

@@ -22,6 +22,7 @@
 #include "../Include/Paths/NextEvent.hlsl"
 #include "../Include/Paths/Probe.hlsl"
 #include "../Include/Paths/Mis.hlsl"
+#include "../Include/Media.hlsl"
 
 uint _Depth;
 RWStructuredBuffer<GpuRay> _Rays;
@@ -59,6 +60,9 @@ void Shade(uint3 id : SV_DispatchThreadID)
 
     // rebuild the hit from the ray instead of storing it
     SurfaceHit surface = BuildSurfaceHit(ray, hit);
+
+    // fog dims the segment up to the hit, or out of the scene for the sky
+    path.Throughput *= Transmittance(ray.Origin, ray.Direction, hit.Hit != 0u ? hit.T : ESCAPE_DISTANCE);
 
     if (_Depth == 0u && _Aov != AOV_NONE)
     {
