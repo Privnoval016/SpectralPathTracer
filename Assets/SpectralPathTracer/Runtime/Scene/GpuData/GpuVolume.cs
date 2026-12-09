@@ -19,7 +19,7 @@ namespace SpectralPathTracer
         public float Albedo; // the share of extinction that scatters, sigma_s over sigma_t
         public float Anisotropy; // Henyey-Greenstein g, the mean cosine of a scattering turn
         public float WavelengthExponent; // p in sigma(lambda) = sigma(550) (550 / lambda)^p
-        public float Padding0;
+        public int Placement; // VolumePlacement
         public float Padding1;
         public float Padding2;
 

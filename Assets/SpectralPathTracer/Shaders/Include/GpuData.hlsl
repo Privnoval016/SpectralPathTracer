@@ -46,6 +46,7 @@
 #include "../../Runtime/Scene/GpuData/GpuAliasEntry.cs.hlsl"
 #include "../../Runtime/Scene/GpuData/VolumeShape.cs.hlsl"
 #include "../../Runtime/Scene/GpuData/GpuVolume.cs.hlsl"
+#include "../../Runtime/Scene/GpuData/VolumePlacement.cs.hlsl"
 #include "../../Runtime/Scene/GpuData/AlbedoTextures.cs.hlsl"
 #include "../../Runtime/Spectra/Upsampling.cs.hlsl"
 

@@ -125,7 +125,7 @@ MIS recursion one interface for both (the BSDF or the phase function, $|\cos|$ o
 Light paths store fog vertices with `LightVertexFlags.InFog` and the volume in `ObjectIndex`. The MIS weights leave out the
 free-flight distance pdfs, as pbrt's BDPT does; every strategy uses the same weights, so they still sum to 1 per path.
 
-### No fog inside glass (cp-63a)
+### Fog and glass (cp-63a, cp-67)
 
 A path's `PathFlags.InGlass` flips whenever a bounce crosses a surface (`CrossSurface`), and free flight and absorption
 skip fog while it's set (`SamplePathScatter`, `PathAbsorption`). A fog volume can then overlap glass without filling it.
@@ -139,4 +139,9 @@ wavelengths (612, 549 and 465 nm). Each segment's scattering distance is sampled
 path's lanes, and every lane is weighted by $f_k / \overline{p}$, its light over the mean of all lanes' pdfs
 (`PathFlightWeight`). That's spectral one-sample MIS: unbiased, never more than the lane count times $f_k/p_k$, and the same
 in RGB and spectral mode. Fixed segments (shadow rays, camera connections, joins) take $e^{-\tau_t}$ per lane.
+
+A volume's Placement says where its fog lives (cp-67): outside glass (the default), inside glass (milky water, cloudy gems)
+or anywhere. Path segments use the path's flag, and fixed segments (shadow rays, camera connections, joins) use the flag of
+the vertex they start from; one that leaves the glass is blocked anyway. The flag is a parity, so glass inside glass (a
+marble in the water) reads as outside: nested media would need priorities or a medium stack.
 

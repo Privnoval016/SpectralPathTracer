@@ -31,11 +31,12 @@ struct CameraConnection
  * <param name="inFog">True for a point in fog with no surface to tilt or step off.</param>
  * <param name="weight">The light leaving the vertex toward the camera before geometry, beta f.</param>
  * <param name="wavelengths">The path's wavelengths, for the fog on the way.</param>
+ * <param name="inGlass">True when the vertex is inside glass.</param>
  * <param name="resolution">The render size in pixels.</param>
  * <param name="connection">The connection, when there is one.</param>
  * <returns>True if the point is on the image, faces the camera and sends light.</returns>
  */
-bool ConnectToCamera(float3 position, float3 facing, bool inFog, SampledSpectrum weight, SampledWavelengths wavelengths, uint2 resolution, out CameraConnection connection)
+bool ConnectToCamera(float3 position, float3 facing, bool inFog, SampledSpectrum weight, SampledWavelengths wavelengths, bool inGlass, uint2 resolution, out CameraConnection connection)
 {
     connection = (CameraConnection)0;
 
@@ -55,7 +56,7 @@ bool ConnectToCamera(float3 position, float3 facing, bool inFog, SampledSpectrum
     {
         uint2 pixel = min((uint2)((ndc * 0.5f + 0.5f) * resolution), resolution - 1u); // ndc just under 1 can round up to the edge
         connection.PixelIndex = pixel.y * resolution.x + pixel.x;
-        connection.Contribution = weight * cosVertex * cosCamera * CameraImportance(cosCamera) / distanceSquared * Transmittance(position, direction, sqrt(distanceSquared), wavelengths);
+        connection.Contribution = weight * cosVertex * cosCamera * CameraImportance(cosCamera) / distanceSquared * Transmittance(position, direction, sqrt(distanceSquared), wavelengths, inGlass);
 
         // the visibility ray steps off the surface and stops at the pinhole
         connection.Origin = inFog ? position : OffsetRayOrigin(position, facing);
@@ -111,7 +112,7 @@ bool BuildSplatRay(float3 position, float3 facing, bool inFog, SampledSpectrum w
     splat.Depth = depth;
 
     CameraConnection connection;
-    bool connects = ConnectToCamera(position, facing, inFog, weight, wavelengths, resolution, connection);
+    bool connects = ConnectToCamera(position, facing, inFog, weight, wavelengths, InGlass(path), resolution, connection);
     if (connects)
     {
         splat.Origin = connection.Origin;

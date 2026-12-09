@@ -70,7 +70,7 @@ SampledSpectrum JoinLight(Scatterer camera, float3 incoming, GpuPathState path, 
     uint sharedLanes = cameraLanes & vertex.Lanes;
     float laneScale = sharedLanes != 0u ? (float)countbits(cameraLanes) / countbits(sharedLanes) : 0.0f;
 
-    SampledSpectrum fog = Transmittance(camera.Position, direction, sqrt(distanceSquared), wavelengths);
+    SampledSpectrum fog = Transmittance(camera.Position, direction, sqrt(distanceSquared), wavelengths, InGlass(path)); // a join leaving the glass is blocked anyway
     SampledSpectrum lightAdded = path.Throughput * fCamera * geometry * fog * fLight * vertex.Throughput * weight * LaneMask(sharedLanes) * laneScale;
 
     // both ends step off their surfaces so neither one counts as a blocker

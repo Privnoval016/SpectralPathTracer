@@ -55,6 +55,7 @@ One feature each, in the order the renderer gained them.
 | `Showcases/Fog/PrismFog` | PrismBeam in haze, seen from the side | cp-63 |
 | `Showcases/Fog/RayleighTank` | A white beam through 2 m of Rayleigh haze ($p = 4$): the haze glows blue where the beam enters and the spot on the screen is orange, a sunset in a tank. Strategy MIS, Gamut Mapping on | cp-64 |
 | `Showcases/Fog/BallLensFog` | A flint glass ball focusing a white beam in haze, seen from above: orange-red edges before the focus, blue after, the colors swapping at the focus (chromatic aberration). RGB focuses every color at one point. Strategy MIS, Max Bounces 8, Gamut Mapping on, exposure +1 | cp-66 |
+| `Showcases/Fog/MilkyTank` | A white beam through a water tank with a little milk in it (fog placed inside glass): the milk glows bluish from the side and the spot on the screen is orange, the Tyndall effect. Grainy, since only joins inside the tank light the milk. Strategy MIS, Max Bounces 8, Gamut Mapping on, 4096 samples | cp-67 |
 
 ## Furnaces
 

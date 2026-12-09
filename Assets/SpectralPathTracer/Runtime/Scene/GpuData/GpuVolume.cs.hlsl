@@ -14,7 +14,7 @@ struct GpuVolume
     float Albedo;
     float Anisotropy;
     float WavelengthExponent;
-    float Padding0;
+    int Placement;
     float Padding1;
     float Padding2;
 };

@@ -12,6 +12,9 @@ namespace SpectralPathTracer
         [field: Tooltip("The shape the fog fills, scaled by the transform: a unit cube or a sphere of diameter 1.")]
         [field: SerializeField] public VolumeShape Shape { get; private set; } = VolumeShape.Box;
 
+        [field: Tooltip("Whether the fog fills the space around glass, the inside of glass objects it overlaps, or both.")]
+        [field: SerializeField] public VolumePlacement Placement { get; private set; } = VolumePlacement.OutsideGlass;
+
         [field: Tooltip("Extinction sigma_t per meter at 550 nm: light crossing d meters keeps exp(-sigma_t d).")]
         [field: Min(0f)]
         [field: SerializeField] public float Extinction { get; private set; } = 0.5f;
@@ -36,6 +39,7 @@ namespace SpectralPathTracer
         {
             WorldToLocal = transform.worldToLocalMatrix,
             Shape = (int)Shape,
+            Placement = (int)Placement,
             Extinction = Extinction,
             Albedo = Albedo,
             Anisotropy = Anisotropy,
