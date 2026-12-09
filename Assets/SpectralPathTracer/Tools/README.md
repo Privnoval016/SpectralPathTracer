@@ -18,11 +18,11 @@ accumulation has got, `PathTracerOverrides` to override the target, the budget o
   Exposure first for slides. Unweighted tiles show what each strategy finds alone. ContactSheet and StrategyGrid share
   `TileSheet`, which shrinks captures into tiles and stamps the pixel-font labels.
 - `TemperatureSweep` drives an `Emitter`'s temperature from a 0 to 1 Progress that a Timeline animates, stepping evenly
-  in mireds ($10^6/T$) so equal steps look like equal color changes. `Scenes/BlackbodySweep.unity` films it with movie
+  in mireds ($10^6/T$) so equal steps look like equal color changes. `Scenes/Showcases/Color/BlackbodySweep.unity` films it with movie
   mode from 1800 to 10,000 K.
 - `LightSwitcher` steps an `Emitter` through a list of lamps (a color, a blackbody, a measured spectrum or lines each)
   at the emitter's own luminance. Press L in Play Mode for the next one, with its name in the corner, or animate its
-  Index in a Timeline. `Scenes/ColorChecker.unity` switches between nine lamps, from D65 to F11 and sodium.
+  Index in a Timeline. `Scenes/Showcases/Color/ColorChecker.unity` switches between nine lamps, from D65 to F11 and sodium.
 - `SplitDivider` drags the split screen divider in Play Mode: press the left button within a few pixels of the line and
   drag, sideways for a vertical divider and up or down for a horizontal one (Split Axis, cp-57a). It maps the cursor through the same letterbox as Present (`PresentStage.FitInside`), so the line stays under
   it, and sets `PathTracerOverrides.SplitPosition`, which clears when the component is disabled or Play Mode ends.
