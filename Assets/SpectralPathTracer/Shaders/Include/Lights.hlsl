@@ -34,6 +34,17 @@ struct LightSample
 
 /**
  * <summary>
+ * The share of next-event picks the lamps get, what's left after the sky photo's share.
+ * </summary>
+ * <returns>The lamps' share, 1 with no photo.</returns>
+ */
+float LampShare()
+{
+    return 1.0f - _EnvironmentPick;
+}
+
+/**
+ * <summary>
  * The probability of picking a light, evenly or by power as the Light Selection setting says.
  * </summary>
  * <param name="index">The light's index.</param>

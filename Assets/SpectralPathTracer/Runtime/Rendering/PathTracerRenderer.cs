@@ -116,7 +116,7 @@ namespace SpectralPathTracer
             UpdateAccumulation(renderParams, sceneChanged);
             bool accumulating = !_settings.Paused && (TargetSamples == 0 || _sampleCount < TargetSamples);
 
-            BufferHandle constants = _constants.Record(renderGraph, FrameConstants.From(renderParams, _sceneCompiler.Sky, _settings, SplitPosition, PathProbe.PixelIndex(renderParams.RenderSize)));
+            BufferHandle constants = _constants.Record(renderGraph, FrameConstants.From(renderParams, _sceneCompiler.Sky, _sceneCompiler.EnvironmentPick, _settings, SplitPosition, PathProbe.PixelIndex(renderParams.RenderSize)));
             var frame = new FrameContext(renderParams, constants, renderParams.Spectral);
 
             // without split screen the second image is the first buffer again so Display always has two to bind

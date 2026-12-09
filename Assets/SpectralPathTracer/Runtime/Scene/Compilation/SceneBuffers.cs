@@ -33,10 +33,12 @@ namespace SpectralPathTracer
         public BufferHandle MeshNormals { get; }
         public TextureHandle EnvironmentColors { get; }
         public TextureHandle EnvironmentCoefficients { get; }
+        public BufferHandle EnvironmentRows { get; }
+        public BufferHandle EnvironmentColumn { get; }
 
         #endregion
 
-        public SceneBuffers(BufferHandle objects, BufferHandle materials, BufferHandle spectra, BufferHandle lines, BufferHandle wavelengthCdf, TextureHandle albedoColors, TextureHandle albedoCoefficients, int objectCount, BufferHandle lights, int lightCount, BufferHandle lightAlias, BufferHandle planes, BufferHandle volumes, int volumeCount, BufferHandle meshNodes, BufferHandle meshTriangles, BufferHandle meshPositions, BufferHandle meshNormals, TextureHandle environmentColors, TextureHandle environmentCoefficients)
+        public SceneBuffers(BufferHandle objects, BufferHandle materials, BufferHandle spectra, BufferHandle lines, BufferHandle wavelengthCdf, TextureHandle albedoColors, TextureHandle albedoCoefficients, int objectCount, BufferHandle lights, int lightCount, BufferHandle lightAlias, BufferHandle planes, BufferHandle volumes, int volumeCount, BufferHandle meshNodes, BufferHandle meshTriangles, BufferHandle meshPositions, BufferHandle meshNormals, TextureHandle environmentColors, TextureHandle environmentCoefficients, BufferHandle environmentRows, BufferHandle environmentColumn)
         {
             Objects = objects;
             Materials = materials;
@@ -58,6 +60,8 @@ namespace SpectralPathTracer
             MeshNormals = meshNormals;
             EnvironmentColors = environmentColors;
             EnvironmentCoefficients = environmentCoefficients;
+            EnvironmentRows = environmentRows;
+            EnvironmentColumn = environmentColumn;
         }
 
         /**
@@ -85,6 +89,8 @@ namespace SpectralPathTracer
             builder.UseBuffer(MeshNormals, AccessFlags.Read);
             builder.UseTexture(EnvironmentColors, AccessFlags.Read);
             builder.UseTexture(EnvironmentCoefficients, AccessFlags.Read);
+            builder.UseBuffer(EnvironmentRows, AccessFlags.Read);
+            builder.UseBuffer(EnvironmentColumn, AccessFlags.Read);
         }
 
         /**
@@ -117,6 +123,8 @@ namespace SpectralPathTracer
             cmd.SetComputeBufferParam(shader, kernel, ShaderIDs.MeshNormalsID, MeshNormals);
             cmd.SetComputeTextureParam(shader, kernel, ShaderIDs.EnvironmentColorsID, EnvironmentColors);
             cmd.SetComputeTextureParam(shader, kernel, ShaderIDs.EnvironmentCoefficientsID, EnvironmentCoefficients);
+            cmd.SetComputeBufferParam(shader, kernel, ShaderIDs.EnvironmentRowsID, EnvironmentRows);
+            cmd.SetComputeBufferParam(shader, kernel, ShaderIDs.EnvironmentColumnID, EnvironmentColumn);
         }
     }
 }

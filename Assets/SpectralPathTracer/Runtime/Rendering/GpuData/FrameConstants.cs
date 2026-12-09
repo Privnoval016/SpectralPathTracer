@@ -66,8 +66,8 @@ namespace SpectralPathTracer
 
         public float _EnvironmentStrength; // 288, the sky photo's brightness, 0 when the sky has no photo
         public float _EnvironmentRotation; // 292, radians the photo turns around the up axis
-        public float _EnvironmentPadding0; // 296
-        public float _EnvironmentPadding1; // 300
+        public float _EnvironmentPick; // 296, the chance next-event estimation aims at the photo instead of a lamp
+        public float _EnvironmentPadding0; // 300
 
         // size = 304, a multiple of 16
 
@@ -77,12 +77,13 @@ namespace SpectralPathTracer
          * </summary>
          * <param name="renderParams">This frame's parameters.</param>
          * <param name="sky">The compiled sky, in colors and spectra.</param>
+         * <param name="environmentPick">The sky photo's share of next-event picks.</param>
          * <param name="settings">The settings that carry exposure, overlays and the split axis.</param>
          * <param name="splitPosition">Where the split divider sits, with any override applied.</param>
          * <param name="probePixel">The pixel the path inspector records, or 0xFFFFFFFF for none.</param>
          * <returns>This frame's constants.</returns>
          */
-        public static FrameConstants From(in RenderParams renderParams, SceneSky sky, PathTracerSettings settings, float splitPosition, uint probePixel)
+        public static FrameConstants From(in RenderParams renderParams, SceneSky sky, float environmentPick, PathTracerSettings settings, float splitPosition, uint probePixel)
         {
             return new FrameConstants
             {
@@ -132,7 +133,8 @@ namespace SpectralPathTracer
                 _PulseWindow = renderParams.Pulse.Window,
                 _PulseAtCamera = renderParams.Pulse.AtCamera ? 1u : 0u,
                 _EnvironmentStrength = sky.Environment.On ? sky.EnvironmentStrength : 0f,
-                _EnvironmentRotation = sky.EnvironmentRotation * Mathf.Deg2Rad
+                _EnvironmentRotation = sky.EnvironmentRotation * Mathf.Deg2Rad,
+                _EnvironmentPick = environmentPick
             };
         }
     }

@@ -31,6 +31,7 @@ namespace SpectralPathTracer
         public int ObjectCount { get; private set; }
         public SceneSky Sky { get; }
         public float LightPower => _lights.TotalPower;
+        public float EnvironmentPick => Sky.Environment.On && Sky.EnvironmentStrength > 0f ? (_lights.Count > 0 ? 0.5f : 1f) : 0f; // the sky photo's share of next-event picks, half when lamps share it
 
         #endregion
 
@@ -89,7 +90,7 @@ namespace SpectralPathTracer
          */
         public SceneBuffers Import(RenderGraph renderGraph)
         {
-            return new SceneBuffers(_objects.Import(renderGraph), _materials.ImportMaterials(renderGraph), _materials.ImportSpectra(renderGraph), _materials.ImportLines(renderGraph), _wavelengths.Import(renderGraph), _materials.ImportTextureColors(renderGraph), _materials.ImportTextureCoefficients(renderGraph), ObjectCount, _lights.Import(renderGraph), _lights.Count, _lights.ImportAlias(renderGraph), _planes.Import(renderGraph), _volumes.Import(renderGraph), _volumes.Count, _meshes.ImportNodes(renderGraph), _meshes.ImportTriangles(renderGraph), _meshes.ImportPositions(renderGraph), _meshes.ImportNormals(renderGraph), Sky.Environment.ImportColors(renderGraph), Sky.Environment.ImportCoefficients(renderGraph));
+            return new SceneBuffers(_objects.Import(renderGraph), _materials.ImportMaterials(renderGraph), _materials.ImportSpectra(renderGraph), _materials.ImportLines(renderGraph), _wavelengths.Import(renderGraph), _materials.ImportTextureColors(renderGraph), _materials.ImportTextureCoefficients(renderGraph), ObjectCount, _lights.Import(renderGraph), _lights.Count, _lights.ImportAlias(renderGraph), _planes.Import(renderGraph), _volumes.Import(renderGraph), _volumes.Count, _meshes.ImportNodes(renderGraph), _meshes.ImportTriangles(renderGraph), _meshes.ImportPositions(renderGraph), _meshes.ImportNormals(renderGraph), Sky.Environment.ImportColors(renderGraph), Sky.Environment.ImportCoefficients(renderGraph), Sky.Environment.ImportRows(renderGraph), Sky.Environment.ImportColumn(renderGraph));
         }
 
 

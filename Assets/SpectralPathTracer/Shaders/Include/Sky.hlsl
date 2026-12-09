@@ -15,6 +15,8 @@
 
 Texture2D<float4> _EnvironmentColors; // the sky photo's linear rgb per texel
 Texture2D<float4> _EnvironmentCoefficients; // each texel's sigmoid fit with its brightness in w
+StructuredBuffer<float> _EnvironmentRows; // each row's cdf over its texels, width + 1 values a row
+StructuredBuffer<float> _EnvironmentColumn; // the cdf over rows, height + 1 values
 
 /**
  * <summary>
@@ -31,6 +33,118 @@ float2 EnvironmentUv(float3 direction)
 
 
     return float2(frac(u), v);
+}
+
+/**
+ * <summary>
+ * Where on a stretch of a cdf a uniform number lands.
+ * </summary>
+ * <param name="cdf">The buffer holding the cdf.</param>
+ * <param name="start">Where the stretch starts.</param>
+ * <param name="count">How many values it has, one more than its intervals.</param>
+ * <param name="u">A uniform random number in the range [0, 1).</param>
+ * <returns>The interval u falls in, from 0 to count - 2.</returns>
+ */
+uint FindInterval(StructuredBuffer<float> cdf, uint start, uint count, float u)
+{
+    // binary search for the last value at or below u
+    uint low = 0u;
+    uint high = count - 1u;
+    while (low + 1u < high)
+    {
+        uint middle = (low + high) / 2u;
+        if (cdf[start + middle] <= u)
+            low = middle;
+        else
+            high = middle;
+    }
+
+
+    return low;
+}
+
+/**
+ * <summary>
+ * The direction a point on the sky photo looks along, the inverse of EnvironmentUv.
+ * </summary>
+ * <param name="uv">The point on the photo.</param>
+ * <returns>The unit direction.</returns>
+ */
+float3 EnvironmentDirection(float2 uv)
+{
+    float latitude = (uv.y - 0.5f) * PI;
+    float longitude = (uv.x - 0.5f) * 2.0f * PI - _EnvironmentRotation;
+
+
+    return float3(sin(longitude) * cos(latitude), sin(latitude), cos(longitude) * cos(latitude));
+}
+
+/**
+ * <summary>
+ * The pdf per steradian of picking a direction on the sky photo, from the same tables that pick it.
+ * </summary>
+ * <param name="texel">The texel the direction lands in.</param>
+ * <param name="size">The photo's width and height.</param>
+ * <param name="cosLatitude">The cosine of the direction's angle above the horizon.</param>
+ * <returns>The pdf per steradian.</returns>
+ */
+float EnvironmentTexelPdf(uint2 texel, uint2 size, float cosLatitude)
+{
+    float row = _EnvironmentColumn[texel.y + 1u] - _EnvironmentColumn[texel.y];
+    uint start = texel.y * (size.x + 1u);
+    float column = _EnvironmentRows[start + texel.x + 1u] - _EnvironmentRows[start + texel.x];
+    float pdfUv = row * column * size.x * size.y; // uniform inside the texel, so per unit of u and v
+
+    // the photo squeezes a whole row into a ring that shrinks toward the poles
+    return cosLatitude > 0.0f ? pdfUv / (2.0f * PI * PI * cosLatitude) : 0.0f;
+}
+
+/**
+ * <summary>
+ * Picks a direction toward the sky photo, brighter parts more often.
+ * </summary>
+ * <param name="u">A 2D uniform random sample in the range [0, 1).</param>
+ * <param name="pdf">The pdf per steradian of the direction picked.</param>
+ * <returns>The unit direction.</returns>
+ */
+float3 SampleEnvironment(float2 u, out float pdf)
+{
+    uint2 size;
+    _EnvironmentColors.GetDimensions(size.x, size.y);
+
+    // pick a row by its share of the light, then a texel in it
+    uint y = FindInterval(_EnvironmentColumn, 0u, size.y + 1u, u.y);
+    float rowStart = _EnvironmentColumn[y];
+    float v = (y + saturate((u.y - rowStart) / max(_EnvironmentColumn[y + 1u] - rowStart, 1e-20f))) / size.y;
+
+    uint start = y * (size.x + 1u);
+    uint x = FindInterval(_EnvironmentRows, start, size.x + 1u, u.x);
+    float columnStart = _EnvironmentRows[start + x];
+    float uCoord = (x + saturate((u.x - columnStart) / max(_EnvironmentRows[start + x + 1u] - columnStart, 1e-20f))) / size.x;
+
+    float3 direction = EnvironmentDirection(float2(uCoord, v));
+    pdf = EnvironmentTexelPdf(uint2(x, y), size, cos((v - 0.5f) * PI));
+
+
+    return direction;
+}
+
+/**
+ * <summary>
+ * The pdf per steradian that SampleEnvironment picks a direction.
+ * </summary>
+ * <param name="direction">The direction.</param>
+ * <returns>The pdf per steradian.</returns>
+ */
+float EnvironmentPdf(float3 direction)
+{
+    uint2 size;
+    _EnvironmentColors.GetDimensions(size.x, size.y);
+    float2 uv = EnvironmentUv(direction);
+    uint2 texel = min((uint2)(uv * size), size - 1u);
+
+
+    return EnvironmentTexelPdf(texel, size, sqrt(saturate(1.0f - direction.y * direction.y)));
 }
 
 /**

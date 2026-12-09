@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.RenderGraphModule;
@@ -23,6 +24,12 @@ namespace SpectralPathTracer
         private Texture2D _coefficients;
         private RTHandle _colorsHandle;
         private RTHandle _coefficientsHandle;
+
+        // where next-event estimation aims, brighter texels picked more
+        private readonly List<float> _rowCdfs = new List<float>(); // each row's cdf over its texels, width + 1 values a row
+        private readonly List<float> _columnCdf = new List<float>(); // the cdf over rows, height + 1 values
+        private readonly GrowableBuffer<float> _rows = new GrowableBuffer<float>("PathTracerEnvironmentRows");
+        private readonly GrowableBuffer<float> _columns = new GrowableBuffer<float>("PathTracerEnvironmentColumn");
 
         #endregion
 
@@ -81,10 +88,14 @@ namespace SpectralPathTracer
 
         public TextureHandle ImportColors(RenderGraph renderGraph) => renderGraph.ImportTexture(_colorsHandle);
         public TextureHandle ImportCoefficients(RenderGraph renderGraph) => renderGraph.ImportTexture(_coefficientsHandle);
+        public BufferHandle ImportRows(RenderGraph renderGraph) => _rows.Import(renderGraph);
+        public BufferHandle ImportColumn(RenderGraph renderGraph) => _columns.Import(renderGraph);
 
         public void Dispose()
         {
             Release();
+            _rows.Dispose();
+            _columns.Dispose();
         }
 
         #region Helpers
@@ -118,11 +129,56 @@ namespace SpectralPathTracer
             }
 
             Mean = weight > 0f ? sum / weight : Color.black;
+            BuildDistribution(texels, width, height);
             _colors = new Texture2D(width, height, TextureFormat.RGBAHalf, false, true) { name = "PathTracerEnvironmentColors", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Bilinear };
             _coefficients = new Texture2D(width, height, TextureFormat.RGBAFloat, false, true) { name = "PathTracerEnvironmentCoefficients", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Point };
             _colors.SetPixels(texels);
             _coefficients.SetPixels(coefficients);
             Upload();
+        }
+
+        /**
+         * <summary>
+         * Builds the tables that pick a texel by its brightness times the sphere area it covers.
+         * </summary>
+         * <param name="texels">The photo's linear colors, bottom row first.</param>
+         * <param name="width">Texels per row.</param>
+         * <param name="height">Rows.</param>
+         */
+        private void BuildDistribution(Color[] texels, int width, int height)
+        {
+            _rowCdfs.Clear();
+            _columnCdf.Clear();
+            _columnCdf.Add(0f);
+
+            double total = 0.0;
+            for (int y = 0; y < height; y++)
+            {
+                // a row near a pole covers less of the sphere, the same sin as the mean
+                float rowArea = Mathf.Sin(Mathf.PI * (y + 0.5f) / height);
+                double rowSum = 0.0;
+                int start = _rowCdfs.Count;
+                _rowCdfs.Add(0f);
+                for (int x = 0; x < width; x++)
+                {
+                    Color texel = texels[y * width + x];
+                    rowSum += (0.2126f * texel.r + 0.7152f * texel.g + 0.0722f * texel.b) * rowArea; // luminance, so the eye's brightest parts get the most samples
+                    _rowCdfs.Add((float)rowSum);
+                }
+
+                // normalize the row, and a black row picks evenly so it still sums to 1
+                for (int x = 1; x <= width; x++)
+                    _rowCdfs[start + x] = rowSum > 0.0 ? (float)(_rowCdfs[start + x] / rowSum) : (float)x / width;
+
+                total += rowSum;
+                _columnCdf.Add((float)total);
+            }
+
+            for (int y = 1; y <= height; y++)
+                _columnCdf[y] = total > 0.0 ? (float)(_columnCdf[y] / total) : (float)y / height;
+
+            _rows.Upload(_rowCdfs);
+            _columns.Upload(_columnCdf);
         }
 
         private void BakeBlack()
@@ -133,6 +189,7 @@ namespace SpectralPathTracer
             _coefficients = new Texture2D(1, 1, TextureFormat.RGBAFloat, false, true) { name = "PathTracerEnvironmentCoefficients" };
             _colors.SetPixel(0, 0, Color.clear);
             _coefficients.SetPixel(0, 0, Color.clear);
+            BuildDistribution(new[] { Color.black }, 1, 1);
             Upload();
         }
 

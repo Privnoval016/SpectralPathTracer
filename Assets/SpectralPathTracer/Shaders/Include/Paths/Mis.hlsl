@@ -12,6 +12,7 @@
 #include "../Camera.hlsl"
 #include "../Trace.hlsl"
 #include "../Spectrum/SampledSpectrum.hlsl"
+#include "../Sky.hlsl"
 
 /**
  * <summary>
@@ -105,7 +106,7 @@ void MisHit(inout GpuPathState path, float distance, float cosHit, bool parallel
 void MisFirstLightHit(inout GpuPathState path, LightEmission emission, float3 position, float distance, float cosHit)
 {
     GpuLight light = _Lights[emission.LightIndex];
-    path.MisVcm *= Mis(emission.PickPdf * NextEventPdfArea(light, emission.Position, emission.Normal, position));
+    path.MisVcm *= Mis(emission.PickPdf * LampShare() * NextEventPdfArea(light, emission.Position, emission.Normal, position)); // next-event estimation only picks a lamp after the sky passes
 
 
     MisHit(path, distance, cosHit, emission.Delta);
@@ -156,7 +157,7 @@ SampledSpectrum LampHitWeight(GpuPathState path, SurfaceHit surface, float3 from
         GpuLight light = _Lights[surface.LightId];
         float pickPdf = LightPickPdf(surface.LightId);
         float cosLight = dot(surface.Normal, normalize(from - surface.Position));
-        float nextEventPdf = pickPdf * NextEventPdfArea(light, surface.Position, surface.Normal, from);
+        float nextEventPdf = pickPdf * LampShare() * NextEventPdfArea(light, surface.Position, surface.Normal, from);
 
         // seen directly only the lamp's own splat competes
         if (depth == 0u)
@@ -167,6 +168,32 @@ SampledSpectrum LampHitWeight(GpuPathState path, SurfaceHit surface, float3 from
 
 
     return ViewedWeight(1.0f / (1.0f + others), 0u, depth + 2u); // the pinhole and every hit up to the lamp
+}
+
+/**
+ * <summary>
+ * The weight of sky light a camera path finds by escaping, shared with next-event estimation's aim at the photo.
+ * </summary>
+ * <param name="path">The camera path that escaped.</param>
+ * <param name="direction">The direction it left along.</param>
+ * <param name="depth">How many hits the path made before escaping.</param>
+ * <returns>The weight per lane.</returns>
+ */
+SampledSpectrum SkyHitWeight(GpuPathState path, float3 direction, uint depth)
+{
+    SampledSpectrum weight = 1.0f;
+
+    // only a photo sky is aimed at, and never from the camera itself
+    if (_EnvironmentPick > 0.0f && depth > 0u)
+    {
+        if (_Mis != 0u)
+            weight = 1.0f / (1.0f + Mis(_EnvironmentPick * EnvironmentPdf(direction)) * path.MisVcm); // light paths never start from the sky
+        else if ((path.Flags & PATHFLAGS_SAMPLED_LIGHTS) != 0u)
+            weight = 0.0f; // the last vertex's shadow ray already counted the sky
+    }
+
+
+    return ViewedWeight(weight, 0u, depth + 2u);
 }
 
 /**

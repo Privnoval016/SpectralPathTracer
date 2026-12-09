@@ -46,8 +46,8 @@ CBUFFER_START(FrameConstants)
     uint _PulseAtCamera;
     float _EnvironmentStrength;
     float _EnvironmentRotation;
+    float _EnvironmentPick;
     float _EnvironmentPadding0;
-    float _EnvironmentPadding1;
 CBUFFER_END
 
 

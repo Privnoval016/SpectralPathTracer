@@ -62,7 +62,7 @@ void ScatterOnward(inout GpuPathState path, GpuRay ray, Scatterer scatterer, Sur
 
     // before the bounce changes the throughput since the light reflects here and not further along
     path.Flags &= ~PATHFLAGS_SAMPLED_LIGHTS;
-    if (_LightCount > 0u && !delta)
+    if ((_LightCount > 0u || _EnvironmentPick > 0.0f) && !delta)
     {
         GpuShadowRay shadow;
         if (SampleDirectLight(scatterer, wavelengths, path, ray.Direction, _Depth, SampleLight3D(pixel, path.SampleIndex, _Depth), shadow))
@@ -144,7 +144,7 @@ void Shade(uint3 id : SV_DispatchThreadID)
         if (IsProbed(path))
             ProbeVertex(path, _Depth, ray.Origin + ray.Direction, PROBEEVENT_ESCAPE);
 
-        path.Radiance += path.Throughput * SkySpectrum(ray.Direction, wavelengths) * ViewedWeight(1.0f, 0u, _Depth + 2u); // the sky is a light too
+        path.Radiance += path.Throughput * SkySpectrum(ray.Direction, wavelengths) * SkyHitWeight(path, ray.Direction, _Depth); // the sky is a light too
         Finish(path);
     }
     else

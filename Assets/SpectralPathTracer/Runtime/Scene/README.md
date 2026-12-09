@@ -1,6 +1,6 @@
 # Scene system
 
-Traced objects are components on ordinary GameObjects. They never render through Unity's meshes. Instead they register
+Traced objects are components on ordinary GameObjects. They don't render through Unity's meshes. They register
 themselves, and once per frame `SceneCompiler` turns them into flat GPU buffers that Generate, Intersect, Shade and Shadow read.
 
 ```mermaid
@@ -85,16 +85,16 @@ flowchart LR
 | `TracedConvex` | Convex solids, the points inside all of their planes. Each adds its faces as $(n, h)$ in local space (`AddPlanes`), and the GPU clips the ray against them (`Shapes/Convex.hlsl`, the slab test). `TracedPrism` is an isosceles triangle (base `Side`, `ApexAngle`, 60 by default) extruded along z, `TracedBox` a box (cp-42). `TracedGem` is a round brilliant, 73 planes at Tolkowsky's proportions built ring by ring (cp-70). |
 | `PlaneTable` | Every convex shape's planes in one table; objects point into it with `PlaneStart` and `PlaneCount`. |
 | `TracedMesh` | A triangle mesh in its GameObject's local space (cp-82). From cp-77 its texture coordinates come from the mesh itself (`UvMapping.Mesh`), stored in the spare w of each vertex's position (u) and normal (v), so textured models from other tools keep their mapping. Its `Mesh` must be readable (and 32-bit indexed past 65,535 vertices). `AddMesh` returns its root node, or -1 for an unreadable mesh, which then traces nothing. Meshes can't be lamps. |
-| `MeshBvh` | One mesh's BVH, built once per mesh on the CPU and cached. Binned SAH with 16 bins per axis: each cut costs $1 + (A_L N_L + A_R N_R)/A$, a run becomes a leaf when no cut beats its triangle count and it has at most 16. Triangles are reordered so each leaf is one run. The dragon gets 132,983 nodes, depth 20, at most 6 triangles per leaf. |
+| `MeshBvh` | One mesh's BVH, built once per mesh on the CPU and cached. Binned SAH with 16 bins per axis. Each cut costs $1 + (A_L N_L + A_R N_R)/A$, and a run becomes a leaf when no cut beats its triangle count and it has at most 16. Triangles are reordered so each leaf is one run. The dragon gets 132,983 nodes, depth 20, at most 6 triangles per leaf. |
 | `MeshTable` | Every mesh's nodes, triangles, positions and normals in four tables, each mesh's indices shifted past the ones before it. The GPU walks a tree with a stack (`Shapes/Mesh.hlsl`), nearer child first, and tests triangles with the watertight test of Woop, Benthin and Wald (2013). |
-| `LightPulse` | A light pulse every lamp emits at time 0 (cp-78), and the moment a frame shows: `Elapsed` meters of travel, a `Window` around it, and `AtCamera` to count the last leg to the camera (the raw arrival time) instead of when light reaches each point. While one is enabled, `RenderParams` forces Light Tracing, since only light paths carry their time from the lamp. Timeline animates `Elapsed`. |
+| `LightPulse` | The light pulse every lamp emits at time 0 (cp-78), and the moment a frame shows. It has `Elapsed` meters of travel, a `Window` around it, and `AtCamera`, which counts the last leg to the camera (the raw arrival time) instead of when light reaches each point. While one is enabled, `RenderParams` forces Light Tracing, since only light paths carry their time from the lamp. Timeline animates `Elapsed`. |
 | `TracedQuad` | Divides by its `Size` after `worldToLocal`, so the GPU always tests the unit square. |
 | `Emitter` | Replaces its shape's material emission with a blackbody at a temperature, a measured spectrum, a `LineSpectrum`'s lines or a color, all at luminance $Y$ = Strength. A component, so Timeline can animate it. `SetLight` swaps the whole light at once, which the `LightSwitcher` tool uses. |
 | `EmitterState` | Every value an emitter's light depends on, as an equatable struct. Timeline writes fields without `OnValidate`, so the compiler compares these every frame, like transforms. |
 | `UvMapping` | How each shape turns a hit into texture coordinates (the quad's unit square, a sphere's longitude and latitude, a plane repeating once per unit), stored on its GPU object since spheres and planes are both quadrics there. |
 | `TextureTable` | Bakes each readable albedo texture once per version into two `Texture2DArray` slices (linear colors, sigmoid coefficients) at the generated `AlbedoTextures.Size`; an unreadable texture warns once and renders untextured. |
 | `BeamEmitter` | A collimated beam along its forward axis (cp-54). It needs an `Emitter`, whose Strength is the beam's irradiance, and a `Size` for the aperture. It's a light with no shape, so the camera never hits it and `LightTable` adds its `GpuLight` as `LightShape.Beam`. |
-| `Sky` | The scene's environment: zenith, horizon and ground colors, or from cp-83 an equirectangular HDR photo (`Environment`, with a strength and a rotation). `EnvironmentMap` bakes the photo once into per-texel colors and unbounded sigmoid fits (shape, scale, times D65 on the GPU, like an RGB lamp). `Sky.hlsl` blends the four texels around a direction as spectra. `SkyColors` is the value type the compiler compares and `SceneSky` reads. With no `Sky`, `SkyColors.Default` is used. |
+| `Sky` | The scene's environment: zenith, horizon and ground colors, or from cp-83 an equirectangular HDR photo (`Environment`, with a strength and a rotation). `EnvironmentMap` bakes the photo once into per-texel colors and unbounded sigmoid fits (shape, scale, times D65 on the GPU, like an RGB lamp). `Sky.hlsl` blends the four texels around a direction as spectra. From cp-84 `EnvironmentMap` also builds sampling tables (a CDF per row over its texels and one over rows, weighted by luminance times $\sin\theta$), so next-event estimation can aim at the photo's bright parts. `SkyColors` is the value type the compiler compares and `SceneSky` reads. With no `Sky`, `SkyColors.Default` is used. |
 | `SpectralMaterial` | The material asset: albedo color, an optional measured reflectance or texture, a `Surface` for how it scatters, and an emission color, strength and optional measured spectrum. |
 | `FogVolume` | A unit cube or sphere of homogeneous fog (see below). It registers like a shape but isn't an object, and `VolumeTable` uploads it. |
 | `TracedRegistry` | Static, data only. Moving a transform doesn't bump `Version`, which is why the compiler also compares matrices. |
@@ -149,11 +149,11 @@ A volume's WavelengthExponent $p$ makes its coefficients $\sigma(\lambda) = \sig
 (`FogLaneScale`): 0 is gray, about 1.3 haze, 4 Rayleigh. RGB mode puts its channels at the sRGB primaries' dominant
 wavelengths (612, 549 and 465 nm). Each segment's scattering distance is sampled with one lane picked evenly from the
 path's lanes, and every lane is weighted by $f_k / \overline{p}$, its light over the mean of all lanes' pdfs
-(`PathFlightWeight`). That's spectral one-sample MIS: unbiased, never more than the lane count times $f_k/p_k$, and the same
+(`PathFlightWeight`). That's spectral one-sample MIS. It is unbiased, never more than the lane count times $f_k/p_k$, and the same
 in RGB and spectral mode. Fixed segments (shadow rays, camera connections, joins) take $e^{-\tau_t}$ per lane.
 
 A volume's Placement says where its fog lives (cp-67): outside glass (the default), inside glass (milky water, cloudy gems)
 or anywhere. Path segments use the path's flag, and fixed segments (shadow rays, camera connections, joins) use the flag of
 the vertex they start from; one that leaves the glass is blocked anyway. The flag is a parity, so glass inside glass (a
-marble in the water) reads as outside: nested media would need priorities or a medium stack.
+marble in the water) reads as outside. Nested media would need priorities or a medium stack.
 
