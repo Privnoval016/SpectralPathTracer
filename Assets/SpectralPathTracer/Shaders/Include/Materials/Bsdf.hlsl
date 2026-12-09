@@ -30,7 +30,7 @@ struct BsdfSample
  */
 bool IsDelta(GpuMaterial material)
 {
-    return material.Type == MATERIALTYPE_MIRROR || material.Type == MATERIALTYPE_GLASS || material.Type == MATERIALTYPE_METAL;
+    return material.Type == MATERIALTYPE_MIRROR || material.Type == MATERIALTYPE_GLASS || material.Type == MATERIALTYPE_METAL || material.Type == MATERIALTYPE_THIN_FILM;
 }
 
 /**
@@ -255,6 +255,142 @@ BsdfSample SampleMetal(GpuMaterial material, float3 facing, SampledWavelengths w
     return bsdf;
 }
 
+static const float FILM_SWIRL_SCALE = 3.0f; // swirl cells across a unit of the sphere's radius
+
+/**
+ * <summary>
+ * The direction from a sphere's center that its longitude and latitude texture coordinates came from.
+ * </summary>
+ * <param name="uv">The sphere's texture coordinates.</param>
+ * <returns>The unit direction in the sphere's local space.</returns>
+ */
+float3 SphereDirection(float2 uv)
+{
+    // the inverse of ObjectUv's sphere mapping
+    float longitude = (uv.x - 0.5f) * 2.0f * PI;
+    float latitude = (uv.y - 0.5f) * PI;
+
+
+    return float3(sin(longitude) * cos(latitude), sin(latitude), -cos(longitude) * cos(latitude));
+}
+
+/**
+ * <summary>
+ * A smooth swirling pattern in space, from sine waves bent by each other.
+ * </summary>
+ * <param name="p">The point to evaluate at.</param>
+ * <returns>A value from -1 to 1.</returns>
+ */
+float SwirlNoise(float3 p)
+{
+    // each round of warping turns straight waves further into eddies
+    p += 0.6f * sin(p.yzx * 1.7f + float3(0.0f, 2.1f, 4.2f));
+    p += 0.4f * sin(p.zxy * 2.3f + float3(1.3f, 3.7f, 0.5f));
+
+
+    return sin(p.x) * sin(p.y) * sin(p.z);
+}
+
+/**
+ * <summary>
+ * How thick a soap film is at a point, thinnest at the top where it has drained.
+ * </summary>
+ * <param name="material">The film's material.</param>
+ * <param name="uv">Where on the sphere the point is, which carries the swirl as the sphere turns.</param>
+ * <param name="outward">The film's outward normal in world space.</param>
+ * <returns>The thickness in nanometers.</returns>
+ */
+float FilmThickness(GpuMaterial material, float2 uv, float3 outward)
+{
+    float drained = 0.5f * (1.0f - outward.y); // 0 at the top and 1 at the bottom
+    float swirl = SwirlNoise(SphereDirection(uv) * FILM_SWIRL_SCALE);
+
+
+    return max(0.0f, material.SurfaceParams.y + material.SurfaceParams.z * drained + material.SurfaceParams.w * swirl);
+}
+
+/**
+ * <summary>
+ * Airy's reflectance of a film with the same medium on both sides, for one polarization.
+ * </summary>
+ * <param name="r2">The squared Fresnel amplitude at one face.</param>
+ * <param name="phase">The phase the wave inside gains on one round trip.</param>
+ * <returns>The share of light the film reflects.</returns>
+ */
+float AiryReflectance(float r2, float phase)
+{
+    // the back face reflects with the opposite sign so the faces cancel at zero thickness
+    float c = cos(phase);
+
+
+    return 2.0f * r2 * (1.0f - c) / (1.0f - 2.0f * r2 * c + r2 * r2);
+}
+
+/**
+ * <summary>
+ * The share of light a soap film reflects at one wavelength, from the interference of every bounce inside it.
+ * </summary>
+ * <param name="cosIn">The cosine between the incoming ray and the facing normal.</param>
+ * <param name="index">The film's index of refraction.</param>
+ * <param name="thickness">The film's thickness in nanometers.</param>
+ * <param name="lambda">The wavelength in nanometers.</param>
+ * <returns>The reflectance, the average of the s and p polarizations.</returns>
+ */
+float FilmReflectance(float cosIn, float index, float thickness, float lambda)
+{
+    float cosOut = sqrt(1.0f - (1.0f - cosIn * cosIn) / (index * index)); // light always gets into a denser film
+    float rs = (cosIn - index * cosOut) / (cosIn + index * cosOut);
+    float rp = (index * cosIn - cosOut) / (index * cosIn + cosOut);
+    float phase = 4.0f * PI * index * thickness * cosOut / lambda; // the path 2 n d cos over the wavelength, in radians
+
+
+    return 0.5f * (AiryReflectance(rs * rs, phase) + AiryReflectance(rp * rp, phase));
+}
+
+/**
+ * <summary>
+ * Reflects off a soap film or passes straight through it, each wavelength weighted by its own interference.
+ * </summary>
+ * <param name="material">The film's material.</param>
+ * <param name="uv">Where on the material's texture the surface was hit.</param>
+ * <param name="facing">The normal on the side the ray arrived from.</param>
+ * <param name="frontFace">Whether the ray hit the outside of the surface.</param>
+ * <param name="wavelengths">The path's wavelengths.</param>
+ * <param name="incoming">The direction the ray arrived along.</param>
+ * <param name="u">A uniform random number in the range [0, 1) that picks the branch.</param>
+ * <returns>The reflected or straight-through direction, its weight and the chance of its branch.</returns>
+ */
+BsdfSample SampleThinFilm(GpuMaterial material, float2 uv, float3 facing, bool frontFace, SampledWavelengths wavelengths, float3 incoming, float u)
+{
+#ifdef SPECTRAL
+    float4 lambda = wavelengths.Lambda;
+#else
+    float4 lambda = RGB_WAVELENGTHS;
+#endif
+    float cosIn = -dot(incoming, facing);
+    float thickness = FilmThickness(material, uv, frontFace ? facing : -facing);
+    float index = material.SurfaceParams.x;
+    SampledSpectrum reflectance = float4(FilmReflectance(cosIn, index, thickness, lambda.x), FilmReflectance(cosIn, index, thickness, lambda.y),
+                                         FilmReflectance(cosIn, index, thickness, lambda.z), FilmReflectance(cosIn, index, thickness, lambda.w));
+
+    // every lane leaves the same way so the branch is picked by the lanes' mean and each lane weighted by its own share
+#ifdef SPECTRAL
+    float chance = dot(reflectance, 0.25f);
+#else
+    float chance = dot(reflectance.xyz, 1.0f / 3.0f);
+#endif
+    bool reflects = u < chance;
+
+    BsdfSample bsdf;
+    bsdf.Direction = reflects ? reflect(incoming, facing) : incoming; // air on both sides so nothing bends
+    bsdf.Weight = reflects ? reflectance / chance : (1.0f - reflectance) / (1.0f - chance);
+    bsdf.Pdf = reflects ? chance : 1.0f - chance;
+    bsdf.SingleLane = false;
+
+
+    return bsdf;
+}
+
 /**
  * <summary>
  * Samples the direction a path bounces in.
@@ -278,6 +414,8 @@ BsdfSample SampleBsdf(GpuMaterial material, float2 uv, float3 facing, bool front
         bsdf = SampleMetal(material, facing, wavelengths, incoming);
     else if (material.Type == MATERIALTYPE_MIRROR)
         bsdf = SampleMirror(material, uv, facing, wavelengths, incoming);
+    else if (material.Type == MATERIALTYPE_THIN_FILM)
+        bsdf = SampleThinFilm(material, uv, facing, frontFace, wavelengths, incoming, u.x);
     else
         bsdf = SampleLambert(material, uv, facing, wavelengths, u);
 

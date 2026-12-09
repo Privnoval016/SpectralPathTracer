@@ -117,7 +117,7 @@ SampledSpectrum FogLaneScale(GpuVolume volume, SampledWavelengths wavelengths)
 #ifdef SPECTRAL
     float4 lambda = wavelengths.Lambda;
 #else
-    float4 lambda = float4(612.0f, 549.0f, 465.0f, 549.0f); // red, green and blue, the fourth lane unused
+    float4 lambda = RGB_WAVELENGTHS;
 #endif
 
 
