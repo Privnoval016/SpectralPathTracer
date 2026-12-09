@@ -31,7 +31,7 @@ namespace SpectralPathTracer
         public static readonly int LivePathsID = Shader.PropertyToID("_LivePaths");
         public static readonly int LightPathsID = Shader.PropertyToID("_LightPaths");
         public static readonly int LightVerticesID = Shader.PropertyToID("_LightVertices");
-        public static readonly int LightVertexCountsID = Shader.PropertyToID("_LightVertexCounts");
+        public static readonly int StoredLightVerticesID = Shader.PropertyToID("_StoredLightVertices");
         public static readonly int LightSumsID = Shader.PropertyToID("_LightSums");
         public static readonly int SplatRaysID = Shader.PropertyToID("_SplatRays");
         public static readonly int VisibleID = Shader.PropertyToID("_Visible");

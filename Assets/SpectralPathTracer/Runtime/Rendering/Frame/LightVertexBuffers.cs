@@ -6,7 +6,7 @@ namespace SpectralPathTracer
 {
     /**
      * <summary>
-     * Every light path's stored vertices in a wave and how many each one reached.
+     * Every light path's stored vertices in a wave, each run ending at a vertex with depth 0.
      * </summary>
      */
     public readonly struct LightVertexBuffers
@@ -14,16 +14,14 @@ namespace SpectralPathTracer
         #region Properties
 
         public BufferHandle Vertices { get; } // slot i's vertices sit at i * MaxLightVertices
-        public BufferHandle Counts { get; }
         public BufferHandle SplatRays { get; } // each slot's latest connection to the camera
         public BufferHandle Visible { get; } // whether each slot's connection reaches the pinhole
 
         #endregion
 
-        public LightVertexBuffers(BufferHandle vertices, BufferHandle counts, BufferHandle splatRays, BufferHandle visible)
+        public LightVertexBuffers(BufferHandle vertices, BufferHandle splatRays, BufferHandle visible)
         {
             Vertices = vertices;
-            Counts = counts;
             SplatRays = splatRays;
             Visible = visible;
         }
@@ -42,9 +40,6 @@ namespace SpectralPathTracer
             var vertexDesc = new BufferDesc(count * maxVertices, UnsafeUtility.SizeOf<GpuLightVertex>(), GraphicsBuffer.Target.Structured) { name = "PathTracerLightVertices" };
             BufferHandle vertices = renderGraph.CreateBuffer(vertexDesc);
 
-            var countDesc = new BufferDesc(count, sizeof(uint), GraphicsBuffer.Target.Structured) { name = "PathTracerLightVertexCounts" };
-            BufferHandle counts = renderGraph.CreateBuffer(countDesc);
-
             var splatDesc = new BufferDesc(count, UnsafeUtility.SizeOf<GpuSplatRay>(), GraphicsBuffer.Target.Structured) { name = "PathTracerSplatRays" };
             BufferHandle splatRays = renderGraph.CreateBuffer(splatDesc);
 
@@ -52,7 +47,7 @@ namespace SpectralPathTracer
             BufferHandle visible = renderGraph.CreateBuffer(visibleDesc);
 
 
-            return new LightVertexBuffers(vertices, counts, splatRays, visible);
+            return new LightVertexBuffers(vertices, splatRays, visible);
         }
     }
 }

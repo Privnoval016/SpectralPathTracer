@@ -20,7 +20,6 @@ namespace SpectralPathTracer
             public BufferHandle Hits;
             public BufferHandle LightPaths;
             public BufferHandle Vertices;
-            public BufferHandle VertexCounts;
             public int Depth;
             public BufferHandle QueueIn;
             public BufferHandle QueueOut;
@@ -28,7 +27,6 @@ namespace SpectralPathTracer
             public BufferHandle Args;
             public int QueueInOffset;
             public int QueueOutOffset;
-            public BufferHandle Sums;
             public BufferHandle SplatRays;
             public readonly int[] Resolution = new int[2];
 
@@ -53,9 +51,8 @@ namespace SpectralPathTracer
          * <param name="vertices">The wave's light vertex buffers.</param>
          * <param name="scene">The scene's object and material buffers, imported this frame.</param>
          * <param name="depth">Which vertex this is with 1 the first hit.</param>
-         * <param name="sums">This frame's light path throughput sums.</param>
          */
-        public void Record(RenderGraph renderGraph, in FrameContext frame, in PathBuffers paths, in LightVertexBuffers vertices, in SceneBuffers scene, int depth, BufferHandle sums)
+        public void Record(RenderGraph renderGraph, in FrameContext frame, in PathBuffers paths, in LightVertexBuffers vertices, in SceneBuffers scene, int depth)
         {
             using var builder = renderGraph.AddComputePass("Path Tracer: Shade Light", out PassData passData);
 
@@ -69,7 +66,6 @@ namespace SpectralPathTracer
             passData.Hits = paths.Hits;
             passData.LightPaths = paths.Paths;
             passData.Vertices = vertices.Vertices;
-            passData.VertexCounts = vertices.Counts;
             passData.Depth = depth;
             passData.QueueIn = queueIn.Slots;
             passData.QueueOut = queueOut.Slots;
@@ -77,7 +73,6 @@ namespace SpectralPathTracer
             passData.Args = paths.Args;
             passData.QueueInOffset = queueIn.CountOffset;
             passData.QueueOutOffset = queueOut.CountOffset;
-            passData.Sums = sums;
             passData.SplatRays = vertices.SplatRays;
             passData.Resolution[0] = frame.RenderSize.x;
             passData.Resolution[1] = frame.RenderSize.y;
@@ -91,12 +86,10 @@ namespace SpectralPathTracer
             builder.UseBuffer(paths.Hits, AccessFlags.Read);
             builder.UseBuffer(paths.Paths, AccessFlags.ReadWrite);
             builder.UseBuffer(vertices.Vertices, AccessFlags.Write);
-            builder.UseBuffer(vertices.Counts, AccessFlags.Write);
             builder.UseBuffer(queueIn.Slots, AccessFlags.Read);
             builder.UseBuffer(queueOut.Slots, AccessFlags.ReadWrite);
             builder.UseBuffer(paths.Counters, AccessFlags.ReadWrite);
             builder.UseBuffer(paths.Args, AccessFlags.Read);
-            builder.UseBuffer(sums, AccessFlags.ReadWrite);
             builder.UseBuffer(vertices.SplatRays, AccessFlags.Write);
             scene.Declare(builder);
             builder.UseBuffer(frame.Constants, AccessFlags.Read);
@@ -112,14 +105,12 @@ namespace SpectralPathTracer
                 cmd.SetComputeBufferParam(data.Shader, data.Kernel, ShaderIDs.HitsID, data.Hits);
                 cmd.SetComputeBufferParam(data.Shader, data.Kernel, ShaderIDs.LightPathsID, data.LightPaths);
                 cmd.SetComputeBufferParam(data.Shader, data.Kernel, ShaderIDs.LightVerticesID, data.Vertices);
-                cmd.SetComputeBufferParam(data.Shader, data.Kernel, ShaderIDs.LightVertexCountsID, data.VertexCounts);
                 cmd.SetComputeIntParam(data.Shader, ShaderIDs.DepthID, data.Depth);
                 cmd.SetComputeBufferParam(data.Shader, data.Kernel, ShaderIDs.QueueInID, data.QueueIn);
                 cmd.SetComputeBufferParam(data.Shader, data.Kernel, ShaderIDs.QueueOutID, data.QueueOut);
                 cmd.SetComputeBufferParam(data.Shader, data.Kernel, ShaderIDs.CountersID, data.Counters);
                 cmd.SetComputeIntParam(data.Shader, ShaderIDs.QueueInOffsetID, data.QueueInOffset);
                 cmd.SetComputeIntParam(data.Shader, ShaderIDs.QueueOutOffsetID, data.QueueOutOffset);
-                cmd.SetComputeBufferParam(data.Shader, data.Kernel, ShaderIDs.LightSumsID, data.Sums);
                 cmd.SetComputeBufferParam(data.Shader, data.Kernel, ShaderIDs.SplatRaysID, data.SplatRays);
                 cmd.SetComputeIntParams(data.Shader, ShaderIDs.ResolutionID, data.Resolution);
                 data.Scene.Bind(cmd, data.Shader, data.Kernel);

@@ -36,6 +36,10 @@ CBUFFER_START(FrameConstants)
     uint _LightSelection;
     uint _ProbePixel;
     uint _MaxLightVertices;
+    uint _Mis;
+    uint _Padding0;
+    uint _Padding1;
+    uint _Padding2;
 CBUFFER_END
 
 

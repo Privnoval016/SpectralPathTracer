@@ -21,6 +21,7 @@
 #include "../Include/Sampling/Sampler.hlsl"
 #include "../Include/Paths/NextEvent.hlsl"
 #include "../Include/Paths/Probe.hlsl"
+#include "../Include/Paths/Mis.hlsl"
 
 uint _Depth;
 RWStructuredBuffer<GpuRay> _Rays;
@@ -78,15 +79,18 @@ void Shade(uint3 id : SV_DispatchThreadID)
         if (!surface.FrontFace && IsAbsorbing(surface.Material))
             path.Throughput *= GlassTransmittance(surface.Material, surface.Uv, wavelengths, hit.T);
 
+        if (_Mis != 0u)
+            MisHit(path, hit.T, abs(dot(surface.Facing, ray.Direction)), false);
+
         // the last vertex's shadow ray already counted the lights next-event estimation can reach
-        bool countedByShadowRay = (path.Flags & PATHFLAGS_SAMPLED_LIGHTS) != 0u && surface.LightId >= 0;
+        bool countedByShadowRay = _Mis == 0u && (path.Flags & PATHFLAGS_SAMPLED_LIGHTS) != 0u && surface.LightId >= 0; // MIS shares it instead
 
         // the inspector shows which lights this vertex counted
         if (IsProbed(path))
             ProbeVertex(path, _Depth, surface.Position, ProbeSurfaceEvent(surface.FrontFace && any(surface.Material.Emission != 0.0f), countedByShadowRay));
 
         if (surface.FrontFace && !countedByShadowRay)
-            path.Radiance += path.Throughput * EmissionSpectrum(surface.Material, wavelengths); // lights emit from their front only
+            path.Radiance += path.Throughput * EmissionSpectrum(surface.Material, wavelengths) * LampHitWeight(path, surface, ray.Origin, _Depth == 0u); // lights emit from their front only
 
         if (_Depth < _MaxBounces)
         {
@@ -97,7 +101,7 @@ void Shade(uint3 id : SV_DispatchThreadID)
             if (_LightCount > 0u && !IsDelta(surface.Material))
             {
                 GpuShadowRay shadow;
-                if (SampleDirectLight(surface, wavelengths, path.Throughput, SampleLight3D(pixel, path.SampleIndex, _Depth), shadow))
+                if (SampleDirectLight(surface, wavelengths, path, ray.Direction, _Depth == 0u, SampleLight3D(pixel, path.SampleIndex, _Depth), shadow))
                 {
                     if (IsProbed(path))
                         shadow.ProbeVertex = ProbeShadowRay(path, _Depth, shadow);
@@ -110,6 +114,8 @@ void Shade(uint3 id : SV_DispatchThreadID)
             }
 
             BsdfSample bsdf = SampleBsdf(surface.Material, surface.Uv, surface.Facing, surface.FrontFace, ray.Direction, wavelengths, SampleBsdf2D(pixel, path.SampleIndex, _Depth), false);
+            if (_Mis != 0u)
+                MisBounce(path, abs(dot(surface.Facing, bsdf.Direction)), bsdf.Pdf, PdfBsdf(surface.Material, surface.Facing, -ray.Direction), IsDelta(surface.Material), _Depth == 0u);
 
             // past dispersive glass only the hero's direction is right so the other wavelengths end here
             if (bsdf.SingleLane)

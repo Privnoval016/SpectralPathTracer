@@ -54,6 +54,11 @@ namespace SpectralPathTracer
         public uint _ProbePixel; // 248, the pixel the path inspector records, or 0xFFFFFFFF for none
         public uint _MaxLightVertices; // 252, how many vertices each light path stores
 
-        // size = 256, a multiple of 16
+        public uint _Mis; // 256, 1 when Strategy MIS weights every strategy's light
+        public uint _Padding0; // 260
+        public uint _Padding1; // 264
+        public uint _Padding2; // 268
+
+        // size = 272, a multiple of 16
     }
 }

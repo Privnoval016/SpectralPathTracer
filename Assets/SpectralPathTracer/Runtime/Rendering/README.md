@@ -20,12 +20,14 @@ flowchart TD
         genlight["GenerateLight<br/>a lamp by power, a point and a cosine direction per slot,<br/>the camera path's wavelengths, beta = power / pick,<br/>the lamp point's splat ray to the camera"]
         lconnect0["Connect (depth 0)<br/>TestVisibility, then SplatVisible"]
         lisect["Intersect"]
-        shadelight["ShadeLight<br/>store the vertex, a splat ray from diffuse vertices,<br/>sample the bounce (no eta^2), roulette on beta / beta_0"]
+        shadelight["ShadeLight<br/>store the vertex (or mark where the run ends),<br/>a splat ray from diffuse vertices,<br/>sample the bounce (no eta^2), roulette on beta / beta_0,<br/>MIS running numbers in Strategy MIS"]
         lconnect["Connect<br/>test this depth's rays to the pinhole,<br/>splat the visible ones into the image's splat buffer"]
-        lmore{"another vertex?<br/>up to Max Light Vertices"}
+        lmore{"another vertex?<br/>up to Max Light Vertices<br/>(Max Bounces in Strategy MIS)"}
         largs["Args"]
+        lsums["SumLightVertices<br/>each slot's stored vertices<br/>into the per-depth light stats"]
         genlight --> lconnect0 --> lisect --> shadelight --> lconnect --> lmore
         lmore -- yes --> largs --> lisect
+        lmore -- no --> lsums
     end
 
     subgraph WAVE["GPU, for each planned wave from the cursor, up to 2^18 paths each<br/>(twice in split screen: RGB, then spectral)"]
@@ -42,7 +44,7 @@ flowchart TD
     end
 
     plan --> genlight
-    lmore -- no --> gen
+    lsums --> gen
     gen -. "Strategy Light Tracing: no bounces" .-> resolve
     plan -. "Strategy Path Tracing" .-> gen
     resolve -- "next wave, or the next sample once the cursor wraps" --> gen
@@ -57,8 +59,9 @@ flowchart TD
 | Stage | Threads | Reads | Writes |
 |---|---|---|---|
 | Generate | one per slot in the wave | frame constants, the wavelength CDF (scene buffers) | rays, path state, queue A, counters, dispatch args |
-| GenerateLight | one per slot in the wave | frame constants, lights, alias table, materials | rays, light path state, queue A, counters, dispatch args, vertex counts, light stats |
-| ShadeLight | one per queued light path (indirect) | hits, rays, light path state, scene, materials | light vertices, vertex counts, light path state, rays, the other queue, light stats, splat rays |
+| GenerateLight | one per slot in the wave | frame constants, lights, alias table, materials | rays, light path state, queue A, counters, dispatch args, light stats (depth 0) |
+| ShadeLight | one per queued light path (indirect) | hits, rays, light path state, scene, materials, lights | light vertices, light path state, rays, the other queue, splat rays |
+| SumLightVertices | one per slot in the wave | light vertices | light stats (depths 1 and up) |
 | Connect (TestVisibility, SplatVisible) | one per slot in the wave, two dispatches | splat rays, scene objects | visibility flags, the image's splat buffer |
 | Intersect | one per queued path (indirect) | rays, queue, scene objects | hits |
 | Shade | one per queued path (indirect) | hits, rays, path state, scene, materials, lights, frame constants | path state, rays, the other queue, shadow rays, the shadow queue |
@@ -109,7 +112,10 @@ flowchart TD
   from the light stream (top 8 bits 1). ShadeLight stores each vertex (80 B: position, facing normal, incoming
   direction, uv, object, flags, the arriving throughput) in the slot's own run of `MaxLightVertices`, samples the
   BSDF in importance mode (refraction skips $\eta^2$, since a light path carries power), and rolls roulette on
-  $\beta/\beta_0$. The light furnace (`Tools/README.md`) checks the throughput at every depth.
+  $\beta/\beta_0$. A run ends at the first depth its path never reached, marked with depth 0 (cp-59), so a vertex left
+  by an earlier wave never counts. `SumLightVertices`, a second kernel in ShadeLight's file, walks each run after the
+  light phase and adds the vertices to the per-depth light stats. The light furnace (`Tools/README.md`) checks the
+  throughput at every depth. ShadeLight keeps to 6 UAVs: on Metal a larger ShadeLight with 7 or 8 silently wrote nothing.
 - **Connecting to the camera (cp-53).** Every diffuse light vertex, and each lamp point, projects onto the image
   (`ProjectToCamera`) and becomes a splat ray carrying $\beta f |\cos\theta_v|\cos\theta_c W_e/d^2$, with the pinhole's
   $W_e = 1/(A\cos^4\theta)$, converted to the sums' color by `SampleColor` (Resolve's own conversion, with this connection's
@@ -121,7 +127,18 @@ flowchart TD
   Each is unbiased alone, so Sum doubles any light both find (MirrorBox's walls 1.9988x) but not light only camera paths
   find (the mirror and glass 1.0000x). Average halves both, which fixes the walls and halves the mirror (0.5000x).
   `RenderParams` turns the strategy into `CameraWeight`, applied in Resolve, and `LightWeight`, applied in Fold, both 1
-  except 0.5 for Average. Correct weights must sum to 1 path by path, which is what MIS (cp-59) computes.
+  except 0.5 for Average. Correct weights must sum to 1 path by path, which is what MIS computes.
+- **MIS (cp-59).** Strategy MIS weights every contribution by the balance heuristic over the strategies that could
+  have made the same path: a camera path hitting a lamp, NEE, and a light vertex (or lamp point) joining the camera.
+  Each path carries two running ratios per lane in `GpuPathState.MisVcm` and `MisVc`, the recursion of Georgiev's
+  "Implementing Vertex Connection and Merging" restricted to these three strategies: `StartCameraMis` and
+  `StartLightMis`, `MisHit` at every hit, `MisBounce` after every bounce (a delta bounce zeroes the join at that
+  vertex). `LampHitWeight`, `NextEventWeight`, `CameraConnectionWeight` and `LampConnectionWeight` in `Paths/Mis.hlsl`
+  turn them into weights. The camera's pdf is counted over the whole image, $1/(A\cos^3\theta)$, since $N$ light paths
+  compete with $N$ camera paths. NEE's pdf of a lamp point is its real one (the cone for spheres, `NextEventPdfArea`),
+  and a light path draws its lamp point again at its first hit to get it. Light paths stop at Max Bounces so both sides
+  reach the same paths. Suppression stays for Path Tracing, so its images are unchanged. The devlog
+  `Docs/Checkpoints/cp-59-mis-weights.md` has the math.
 - **Beams (cp-54).** A `BeamEmitter` (with its `Emitter`, whose strength is irradiance $E$) is a light with no object:
   `LightShape.Beam`, its aperture the unit square, light only along local $+z$. Camera paths can't find it by bouncing, so
   NEE handles it exactly: `SampleBeam` follows the point back along the beam to the aperture and returns pdf 1 inside and 0

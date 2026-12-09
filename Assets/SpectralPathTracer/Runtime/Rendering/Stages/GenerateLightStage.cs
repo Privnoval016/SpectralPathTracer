@@ -18,7 +18,6 @@ namespace SpectralPathTracer
             public int Kernel;
             public BufferHandle Rays;
             public BufferHandle LightPaths;
-            public BufferHandle VertexCounts;
             public BufferHandle QueueA;
             public BufferHandle Counters;
             public BufferHandle Args;
@@ -64,7 +63,6 @@ namespace SpectralPathTracer
             passData.Kernel = Kernel;
             passData.Rays = paths.Rays;
             passData.LightPaths = paths.Paths;
-            passData.VertexCounts = vertices.Counts;
             passData.QueueA = paths.QueueA;
             passData.Counters = paths.Counters;
             passData.Args = paths.Args;
@@ -83,7 +81,6 @@ namespace SpectralPathTracer
 
             builder.UseBuffer(paths.Rays, AccessFlags.Write);
             builder.UseBuffer(paths.Paths, AccessFlags.Write);
-            builder.UseBuffer(vertices.Counts, AccessFlags.Write);
             builder.UseBuffer(paths.QueueA, AccessFlags.Write);
             builder.UseBuffer(paths.Counters, AccessFlags.Write);
             builder.UseBuffer(paths.Args, AccessFlags.Write);
@@ -100,7 +97,6 @@ namespace SpectralPathTracer
                 SetSpectral(cmd, data.Shader, data.SpectralKeyword, data.Spectral);
                 cmd.SetComputeBufferParam(data.Shader, data.Kernel, ShaderIDs.RaysID, data.Rays);
                 cmd.SetComputeBufferParam(data.Shader, data.Kernel, ShaderIDs.LightPathsID, data.LightPaths);
-                cmd.SetComputeBufferParam(data.Shader, data.Kernel, ShaderIDs.LightVertexCountsID, data.VertexCounts);
                 cmd.SetComputeBufferParam(data.Shader, data.Kernel, ShaderIDs.QueueOutID, data.QueueA);
                 cmd.SetComputeBufferParam(data.Shader, data.Kernel, ShaderIDs.CountersID, data.Counters);
                 cmd.SetComputeBufferParam(data.Shader, data.Kernel, ShaderIDs.ArgsID, data.Args);

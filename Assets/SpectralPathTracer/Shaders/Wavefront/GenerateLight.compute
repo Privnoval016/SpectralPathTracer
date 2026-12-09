@@ -17,6 +17,7 @@
 #include "../Include/Sampling/Sampler.hlsl"
 #include "../Include/Paths/Splat.hlsl"
 #include "../Include/Paths/CameraConnection.hlsl"
+#include "../Include/Paths/Mis.hlsl"
 
 uint2 _Resolution;
 uint _WaveStart;
@@ -24,7 +25,6 @@ uint _RayCount;
 uint _SampleIndex;
 RWStructuredBuffer<GpuRay> _Rays;
 RWStructuredBuffer<GpuPathState> _LightPaths;
-RWStructuredBuffer<uint> _LightVertexCounts;
 RWStructuredBuffer<uint> _QueueOut;
 RWByteAddressBuffer _Counters;
 RWByteAddressBuffer _Args;
@@ -50,12 +50,7 @@ void GenerateLight(uint3 id : SV_DispatchThreadID)
     // the camera path's draw so a connection pairs equal lanes
     SampledWavelengths wavelengths = DrawWavelengths(outputPixel, _SampleIndex);
 
-    float pickU = SampleLightStream(outputPixel, _SampleIndex, 0u, SLOT_LIGHT_PICK);
-    float2 pointU = float2(SampleLightStream(outputPixel, _SampleIndex, 0u, SLOT_LIGHT_U),
-                           SampleLightStream(outputPixel, _SampleIndex, 0u, SLOT_LIGHT_V));
-    float2 directionU = float2(SampleLightStream(outputPixel, _SampleIndex, 0u, SLOT_BSDF_U),
-                               SampleLightStream(outputPixel, _SampleIndex, 0u, SLOT_BSDF_V));
-    LightEmission emission = SampleLightEmission(wavelengths, pickU, pointU, directionU);
+    LightEmission emission = DrawLightEmission(outputPixel, _SampleIndex, wavelengths);
 
     GpuRay ray;
     ray.Origin = OffsetRayOrigin(emission.Position, emission.Normal); // step off the lamp so it can't hit itself
@@ -72,8 +67,10 @@ void GenerateLight(uint3 id : SV_DispatchThreadID)
     path.SampleIndex = _SampleIndex;
     StoreWavelengths(path, wavelengths);
 
+    if (_Mis != 0u)
+        StartLightMis(path, emission);
+
     StorePath(_LightPaths, id.x, path);
-    _LightVertexCounts[id.x] = 0u; // no vertices from an earlier wave count for this one
 
     // the light furnace check compares these with the lamps' power
     Splat(_LightSums, 0u, path.Throughput.xyz, SampleLightStream(outputPixel, _SampleIndex, 0u, SLOT_SPLAT_ROUNDING));
@@ -81,7 +78,10 @@ void GenerateLight(uint3 id : SV_DispatchThreadID)
     // lamps connect with a lambertian 1/pi but beams never reach the pinhole
     GpuSplatRay splat = (GpuSplatRay)0;
     if (!emission.Delta)
-        BuildSplatRay(emission.Position, emission.Normal, path.Throughput / PI, path, wavelengths, _Resolution, 0u, splat);
+    {
+        float share = _Mis != 0u ? LampConnectionWeight(CameraPdfArea(emission.Position, emission.Normal), LightStartPdf(_Lights[emission.LightIndex], emission.PickPdf)) : 1.0f;
+        BuildSplatRay(emission.Position, emission.Normal, path.Throughput / PI * share, path, wavelengths, _Resolution, 0u, splat);
+    }
     _SplatRays[id.x] = splat; // every slot writes one so no earlier wave's ray survives
 
 

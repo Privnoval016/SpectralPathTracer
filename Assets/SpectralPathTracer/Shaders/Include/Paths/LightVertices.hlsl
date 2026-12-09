@@ -40,4 +40,19 @@ void StoreLightVertex(RWStructuredBuffer<GpuLightVertex> vertices, uint slot, ui
     vertices[slot * _MaxLightVertices + depth - 1u] = vertex;
 }
 
+/**
+ * <summary>
+ * Marks where a light path's run of vertices ends so a vertex left by an earlier wave never counts.
+ * </summary>
+ * <param name="vertices">The light vertex buffer.</param>
+ * <param name="slot">The light path's slot.</param>
+ * <param name="depth">The first depth the path didn't reach.</param>
+ */
+void EndLightVertices(RWStructuredBuffer<GpuLightVertex> vertices, uint slot, uint depth)
+{
+    // a full run needs no marker
+    if (depth <= _MaxLightVertices)
+        vertices[slot * _MaxLightVertices + depth - 1u].Depth = 0u;
+}
+
 #endif

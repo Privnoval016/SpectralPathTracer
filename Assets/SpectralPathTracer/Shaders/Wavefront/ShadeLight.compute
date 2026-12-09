@@ -1,10 +1,11 @@
 /**
  * <summary>
- * Stores each queued light path's vertex, then samples its next bounce or finishes it.
+ * Stores each queued light path's vertex, then samples its next bounce or finishes it, and sums the stored vertices.
  * </summary>
  */
 
 #pragma kernel ShadeLight
+#pragma kernel SumLightVertices
 #pragma multi_compile_local _ SPECTRAL
 
 #include "../Include/GpuData.hlsl"
@@ -19,21 +20,27 @@
 #include "../Include/Sampling/Sampler.hlsl"
 #include "../Include/Paths/Splat.hlsl"
 #include "../Include/Paths/CameraConnection.hlsl"
+#include "../Include/Paths/Mis.hlsl"
 
 uint _Depth; // from 1 at the light path's first hit
 RWStructuredBuffer<GpuRay> _Rays;
 StructuredBuffer<GpuHit> _Hits;
 RWStructuredBuffer<GpuPathState> _LightPaths;
 RWStructuredBuffer<GpuLightVertex> _LightVertices;
-RWStructuredBuffer<uint> _LightVertexCounts;
 StructuredBuffer<uint> _QueueIn;
 RWStructuredBuffer<uint> _QueueOut;
 RWByteAddressBuffer _Counters;
 uint _QueueInOffset;
 uint _QueueOutOffset;
-RWByteAddressBuffer _LightSums; // per depth, what the light paths carry there
 uint2 _Resolution;
 RWStructuredBuffer<GpuSplatRay> _SplatRays;
+
+// a ShadeLight with one more buffer silently writes nothing on Metal
+StructuredBuffer<GpuLightVertex> _StoredLightVertices;
+RWByteAddressBuffer _LightSums; // per depth, what the light paths carry there
+uint _RayCount;
+uint _WaveStart;
+uint _SampleIndex;
 
 /**
  * <summary>
@@ -58,7 +65,10 @@ void ShadeLight(uint3 id : SV_DispatchThreadID)
     GpuHit hit = LoadHit(_Hits, slot);
 
     if (hit.Hit == 0u)
+    {
+        EndLightVertices(_LightVertices, slot, _Depth);
         Finish(path); // light leaving the scene reaches no camera
+    }
     else
     {
         SurfaceHit surface = BuildSurfaceHit(ray, hit);
@@ -68,16 +78,23 @@ void ShadeLight(uint3 id : SV_DispatchThreadID)
             path.Throughput *= GlassTransmittance(surface.Material, surface.Uv, wavelengths, hit.T);
 
         StoreLightVertex(_LightVertices, slot, _Depth, surface, hit, -ray.Direction, path.Throughput);
-        _LightVertexCounts[slot] = _Depth;
 
         uint2 pixel = OutputPixel(ray.Pixel);
-        Splat(_LightSums, _Depth, path.Throughput.xyz, SampleLightStream(pixel, path.SampleIndex, _Depth, SLOT_SPLAT_ROUNDING));
+
+        // next-event estimation's pdf of the lamp point needs the first hit
+        float cosHit = abs(dot(surface.Facing, ray.Direction));
+        if (_Mis != 0u && _Depth == 1u)
+            MisFirstLightHit(path, DrawLightEmission(pixel, path.SampleIndex, wavelengths), surface.Position, hit.T, cosHit);
+        else if (_Mis != 0u)
+            MisHit(path, hit.T, cosHit, false);
 
         // a diffuse vertex sends some of its light straight to the camera
         if (!IsDelta(surface.Material))
         {
             float3 toCamera = normalize(CameraRayOrigin() - surface.Position);
             SampledSpectrum f = EvalBsdf(surface.Material, surface.Uv, surface.Facing, wavelengths, toCamera);
+            if (_Mis != 0u)
+                f *= CameraConnectionWeight(path, CameraPdfArea(surface.Position, surface.Facing), PdfBsdf(surface.Material, surface.Facing, -ray.Direction), _Depth == 1u);
 
             // Connect skips rays stamped with an older depth
             GpuSplatRay splat;
@@ -90,6 +107,8 @@ void ShadeLight(uint3 id : SV_DispatchThreadID)
             float2 u = float2(SampleLightStream(pixel, path.SampleIndex, _Depth, SLOT_BSDF_U),
                               SampleLightStream(pixel, path.SampleIndex, _Depth, SLOT_BSDF_V));
             BsdfSample bsdf = SampleBsdf(surface.Material, surface.Uv, surface.Facing, surface.FrontFace, ray.Direction, wavelengths, u, true);
+            if (_Mis != 0u)
+                MisBounce(path, abs(dot(surface.Facing, bsdf.Direction)), bsdf.Pdf, PdfBsdf(surface.Material, surface.Facing, -ray.Direction), IsDelta(surface.Material), _Depth == 1u);
 
             // past dispersive glass only the hero's direction is right so the other wavelengths end here
             if (bsdf.SingleLane)
@@ -107,11 +126,39 @@ void ShadeLight(uint3 id : SV_DispatchThreadID)
                 Enqueue(_QueueOut, _Counters, _QueueOutOffset, slot);
             }
             else
+            {
+                EndLightVertices(_LightVertices, slot, _Depth + 1u);
                 Finish(path); // out of light, or stopped by roulette
+            }
         }
         else
             Finish(path);
     }
 
     StorePath(_LightPaths, slot, path);
+}
+
+/**
+ * <summary>
+ * Adds each slot's stored vertices to their depths' sums for the light furnace check.
+ * </summary>
+ */
+[numthreads(64, 1, 1)] // 1D dispatch, one thread per path slot
+void SumLightVertices(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x >= _RayCount)
+        return;
+
+    uint pixelIndex = _WaveStart + id.x;
+    uint2 pixel = OutputPixel(int2(pixelIndex % _Resolution.x, pixelIndex / _Resolution.x));
+
+    // a run ends at the first vertex its path never reached
+    for (uint depth = 1u; depth <= _MaxLightVertices; depth++)
+    {
+        GpuLightVertex vertex = _StoredLightVertices[id.x * _MaxLightVertices + depth - 1u];
+        if (vertex.Depth != depth)
+            break;
+
+        Splat(_LightSums, depth, vertex.Throughput.xyz, SampleLightStream(pixel, _SampleIndex, depth, SLOT_SPLAT_ROUNDING));
+    }
 }

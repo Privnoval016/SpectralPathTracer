@@ -80,4 +80,16 @@ float CameraImportance(float cosCamera)
     return 1.0f / (imageArea * cos2 * cos2);
 }
 
+/**
+ * <summary>
+ * The pdf per steradian of a camera ray's direction, counted over the whole image.
+ * </summary>
+ * <param name="cosCamera">The cosine between the direction and the camera's forward axis.</param>
+ * <returns>1 / (A cos^3), the importance times one cosine.</returns>
+ */
+float CameraDirectionPdf(float cosCamera)
+{
+    return CameraImportance(cosCamera) * cosCamera;
+}
+
 #endif

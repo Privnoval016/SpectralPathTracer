@@ -10,6 +10,7 @@
 #include "SceneData.hlsl"
 #include "Sampling/Sampling.hlsl"
 #include "Spectrum/MaterialSpectra.hlsl"
+#include "Sampling/Sampler.hlsl"
 
 struct LightEmission
 {
@@ -18,6 +19,9 @@ struct LightEmission
     float3 Direction;
     SampledSpectrum Throughput; // the lamp's power over its pick probability
     bool Delta; // one direction so no vertex can reach the camera
+    uint LightIndex;
+    float PickPdf;
+    float EmissionPdf; // the start's pdf per unit area times the direction's per steradian
 };
 
 struct LightSample
@@ -27,6 +31,18 @@ struct LightSample
     float Pdf; // per steradian, or 1 for a beam and 0 on a miss
     int MaterialIndex; // where the light's emission lives
 };
+
+/**
+ * <summary>
+ * The probability of picking a light, evenly or by power as the Light Selection setting says.
+ * </summary>
+ * <param name="index">The light's index.</param>
+ * <returns>The probability.</returns>
+ */
+float LightPickPdf(uint index)
+{
+    return _LightSelection == LIGHTSELECTION_POWER ? _Lights[index].PickProbability : 1.0f / _LightCount;
+}
 
 /**
  * <summary>
@@ -46,7 +62,7 @@ uint SelectLight(float u, out float pdf)
     bool byPower = _LightSelection == LIGHTSELECTION_POWER;
     uint index = byPower && scaled - column >= entry.Threshold ? (uint)entry.Alias : column;
 
-    pdf = byPower ? _Lights[index].PickProbability : 1.0f / _LightCount;
+    pdf = LightPickPdf(index);
     return index;
 }
 
@@ -102,6 +118,37 @@ LightSample SampleLightArea(GpuLight light, float3 shadedPoint, float2 u)
 
 /**
  * <summary>
+ * One minus the cosine of the half angle of the cone a sphere fills.
+ * </summary>
+ * <param name="sin2Max">The squared sine of that half angle.</param>
+ * <returns>1 - cos, the cone's solid angle over 2 pi.</returns>
+ */
+float SphereConeSize(float sin2Max)
+{
+    float cosMax = sqrt(max(0.0f, 1.0f - sin2Max));
+    return sin2Max / (1.0f + cosMax); // 1 - cos written so tiny cones keep their digits
+}
+
+/**
+ * <summary>
+ * The pdf per steradian of a direction picked uniformly inside the cone a sphere fills.
+ * </summary>
+ * <param name="center">The sphere's center.</param>
+ * <param name="radius">The sphere's radius.</param>
+ * <param name="shadedPoint">A point outside the sphere.</param>
+ * <returns>One over the cone's solid angle.</returns>
+ */
+float SphereConePdf(float3 center, float radius, float3 shadedPoint)
+{
+    float3 toCenter = center - shadedPoint;
+    float sin2Max = radius * radius / dot(toCenter, toCenter);
+
+
+    return 1.0f / (2.0f * PI * SphereConeSize(sin2Max));
+}
+
+/**
+ * <summary>
  * Picks a direction uniformly inside the cone a sphere fills and the point it reaches.
  * </summary>
  * <param name="center">The sphere's center.</param>
@@ -114,8 +161,7 @@ LightSample SampleSphereCone(float3 center, float radius, float3 shadedPoint, fl
 {
     float3 toCenter = center - shadedPoint;
     float sin2Max = radius * radius / dot(toCenter, toCenter);
-    float cosMax = sqrt(max(0.0f, 1.0f - sin2Max));
-    float oneMinusCosMax = sin2Max / (1.0f + cosMax); // 1 - cos written so tiny cones keep their digits
+    float oneMinusCosMax = SphereConeSize(sin2Max);
 
     // equal steps of cos(theta) hold equal solid angle
     float steps = u.x * oneMinusCosMax;
@@ -133,7 +179,7 @@ LightSample SampleSphereCone(float3 center, float radius, float3 shadedPoint, fl
     LightSample lightSample;
     lightSample.Position = center + radius * normal;
     lightSample.Normal = normal;
-    lightSample.Pdf = 1.0f / (2.0f * PI * oneMinusCosMax);
+    lightSample.Pdf = SphereConePdf(center, radius, shadedPoint);
 
 
     return lightSample;
@@ -183,6 +229,26 @@ LightSample SampleBeam(GpuLight light, float3 shadedPoint)
 
 /**
  * <summary>
+ * Whether next-event estimation samples a light by the cone it fills, with the sphere it would use.
+ * </summary>
+ * <param name="light">The light.</param>
+ * <param name="shadedPoint">The point the light is sampled for.</param>
+ * <param name="center">The sphere's center.</param>
+ * <param name="radius">The sphere's radius.</param>
+ * <returns>True for a sphere seen from outside.</returns>
+ */
+bool UsesSphereCone(GpuLight light, float3 shadedPoint, out float3 center, out float radius)
+{
+    center = mul(light.ShapeToWorld, float4(0.0f, 0.0f, 0.0f, 1.0f)).xyz;
+    radius = length(mul((float3x3)light.ShapeToWorld, float3(1.0f, 0.0f, 0.0f))); // spheres in the table are round
+
+    // a cone only exists from outside the sphere
+    float3 toCenter = center - shadedPoint;
+    return light.Shape == LIGHTSHAPE_SPHERE && dot(toCenter, toCenter) > radius * radius;
+}
+
+/**
+ * <summary>
  * Picks a point on a light as seen from a shaded point.
  * </summary>
  * <param name="light">The light.</param>
@@ -192,12 +258,9 @@ LightSample SampleBeam(GpuLight light, float3 shadedPoint)
  */
 LightSample SampleLightPoint(GpuLight light, float3 shadedPoint, float2 u)
 {
-    float3 center = mul(light.ShapeToWorld, float4(0.0f, 0.0f, 0.0f, 1.0f)).xyz;
-    float radius = length(mul((float3x3)light.ShapeToWorld, float3(1.0f, 0.0f, 0.0f))); // spheres in the table are round
-
-    // a cone only exists from outside the sphere
-    float3 toCenter = center - shadedPoint;
-    bool cone = light.Shape == LIGHTSHAPE_SPHERE && dot(toCenter, toCenter) > radius * radius;
+    float3 center;
+    float radius;
+    bool cone = UsesSphereCone(light, shadedPoint, center, radius);
 
     LightSample lightSample;
     if (light.Shape == LIGHTSHAPE_BEAM)
@@ -213,6 +276,60 @@ LightSample SampleLightPoint(GpuLight light, float3 shadedPoint, float2 u)
 
 /**
  * <summary>
+ * The pdf per unit area of a light path starting at a point on a light.
+ * </summary>
+ * <param name="light">The light.</param>
+ * <param name="pickPdf">The probability of picking the light.</param>
+ * <returns>The pdf, the pick included.</returns>
+ */
+float LightStartPdf(GpuLight light, float pickPdf)
+{
+    return pickPdf / light.Area;
+}
+
+/**
+ * <summary>
+ * The pdf of a light path starting at a point on a light and leaving in a direction.
+ * </summary>
+ * <param name="light">The light.</param>
+ * <param name="pickPdf">The probability of picking the light.</param>
+ * <param name="cosLight">The cosine between the light's normal and the direction.</param>
+ * <returns>Per unit area and steradian, or per unit area for a beam.</returns>
+ */
+float LightEmissionPdf(GpuLight light, float pickPdf, float cosLight)
+{
+    float directionPdf = light.Shape == LIGHTSHAPE_BEAM ? 1.0f : CosineHemispherePdf(cosLight); // a beam's one direction has no density
+    return LightStartPdf(light, pickPdf) * directionPdf;
+}
+
+/**
+ * <summary>
+ * The pdf per unit area next-event estimation has of a point on a light, the pick left out.
+ * </summary>
+ * <param name="light">The light.</param>
+ * <param name="lightPoint">The point on the light.</param>
+ * <param name="lightNormal">The light's normal there.</param>
+ * <param name="shadedPoint">The point the light is sampled for.</param>
+ * <returns>The pdf, or 1 for a beam whose point follows from the shaded one.</returns>
+ */
+float NextEventPdfArea(GpuLight light, float3 lightPoint, float3 lightNormal, float3 shadedPoint)
+{
+    float3 center;
+    float radius;
+    bool cone = UsesSphereCone(light, shadedPoint, center, radius);
+
+    float3 toLight = lightPoint - shadedPoint;
+    float distanceSquared = dot(toLight, toLight);
+    float cosLight = abs(dot(lightNormal, toLight)) * rsqrt(distanceSquared);
+    float conePdf = SphereConePdf(center, radius, shadedPoint) * cosLight / distanceSquared;
+
+
+    // a beam's point follows from the shaded point
+    return light.Shape == LIGHTSHAPE_BEAM ? 1.0f : cone ? conePdf : 1.0f / light.Area;
+}
+
+/**
+ * <summary>
  * Picks a light, a point on it and a direction leaving it, for a light path's start.
  * </summary>
  * <param name="wavelengths">The path's wavelengths.</param>
@@ -224,10 +341,14 @@ LightSample SampleLightPoint(GpuLight light, float3 shadedPoint, float2 u)
 LightEmission SampleLightEmission(SampledWavelengths wavelengths, float pickU, float2 pointU, float2 directionU)
 {
     float pickPdf;
-    GpuLight light = _Lights[SelectLight(pickU, pickPdf)];
+    uint index = SelectLight(pickU, pickPdf);
+    GpuLight light = _Lights[index];
+
     LightEmission emission;
     emission.Position = LightAreaPoint(light, pointU);
     emission.Delta = light.Shape == LIGHTSHAPE_BEAM;
+    emission.LightIndex = index;
+    emission.PickPdf = pickPdf;
 
     // a beam leaves along its axis while cosine sampling cancels a lambertian lamp's cosine
     if (emission.Delta)
@@ -244,9 +365,31 @@ LightEmission SampleLightEmission(SampledWavelengths wavelengths, float pickU, f
     // E A / P for a beam and L_e pi A / P for a lamp
     SampledSpectrum emitted = EmissionSpectrum(LoadMaterial(_Materials, light.MaterialIndex), wavelengths);
     emission.Throughput = emitted * (emission.Delta ? 1.0f : PI) * light.Area / pickPdf;
+    emission.EmissionPdf = LightEmissionPdf(light, pickPdf, dot(emission.Normal, emission.Direction));
 
 
     return emission;
+}
+
+/**
+ * <summary>
+ * Draws the start of a pixel sample's light path, the same every time it's drawn.
+ * </summary>
+ * <param name="outputPixel">The pixel whose light stream seeds the draw.</param>
+ * <param name="sampleIndex">The sample's index.</param>
+ * <param name="wavelengths">The path's wavelengths.</param>
+ * <returns>Where the path starts, where it goes and what it carries.</returns>
+ */
+LightEmission DrawLightEmission(uint2 outputPixel, uint sampleIndex, SampledWavelengths wavelengths)
+{
+    float pickU = SampleLightStream(outputPixel, sampleIndex, 0u, SLOT_LIGHT_PICK);
+    float2 pointU = float2(SampleLightStream(outputPixel, sampleIndex, 0u, SLOT_LIGHT_U),
+                           SampleLightStream(outputPixel, sampleIndex, 0u, SLOT_LIGHT_V));
+    float2 directionU = float2(SampleLightStream(outputPixel, sampleIndex, 0u, SLOT_BSDF_U),
+                               SampleLightStream(outputPixel, sampleIndex, 0u, SLOT_BSDF_V));
+
+
+    return SampleLightEmission(wavelengths, pickU, pointU, directionU);
 }
 
 #endif

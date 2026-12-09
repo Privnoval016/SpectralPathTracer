@@ -67,6 +67,27 @@ bool ConnectToCamera(float3 position, float3 facing, SampledSpectrum weight, uin
 
 /**
  * <summary>
+ * The camera's pdf per unit area of a vertex, counted over the whole image.
+ * </summary>
+ * <param name="position">The vertex.</param>
+ * <param name="facing">The vertex's normal.</param>
+ * <returns>The pdf a camera ray has of reaching the vertex.</returns>
+ */
+float CameraPdfArea(float3 position, float3 facing)
+{
+    float3 toCamera = CameraRayOrigin() - position;
+    float distanceSquared = dot(toCamera, toCamera);
+    float3 direction = toCamera * rsqrt(distanceSquared);
+
+    float cosVertex = abs(dot(facing, direction));
+    float cosCamera = dot(CameraForward(), -direction);
+
+
+    return CameraDirectionPdf(cosCamera) * cosVertex / distanceSquared;
+}
+
+/**
+ * <summary>
  * Joins a vertex to the camera and packs what the splat needs.
  * </summary>
  * <param name="position">The vertex.</param>

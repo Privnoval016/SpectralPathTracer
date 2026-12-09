@@ -15,6 +15,7 @@
 #include "../Include/Sampling/Sampler.hlsl"
 #include "../Include/Paths/Queues.hlsl"
 #include "../Include/Paths/Probe.hlsl"
+#include "../Include/Paths/Mis.hlsl"
 
 uint2 _Resolution;
 uint _WaveStart;
@@ -65,6 +66,9 @@ void Generate(uint3 id : SV_DispatchThreadID)
     path.PixelIndex = pixelIndex;
     path.Flags = PATHFLAGS_ACTIVE | StartingLanes();
     path.SampleIndex = _SampleIndex;
+
+    if (_Mis != 0u)
+        StartCameraMis(path, dot(CameraForward(), ray.Direction));
 
     StoreWavelengths(path, DrawWavelengths(OutputPixel(pixel), _SampleIndex));
 

@@ -53,6 +53,13 @@ namespace SpectralPathTracer
 
         /**
          * <summary>
+         * Whether camera paths, next-event estimation and light paths share each path's light by MIS.
+         * </summary>
+         */
+        public bool Mis => Strategy == Strategy.Mis;
+
+        /**
+         * <summary>
          * The share of the image camera paths' radiance gets.
          * </summary>
          */
@@ -82,7 +89,7 @@ namespace SpectralPathTracer
             Upsampling = upsampling;
             LightSelection = lightSelection;
             Strategy = strategy;
-            MaxLightVertices = maxLightVertices;
+            MaxLightVertices = strategy == Strategy.Mis ? maxBounces : maxLightVertices; // MIS needs both sides to reach the same paths
             Aov = aov;
             DepthRange = depthRange;
             NoiseDimension = noiseDimension;

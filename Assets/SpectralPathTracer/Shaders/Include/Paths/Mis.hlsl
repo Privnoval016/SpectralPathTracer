@@ -1,0 +1,220 @@
+/**
+ * <summary>
+ * Multiple importance sampling between camera paths, next-event estimation and light tracing, kept as two running numbers per path.
+ * </summary>
+ */
+
+#ifndef SPT_MIS_INCLUDED
+#define SPT_MIS_INCLUDED
+
+#include "../GpuData.hlsl"
+#include "../Lights.hlsl"
+#include "../Camera.hlsl"
+#include "../Trace.hlsl"
+#include "../Spectrum/SampledSpectrum.hlsl"
+
+/**
+ * <summary>
+ * Turns a pdf into what the weights add up, the balance heuristic.
+ * </summary>
+ * <param name="pdf">A pdf or a ratio of pdfs.</param>
+ * <returns>The pdf itself.</returns>
+ */
+float Mis(float pdf)
+{
+    return pdf;
+}
+
+/**
+ * <summary>
+ * Starts a camera path's running numbers at the pinhole.
+ * </summary>
+ * <param name="path">The camera path, changed in place.</param>
+ * <param name="cosCamera">The cosine between the ray and the camera's forward axis.</param>
+ */
+void StartCameraMis(inout GpuPathState path, float cosCamera)
+{
+    path.MisVcm = Mis(1.0f / CameraDirectionPdf(cosCamera)); // light tracing over the camera, both counted over the whole image
+    path.MisVc = 0.0f;
+}
+
+/**
+ * <summary>
+ * Starts a light path's running numbers at its lamp.
+ * </summary>
+ * <param name="path">The light path, changed in place.</param>
+ * <param name="emission">Where the path starts and how it was picked.</param>
+ */
+void StartLightMis(inout GpuPathState path, LightEmission emission)
+{
+    float cosLight = dot(emission.Normal, emission.Direction);
+
+    // next-event estimation's pdf joins once the first hit is known
+    path.MisVcm = Mis(1.0f / emission.EmissionPdf);
+    path.MisVc = emission.Delta ? 0.0f : Mis(cosLight / emission.EmissionPdf); // no bounce ever hits a beam
+}
+
+/**
+ * <summary>
+ * Carries a path's running numbers across the segment it just traveled.
+ * </summary>
+ * <param name="path">The path, changed in place.</param>
+ * <param name="distance">The segment's length.</param>
+ * <param name="cosHit">The cosine at the new vertex between its normal and the segment.</param>
+ * <param name="parallel">True for a beam's first segment, whose light doesn't spread.</param>
+ */
+void MisHit(inout GpuPathState path, float distance, float cosHit, bool parallel)
+{
+    if (!parallel)
+        path.MisVcm *= Mis(distance * distance);
+
+    path.MisVcm /= Mis(cosHit);
+    path.MisVc /= Mis(cosHit);
+}
+
+/**
+ * <summary>
+ * Carries a light path's running numbers to its first hit, where next-event estimation's pdf of the lamp point is known.
+ * </summary>
+ * <param name="path">The light path, changed in place.</param>
+ * <param name="emission">The path's start, drawn again.</param>
+ * <param name="position">The first hit.</param>
+ * <param name="distance">The distance from the lamp.</param>
+ * <param name="cosHit">The cosine at the hit between its normal and the segment.</param>
+ */
+void MisFirstLightHit(inout GpuPathState path, LightEmission emission, float3 position, float distance, float cosHit)
+{
+    GpuLight light = _Lights[emission.LightIndex];
+    path.MisVcm *= Mis(emission.PickPdf * NextEventPdfArea(light, emission.Position, emission.Normal, position));
+
+
+    MisHit(path, distance, cosHit, emission.Delta);
+}
+
+/**
+ * <summary>
+ * The running number of the strategy that would join the path at its newest vertex, if we trace it.
+ * </summary>
+ * <param name="path">The path.</param>
+ * <param name="firstVertex">True at the path's first vertex.</param>
+ * <returns>MisVcm at the first vertex and 0 past it.</returns>
+ */
+SampledSpectrum JoinedHere(GpuPathState path, bool firstVertex)
+{
+    // past the first vertex only vertex connections could join and those aren't traced
+    return firstVertex ? path.MisVcm : (SampledSpectrum)0.0f;
+}
+
+/**
+ * <summary>
+ * Adds the vertex a path just bounced from to its running numbers.
+ * </summary>
+ * <param name="path">The path, changed in place.</param>
+ * <param name="cosOut">The cosine between the vertex's normal and the bounce.</param>
+ * <param name="pdf">The pdf per steradian of the bounce.</param>
+ * <param name="reversePdf">The pdf per steradian of bouncing back along the path instead.</param>
+ * <param name="delta">True at a mirror, glass or metal.</param>
+ * <param name="firstVertex">True at the path's first vertex.</param>
+ */
+void MisBounce(inout GpuPathState path, float cosOut, float pdf, float reversePdf, bool delta, bool firstVertex)
+{
+    // a delta vertex can't be joined so only the strategies behind it carry on
+    if (delta)
+    {
+        path.MisVc *= Mis(cosOut);
+        path.MisVcm = 0.0f;
+    }
+    else
+    {
+        path.MisVc = Mis(cosOut / pdf) * (path.MisVc * Mis(reversePdf) + JoinedHere(path, firstVertex));
+        path.MisVcm = Mis(1.0f / pdf);
+    }
+}
+
+/**
+ * <summary>
+ * The share a camera path keeps of the light it finds by hitting a lamp.
+ * </summary>
+ * <param name="path">The camera path, its numbers carried to the hit.</param>
+ * <param name="surface">The lamp's surface.</param>
+ * <param name="from">The vertex the path came from.</param>
+ * <param name="firstHit">True when the camera sees the lamp directly.</param>
+ * <returns>The weight per lane, 1 outside MIS or for an emitter outside the light table.</returns>
+ */
+SampledSpectrum LampHitWeight(GpuPathState path, SurfaceHit surface, float3 from, bool firstHit)
+{
+    SampledSpectrum others = 0.0f;
+
+    // emitters outside the light table are found by camera paths alone
+    if (_Mis != 0u && surface.LightId >= 0)
+    {
+        GpuLight light = _Lights[surface.LightId];
+        float pickPdf = LightPickPdf(surface.LightId);
+        float cosLight = dot(surface.Normal, normalize(from - surface.Position));
+        float nextEventPdf = pickPdf * NextEventPdfArea(light, surface.Position, surface.Normal, from);
+
+        // seen directly only the lamp's own splat competes
+        if (firstHit)
+            others = Mis(LightStartPdf(light, pickPdf)) * path.MisVcm;
+        else
+            others = Mis(nextEventPdf) * path.MisVcm + Mis(LightEmissionPdf(light, pickPdf, cosLight)) * path.MisVc;
+    }
+
+
+    return 1.0f / (1.0f + others);
+}
+
+/**
+ * <summary>
+ * The share next-event estimation keeps of the light it finds.
+ * </summary>
+ * <param name="path">The camera path, its numbers carried to the shaded vertex.</param>
+ * <param name="bsdfPdf">The surface's pdf per steradian of the direction to the light.</param>
+ * <param name="reversePdf">The surface's pdf per steradian of the direction back along the path.</param>
+ * <param name="lightPdf">Next-event estimation's pdf per steradian with the pick.</param>
+ * <param name="emissionPdf">A light path's pdf of starting at the light point toward the surface.</param>
+ * <param name="cosSurface">The cosine at the surface toward the light.</param>
+ * <param name="cosLight">The cosine at the light toward the surface.</param>
+ * <param name="hittable">False for a beam since no bounce can find one.</param>
+ * <param name="firstVertex">True at the camera path's first vertex.</param>
+ * <returns>The weight per lane.</returns>
+ */
+SampledSpectrum NextEventWeight(GpuPathState path, float bsdfPdf, float reversePdf, float lightPdf, float emissionPdf, float cosSurface, float cosLight, bool hittable, bool firstVertex)
+{
+    float hit = hittable ? Mis(bsdfPdf / lightPdf) : 0.0f;
+    SampledSpectrum traced = Mis(emissionPdf * cosSurface / (lightPdf * cosLight)) * (JoinedHere(path, firstVertex) + path.MisVc * Mis(reversePdf));
+
+
+    return 1.0f / (hit + 1.0f + traced);
+}
+
+/**
+ * <summary>
+ * The share a light vertex keeps of the light it sends to the camera.
+ * </summary>
+ * <param name="path">The light path, its numbers carried to the vertex.</param>
+ * <param name="cameraPdf">The camera's pdf per unit area of the vertex, over the whole image.</param>
+ * <param name="reversePdf">The vertex's pdf per steradian of the direction back along the light path.</param>
+ * <param name="firstVertex">True at the light path's first hit.</param>
+ * <returns>The weight per lane.</returns>
+ */
+SampledSpectrum CameraConnectionWeight(GpuPathState path, float cameraPdf, float reversePdf, bool firstVertex)
+{
+    SampledSpectrum others = Mis(cameraPdf) * (JoinedHere(path, firstVertex) + path.MisVc * Mis(reversePdf));
+    return 1.0f / (1.0f + others);
+}
+
+/**
+ * <summary>
+ * The share a lamp point keeps of the light it sends straight to the camera.
+ * </summary>
+ * <param name="cameraPdf">The camera's pdf per unit area of the point, over the whole image.</param>
+ * <param name="startPdf">The point's pdf per unit area as a light path's start.</param>
+ * <returns>The weight.</returns>
+ */
+float LampConnectionWeight(float cameraPdf, float startPdf)
+{
+    return 1.0f / (1.0f + Mis(cameraPdf / startPdf));
+}
+
+#endif

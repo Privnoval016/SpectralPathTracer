@@ -92,8 +92,8 @@ namespace SpectralPathTracer
                 hidden.Add("<StratifyWavelengths>k__BackingField");
             }
 
-            // camera paths alone never trace a light path
-            if (settings.Strategy == Strategy.PathTracing)
+            // path tracing has no light paths and MIS ties them to Max Bounces
+            if (settings.Strategy == Strategy.PathTracing || settings.Strategy == Strategy.Mis)
                 hidden.Add("<MaxLightVertices>k__BackingField");
 
 

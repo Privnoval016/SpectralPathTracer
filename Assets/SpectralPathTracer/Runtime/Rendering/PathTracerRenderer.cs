@@ -23,6 +23,7 @@ namespace SpectralPathTracer
         private readonly IntersectStage _intersectStage;
         private readonly ShadeStage _shadeStage;
         private readonly ShadeLightStage _shadeLightStage;
+        private readonly LightSumsStage _lightSumsStage;
         private readonly ConnectStage _connectStage;
         private readonly ShadowStage _shadowStage;
         private readonly ResolveStage _resolveStage;
@@ -81,6 +82,7 @@ namespace SpectralPathTracer
             _intersectStage = new IntersectStage(shaders.Intersect);
             _shadeStage = new ShadeStage(shaders.Shade);
             _shadeLightStage = new ShadeLightStage(shaders.ShadeLight);
+            _lightSumsStage = new LightSumsStage(shaders.ShadeLight); // a second kernel in ShadeLight's file
             _connectStage = new ConnectStage(shaders.Connect);
             _shadowStage = new ShadowStage(shaders.Shadow);
             _resolveStage = new ResolveStage(shaders.Resolve);
@@ -276,7 +278,8 @@ namespace SpectralPathTracer
                 _Upsampling = (uint)renderParams.Upsampling,
                 _LightSelection = (uint)renderParams.LightSelection,
                 _ProbePixel = PathProbe.PixelIndex(renderParams.RenderSize),
-                _MaxLightVertices = (uint)renderParams.MaxLightVertices
+                _MaxLightVertices = (uint)renderParams.MaxLightVertices,
+                _Mis = renderParams.Mis ? 1u : 0u
             };
         }
 
@@ -385,12 +388,14 @@ namespace SpectralPathTracer
             for (int depth = 1; depth <= frame.Params.MaxLightVertices; depth++)
             {
                 _intersectStage.Record(renderGraph, frame, lightPaths, scene, depth - 1);
-                _shadeLightStage.Record(renderGraph, frame, lightPaths, vertices, scene, depth, lightStats.Sums);
+                _shadeLightStage.Record(renderGraph, frame, lightPaths, vertices, scene, depth);
                 _connectStage.Record(renderGraph, lightPaths, vertices, scene, splats, _sampleCount, depth);
 
                 if (depth < frame.Params.MaxLightVertices)
                     _argsStage.Record(renderGraph, lightPaths, depth - 1, lightStats.Counts);
             }
+
+            _lightSumsStage.Record(renderGraph, frame, vertices, lightStats.Sums, waveStart, count, _sampleCount);
         }
 
         #endregion

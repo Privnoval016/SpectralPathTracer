@@ -94,8 +94,9 @@ gave 0.13783 over the footprint's 10,375 interior pixels at 512 samples.
 
 `Furnaces/LightFurnace.unity` checks light paths, which never reach the image before cp-53. It is a 2 m sphere seen
 from inside with a 10 cm lamp sphere, every surface at linear albedo 0.5 and the lamp at exactly 1 W. Turn on Light
-Paths, let it render, and run Tools > Spectral Path Tracer > Light Furnace Check. The light kernels add every depth's
-throughput into fixed point sums (`LightPathTotals`), and the check expects:
+Paths (Strategy Sum), let it render, and run Tools > Spectral Path Tracer > Light Furnace Check. GenerateLight adds the
+starting throughput and SumLightVertices every stored vertex's into fixed point sums (`LightPathTotals`), so the check
+also proves each run's end marker. It expects:
 
 | Measured | Expected | Mode |
 |---|---|---|
