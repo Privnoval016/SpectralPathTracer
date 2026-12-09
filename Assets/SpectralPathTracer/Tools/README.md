@@ -41,6 +41,11 @@ accumulation has got, `PathTracerOverrides` to override settings or ask for a re
 - `SplitDivider` drags the split screen divider in Play Mode: press the left button within a few pixels of the line and
   drag, sideways for a vertical divider and up or down for a horizontal one (Split Axis, cp-57a). It maps the cursor through the same letterbox as Present (`PresentStage.FitInside`), so the line stays under
   it, and sets `PathTracerOverrides.SplitPosition`, which clears when the component is disabled or Play Mode ends.
+- `SplitWipe` films a wipe from RGB to spectral. Split screen accumulates both whole images every frame and the divider
+  only picks which one each pixel shows, so the scene converges once to Samples and then only the divider moves, one
+  saved frame each: a hold, an eased crossing, a hold. From 1 shows only RGB and To 0 only spectral; swap them to wipe
+  back. Turn Split Screen on, add it in Play Mode with the settings asset, and the frames land in
+  `Recordings/<scene>Wipe/`. It clears its overrides and disables itself when done.
 - `PathInspector` draws the last 16 paths behind one render pixel in the Scene view (bounces in the hero wavelength's
   hue, counted lights yellow, lights skipped by suppression orange, shadow rays yellow when they reach the light and
   red when blocked) and puts a crosshair and a panel in the Game view with the newest path's four wavelengths and the
