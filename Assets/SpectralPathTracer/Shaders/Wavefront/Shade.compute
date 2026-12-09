@@ -101,7 +101,7 @@ void Shade(uint3 id : SV_DispatchThreadID)
             if (_LightCount > 0u && !IsDelta(surface.Material))
             {
                 GpuShadowRay shadow;
-                if (SampleDirectLight(surface, wavelengths, path, ray.Direction, _Depth == 0u, SampleLight3D(pixel, path.SampleIndex, _Depth), shadow))
+                if (SampleDirectLight(surface, wavelengths, path, ray.Direction, SampleLight3D(pixel, path.SampleIndex, _Depth), shadow))
                 {
                     if (IsProbed(path))
                         shadow.ProbeVertex = ProbeShadowRay(path, _Depth, shadow);
@@ -115,7 +115,7 @@ void Shade(uint3 id : SV_DispatchThreadID)
 
             BsdfSample bsdf = SampleBsdf(surface.Material, surface.Uv, surface.Facing, surface.FrontFace, ray.Direction, wavelengths, SampleBsdf2D(pixel, path.SampleIndex, _Depth), false);
             if (_Mis != 0u)
-                MisBounce(path, abs(dot(surface.Facing, bsdf.Direction)), bsdf.Pdf, PdfBsdf(surface.Material, surface.Facing, -ray.Direction), IsDelta(surface.Material), _Depth == 0u);
+                MisBounce(path, abs(dot(surface.Facing, bsdf.Direction)), bsdf.Pdf, PdfBsdf(surface.Material, surface.Facing, -ray.Direction), IsDelta(surface.Material));
 
             // past dispersive glass only the hero's direction is right so the other wavelengths end here
             if (bsdf.SingleLane)

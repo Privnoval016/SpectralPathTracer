@@ -25,6 +25,7 @@ namespace SpectralPathTracer
         private readonly ShadeLightStage _shadeLightStage;
         private readonly LightSumsStage _lightSumsStage;
         private readonly ConnectStage _connectStage;
+        private readonly JoinStage _joinStage;
         private readonly ShadowStage _shadowStage;
         private readonly ResolveStage _resolveStage;
         private readonly FoldStage _foldStage;
@@ -84,6 +85,7 @@ namespace SpectralPathTracer
             _shadeLightStage = new ShadeLightStage(shaders.ShadeLight);
             _lightSumsStage = new LightSumsStage(shaders.ShadeLight); // a second kernel in ShadeLight's file
             _connectStage = new ConnectStage(shaders.Connect);
+            _joinStage = new JoinStage(shaders.Join);
             _shadowStage = new ShadowStage(shaders.Shadow);
             _resolveStage = new ResolveStage(shaders.Resolve);
             _foldStage = new FoldStage(shaders.Splat);
@@ -342,8 +344,10 @@ namespace SpectralPathTracer
             int waveCount = Mathf.Min(WaveSize, frame.PixelCount - waveStart);
 
             // light paths go first so the wave's camera paths can meet them
-            if (frame.Params.LightPaths && scene.LightCount > 0)
-                RecordLightPhase(renderGraph, frame, scene, splats, lightStats, waveStart, waveCount);
+            bool lightPhase = frame.Params.LightPaths && scene.LightCount > 0;
+            LightVertexBuffers lightVertices = default;
+            if (lightPhase)
+                lightVertices = RecordLightPhase(renderGraph, frame, scene, splats, lightStats, waveStart, waveCount);
 
             PathBuffers paths = _generateStage.Record(renderGraph, frame, scene, waveStart, waveCount, _sampleCount, probe);
 
@@ -354,6 +358,11 @@ namespace SpectralPathTracer
             for (int depth = 0; depth <= cameraDepths; depth++)
             {
                 _intersectStage.Record(renderGraph, frame, paths, scene, depth);
+
+                // before Shade moves the ray and the MIS numbers past this vertex
+                if (lightPhase && frame.Params.Mis && depth + 1 < frame.MaxBounces)
+                    _joinStage.Record(renderGraph, frame, paths, lightVertices, scene, depth);
+
                 _shadeStage.Record(renderGraph, frame, paths, scene, depth, probe);
 
                 // only the live paths Shade queued get dispatched next so after the last bounce nothing needs to read the queue
@@ -378,8 +387,9 @@ namespace SpectralPathTracer
          * <param name="lightStats">The light paths' counts and sums.</param>
          * <param name="waveStart">The first pixel the wave covers.</param>
          * <param name="count">How many path slots the wave holds.</param>
+         * <returns>The wave's light vertices for the camera paths to join.</returns>
          */
-        private void RecordLightPhase(RenderGraph renderGraph, in FrameContext frame, in SceneBuffers scene, BufferHandle splats, in LightStatsBuffers lightStats, int waveStart, int count)
+        private LightVertexBuffers RecordLightPhase(RenderGraph renderGraph, in FrameContext frame, in SceneBuffers scene, BufferHandle splats, in LightStatsBuffers lightStats, int waveStart, int count)
         {
             PathBuffers lightPaths = _generateLightStage.Record(renderGraph, frame, scene, waveStart, count, _sampleCount, lightStats.Sums, out LightVertexBuffers vertices);
             _connectStage.Record(renderGraph, lightPaths, vertices, scene, splats, _sampleCount, 0); // the lamps seen directly
@@ -396,6 +406,9 @@ namespace SpectralPathTracer
             }
 
             _lightSumsStage.Record(renderGraph, frame, vertices, lightStats.Sums, waveStart, count, _sampleCount);
+
+
+            return vertices;
         }
 
         #endregion

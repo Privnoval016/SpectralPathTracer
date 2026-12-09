@@ -15,8 +15,11 @@ struct GpuLightVertex
     float3 Incoming;
     uint Depth;
     float2 Uv;
-    float2 Reserved;
+    uint Lanes;
+    uint Padding0;
     float4 Throughput;
+    float4 MisVcm;
+    float4 MisVc;
 };
 
 

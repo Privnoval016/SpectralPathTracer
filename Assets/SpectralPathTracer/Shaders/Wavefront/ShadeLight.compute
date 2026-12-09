@@ -77,8 +77,6 @@ void ShadeLight(uint3 id : SV_DispatchThreadID)
         if (!surface.FrontFace && IsAbsorbing(surface.Material))
             path.Throughput *= GlassTransmittance(surface.Material, surface.Uv, wavelengths, hit.T);
 
-        StoreLightVertex(_LightVertices, slot, _Depth, surface, hit, -ray.Direction, path.Throughput);
-
         uint2 pixel = OutputPixel(ray.Pixel);
 
         // next-event estimation's pdf of the lamp point needs the first hit
@@ -88,13 +86,16 @@ void ShadeLight(uint3 id : SV_DispatchThreadID)
         else if (_Mis != 0u)
             MisHit(path, hit.T, cosHit, false);
 
+        // after the hit and before the bounce which a join replaces
+        StoreLightVertex(_LightVertices, slot, _Depth, surface, hit, -ray.Direction, path);
+
         // a diffuse vertex sends some of its light straight to the camera
         if (!IsDelta(surface.Material))
         {
             float3 toCamera = normalize(CameraRayOrigin() - surface.Position);
             SampledSpectrum f = EvalBsdf(surface.Material, surface.Uv, surface.Facing, wavelengths, toCamera);
             if (_Mis != 0u)
-                f *= CameraConnectionWeight(path, CameraPdfArea(surface.Position, surface.Facing), PdfBsdf(surface.Material, surface.Facing, -ray.Direction), _Depth == 1u);
+                f *= CameraConnectionWeight(path, CameraPdfArea(surface.Position, surface.Facing), PdfBsdf(surface.Material, surface.Facing, -ray.Direction));
 
             // Connect skips rays stamped with an older depth
             GpuSplatRay splat;
@@ -108,7 +109,7 @@ void ShadeLight(uint3 id : SV_DispatchThreadID)
                               SampleLightStream(pixel, path.SampleIndex, _Depth, SLOT_BSDF_V));
             BsdfSample bsdf = SampleBsdf(surface.Material, surface.Uv, surface.Facing, surface.FrontFace, ray.Direction, wavelengths, u, true);
             if (_Mis != 0u)
-                MisBounce(path, abs(dot(surface.Facing, bsdf.Direction)), bsdf.Pdf, PdfBsdf(surface.Material, surface.Facing, -ray.Direction), IsDelta(surface.Material), _Depth == 1u);
+                MisBounce(path, abs(dot(surface.Facing, bsdf.Direction)), bsdf.Pdf, PdfBsdf(surface.Material, surface.Facing, -ray.Direction), IsDelta(surface.Material));
 
             // past dispersive glass only the hero's direction is right so the other wavelengths end here
             if (bsdf.SingleLane)

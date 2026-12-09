@@ -38,7 +38,8 @@ flowchart TD
         args["Args<br/>survivor and shadow counts become the next dispatch sizes<br/>and survivors are added to the live path stats"]
         shadow["Shadow<br/>any-hit test of each shadow ray,<br/>add its light if nothing blocks it"]
         resolve["Resolve<br/>turn each path's lanes into a color<br/>(XYZ in spectral mode, RGB otherwise),<br/>times the camera weight,<br/>and add it to its pixel's sum, in that mode's buffer"]
-        gen --> isect --> shade --> more
+        join["Join Vertices, Strategy MIS only<br/>join each camera vertex to its slot's light vertices,<br/>shadow test each, add the MIS-weighted light"]
+        gen --> isect --> join --> shade --> more
         more -- yes --> args --> shadow --> isect
         more -- no --> resolve
     end
@@ -64,6 +65,7 @@ flowchart TD
 | SumLightVertices | one per slot in the wave | light vertices | light stats (depths 1 and up) |
 | Connect (TestVisibility, SplatVisible) | one per slot in the wave, two dispatches | splat rays, scene objects | visibility flags, the image's splat buffer |
 | Intersect | one per queued path (indirect) | rays, queue, scene objects | hits |
+| Join Vertices (MIS only) | one per queued path (indirect) | rays, hits, path state, light vertices, scene | path radiance |
 | Shade | one per queued path (indirect) | hits, rays, path state, scene, materials, lights, frame constants | path state, rays, the other queue, shadow rays, the shadow queue |
 | Args | one | counters | dispatch args (bounce and shadow), counters, live path counts |
 | Shadow | one per queued shadow ray (indirect) | shadow rays, the shadow queue, dispatch args, scene objects | path radiance |
@@ -139,6 +141,12 @@ flowchart TD
   and a light path draws its lamp point again at its first hit to get it. Light paths stop at Max Bounces so both sides
   reach the same paths. Suppression stays for Path Tracing, so its images are unchanged. The devlog
   `Docs/Checkpoints/cp-59-mis-weights.md` has the math.
+- **Bidirectional joins (cp-60).** In Strategy MIS, the Join kernel runs after each Intersect and before Shade: every
+  camera vertex is joined to each of its slot's stored light vertices (112 B, now with the light path's lanes and MIS
+  numbers stored after the hit) up to the total length the other strategies reach, $d_c + d_l \le$ Max Bounces $- 1$.
+  A join adds $\beta_c f_y G f_x \beta_l$ with $G = |\cos_y||\cos_x|/d^2$, weighted by `JoinWeight`, and scaled by
+  $|C|/|C \cap L|$ on the lanes both paths still carry. With every join traced, the recursion adds $V_{cm}$ at every
+  bounce, so MIS mode is full BDPT. The devlog `Docs/Checkpoints/cp-60-bdpt-connections.md` has the math.
 - **Beams (cp-54).** A `BeamEmitter` (with its `Emitter`, whose strength is irradiance $E$) is a light with no object:
   `LightShape.Beam`, its aperture the unit square, light only along local $+z$. Camera paths can't find it by bouncing, so
   NEE handles it exactly: `SampleBeam` follows the point back along the beam to the aperture and returns pdf 1 inside and 0

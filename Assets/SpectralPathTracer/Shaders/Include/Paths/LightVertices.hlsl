@@ -10,6 +10,7 @@
 #include "../GpuData.hlsl"
 #include "../Trace.hlsl"
 #include "../Materials/Bsdf.hlsl"
+#include "../Spectrum/SampledSpectrum.hlsl"
 
 /**
  * <summary>
@@ -21,9 +22,9 @@
  * <param name="surface">The hit.</param>
  * <param name="hit">The hit's object.</param>
  * <param name="incoming">The direction back toward the previous vertex.</param>
- * <param name="throughput">The light arriving at the vertex.</param>
+ * <param name="path">The light path arriving at the vertex, its MIS numbers carried across the hit.</param>
  */
-void StoreLightVertex(RWStructuredBuffer<GpuLightVertex> vertices, uint slot, uint depth, SurfaceHit surface, GpuHit hit, float3 incoming, SampledSpectrum throughput)
+void StoreLightVertex(RWStructuredBuffer<GpuLightVertex> vertices, uint slot, uint depth, SurfaceHit surface, GpuHit hit, float3 incoming, GpuPathState path)
 {
     GpuLightVertex vertex = (GpuLightVertex)0;
     vertex.Position = surface.Position;
@@ -33,7 +34,10 @@ void StoreLightVertex(RWStructuredBuffer<GpuLightVertex> vertices, uint slot, ui
     vertex.Incoming = incoming;
     vertex.Depth = depth;
     vertex.Uv = surface.Uv;
-    vertex.Throughput = throughput;
+    vertex.Lanes = path.Flags & ALL_LANES;
+    vertex.Throughput = path.Throughput;
+    vertex.MisVcm = path.MisVcm;
+    vertex.MisVc = path.MisVc;
 
 
     // each slot owns its run so no threads share a vertex
