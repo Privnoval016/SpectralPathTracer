@@ -20,6 +20,9 @@ Spectrum Check, and the GPU table is rebuilt with Tools > Spectral Path Tracer >
 4. Display's spectrum strip replaces the image with one wavelength per column, 380 to 780 nm at equal power, using the
    spare `_Padding0` word of `FrameConstants` for its switch.
 
+## Free or built?
+- **The spectrum strip** is tier 4, built on purpose. It is a view that shows each wavelength's color, with white added to colors outside sRGB, and it is not a rendered effect.
+
 ## Decisions
 
 **[Learn] What do X, Y and Z represent, and why are three enough?** How strongly the light drives three response

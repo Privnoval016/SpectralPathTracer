@@ -49,6 +49,10 @@ $t_0 < 0$, clipped to 0.
 No strategy samples anything by the fog in cp-62. $T$ multiplies the light a path carries, $f$, not any pdf, so every MIS
 weight stays as it was.
 
+## Free or built?
+- **Fog dimming a beam** needs fog volumes, so it is tier 4. We built the volume, the intervals and the transmittance on every segment.
+- **Exact Beer-Lambert falloff** is tier 3 once the extinction is a material number. Here $\sigma$ is gray, so no color effect appears yet.
+
 ## Decisions
 
 **[Learn] Light crossing 2 m of fog at $\sigma_t = 0.5$ per meter keeps?** $e^{-1} \approx 0.37$. The answer given was 0.25.

@@ -75,6 +75,10 @@ $\int F_0(\lambda)\,D65(\lambda)\,\bar{\mathbf x}(\lambda)\,d\lambda$ in linear 
 $F = F_0 + (1 - F_0)(1 - \cos\theta)^5$ toward white at grazing. That is what a typical RGB renderer does, so the split
 screen compares honestly.
 
+## Free or built?
+- **Gold, copper and silver colors** are tier 3. We gave the metal measured $n(\lambda)$ and $k(\lambda)$, and the color falls out of the complex Fresnel equations. No color is chosen anywhere.
+- **Metals in RGB mode** are not free. RGB mode gets a stored head-on color with a Schlick falloff, so the comparison is a computed color against a stored one.
+
 ## Decisions
 
 **[Learn] Why are metals shiny?** Their large $k$ drives $F_0$ toward 1. Right. Gold's $n$ in red is 0.17, below 1,

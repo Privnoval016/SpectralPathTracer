@@ -80,6 +80,10 @@ for the reverse direction ($p_{HG}$ depends only on the turn angle). Like pbrt's
 distance pdfs. Each strategy computes its weights from the same set of pdfs, so the weights still sum to 1 per path and the
 image stays unbiased. Only the noise could be a little worse than with exact pdfs.
 
+## Free or built?
+- **God rays and beam glow in haze** need fog volumes and free-flight sampling, so they are tier 4. We built the scattering, and it works in every strategy.
+- **Light reaching hazy beams** is tier 4 noise machinery. Only light paths and joins find a beam's glow with little noise.
+
 ## Decisions
 
 **[Learn] At $\sigma_s = 0.5$ per meter, how far before scattering on average?** 2 m (right). It's the exponential

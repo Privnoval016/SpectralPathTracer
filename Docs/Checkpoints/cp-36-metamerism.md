@@ -20,6 +20,10 @@ lamps, and turn on split screen to see the RGB half stay plain. The metamers are
    metamers, and `Materials/Metamers/` a material for each.
 4. `Metamers.unity` starts from the ColorChecker scene, with the same camera and nine-lamp switcher.
 
+## Free or built?
+- **Metamerism** is tier 2, free from spectral transport. We wrote no metamerism code in the renderer, and the mismatch under F11 falls out of the spectral products.
+- **The metamer spectra** are authored data, not an effect. Building them from metameric blacks is Editor tooling, and the RGB half stays plain because RGB mode keeps only the D65 color.
+
 ## Decisions
 
 **[Learn] How can two different spectra give exactly the same color under D65?** The eye keeps three numbers. Right.
@@ -57,7 +61,7 @@ have left nothing to show how they were built.
 what makes the RGB renderer blind.
 
 **Why a 0.1 mm gap between digit and panel?** At 2 mm, the light above cast a thin shadow line under each bar that gave
-the digits away under D65. The ray offset is about 2 µm here, so 0.1 mm is still safe, and its shadow is about 0.03
+the digits away under D65. The ray offset is about 2 $\mu$m here, so 0.1 mm is still safe, and its shadow is about 0.03
 mm, far under a pixel.
 
 **Why does `Metamers` have its own Lab conversion?** `SigmoidFit.Lab` is private, fixed to D65's white and carries a

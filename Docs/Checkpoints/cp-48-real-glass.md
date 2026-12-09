@@ -112,6 +112,11 @@ glass never had.
 **SF11's stronger ghosts.** Through the SF11 wedge the ghost reflections are brighter than flint's, since its head-on
 reflectance is about 8% against 4%.
 
+## Free or built?
+- **Catalog glasses such as N-SF11** are tier 3. Sellmeier and Abbe models only change how $n(\lambda)$ is written. The GPU reads a 5 nm table, and stronger dispersion gives wider rainbows with no further code.
+- **Color deepening with thickness** is tier 3. Beer-Lambert per wavelength is the one model we wrote, as an absorption distance on the glass.
+- **The overlap color of stacked filters** is tier 2. Transport multiplies the two transmission spectra at every wavelength, so the cyan-green needs no effect code. RGB multiplies three channels and gets a duller green.
+
 ## Decisions
 
 **[Decide] How does glass describe its index?** An index-model strategy, tabulated into the spectrum pool. The GPU keeps

@@ -63,6 +63,10 @@ than always using the hero.
 
 Joins, NEE and light tracing still ignore distance pdfs (cp-63), and their fixed segments take $e^{-\tau_t}$ per lane.
 
+## Free or built?
+- **Blue haze from the side, orange end-on** is tier 3. We gave the fog an extinction that falls with wavelength, and the colors fall out of scattering.
+- **Spectral MIS over lanes for distances** is tier 4 noise machinery. It makes no color. It lets every lane sample a fog distance with its own $\sigma$.
+
 ## Decisions
 
 **[Learn] How much more does 450 nm scatter than 650 nm under Rayleigh?** About 4.4x (right): $(650/450)^4 = 4.35$.

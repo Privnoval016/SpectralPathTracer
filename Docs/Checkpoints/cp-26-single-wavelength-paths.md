@@ -26,6 +26,10 @@ group's measured walls and light). Spectral is the switch under Pixel Jitter in 
    hand. A material can take a measured reflectance or emission, which replaces its picker color in both modes. The
    compiler resamples them onto a 5 nm grid in one buffer, and `MaterialSpectra.hlsl` prefers a table over the sigmoid.
 
+## Free or built?
+- **Light times surface color** is tier 2, free from spectral transport. Each path carries a wavelength and multiplies the light spectrum by the surface spectrum at it, so no color mixing code exists beyond that product.
+- **The measured Cornell box** is tier 2, free from spectral transport. We loaded the group's measured wall and light spectra as data, and the image follows from the same products.
+
 ## Decisions
 
 ### Round 1: the plan

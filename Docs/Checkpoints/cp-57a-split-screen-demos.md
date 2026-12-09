@@ -19,10 +19,13 @@ point". The URP idea was dropped entirely.
    the sky raised to 5% so the room reads. Spectral above the divider shows the whole rainbow, and RGB below shows its single
    white line at the same spot.
 3. **DiamondVsGlass** stacked, diamond behind (above in the image) and glass in front, both centered. A vertical divider makes a
-   2×2: RGB and spectral, diamond and glass. A `GemTurntable` timeline spins both gems once in 12 s, with a Movie Mode object
+   $2\times 2$: RGB and spectral, diamond and glass. A `GemTurntable` timeline spins both gems once in 12 s, with a Movie Mode object
    (disabled) for filming.
 4. **TwoPrisms** for a horizontal split: aimed between the prism pair and the screen, nudged 2.6 degrees up so the divider
    crosses the stripe, sky 5%.
+
+## Free or built?
+- **The split-screen demos** are tier 4. They add no effect. They show what spectral color carrying adds, since both halves use the same path tracer and random numbers.
 
 ## Decisions
 
@@ -40,7 +43,7 @@ point". The URP idea was dropped entirely.
 |---|---|
 | Compile, 13 kernel files | no messages |
 | Cornell spectral and RGB, ColorChecker | byte-identical to cp-51 |
-| Split stills, 1080p, 512 samples, in `Recordings/Stills/` | `prism-split` (horizontal), `gems-split` (vertical 2×2), `twoprisms-split` (horizontal) |
+| Split stills, 1080p, 512 samples, in `Recordings/Stills/` | `prism-split` (horizontal), `gems-split` (vertical $2\times 2$), `twoprisms-split` (horizontal) |
 
 ## Shots to capture
 

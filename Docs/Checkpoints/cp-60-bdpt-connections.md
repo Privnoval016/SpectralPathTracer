@@ -62,6 +62,9 @@ A path through dispersive glass keeps only its hero lane (cp-46), and Resolve av
 join carries only the lanes both paths still have, $C \cap L$, scaled by $|C|/|C \cap L|$. For a hero-only light path and a
 full camera path that's 4.
 
+## Free or built?
+- **Joins between light and camera paths** are tier 4 machinery. They create no effect and let caustics, glass and fog light be found from both ends.
+
 ## Decisions
 
 ### Round 1

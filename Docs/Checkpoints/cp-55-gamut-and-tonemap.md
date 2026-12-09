@@ -47,6 +47,10 @@ AgX works in log space:
 
 Middle gray 0.18 encodes to 0.606, and the curve takes it to 0.498: AgX's intended mid-gray of about 0.5.
 
+## Free or built?
+- **Gamut mapping** is tier 4. The spectral colors were already right. Pure wavelengths lie outside sRGB, and the display step brings them in at true luminance instead of clamping them into flat bands.
+- **The AgX tone curve** is tier 4. It is a display option for bright highlights, off by default, and not used in the demo look.
+
 ## Decisions
 
 **[Learn] Why does 490 nm have a negative channel?** Pure wavelengths lie outside sRGB's triangle. Right. Brightness scales

@@ -53,6 +53,9 @@ no noise of its own beyond which branch is taken.
 For a closed glass object every path's weights still multiply to 1 (reflections give 1, each crossing in pairs with a
 crossing out), so the glass furnace stays exactly 1.
 
+## Free or built?
+- **Fresnel reflection** is tier 1. Every physically based path tracer has it. We wrote the exact equations and the reflect or refract choice into the glass BSDF, and nothing about it is spectral.
+
 ## Decisions
 
 **[Learn] How much does glass reflect head-on?** 4%. The answer given was 67%, which is $1/1.5$, an index ratio rather

@@ -16,6 +16,9 @@ Jitter on, Exposure -3).
 - `CameraRayMirrorTests` checks pixel centers with jitter off, and a new test checks that every jittered ray lands inside
   its own pixel and that most land off center.
 
+## Free or built?
+- **Color bleeding and indirect light** are tier 1, free from path tracing. We only raised the bounce count, and the red and green walls tinting their neighbors comes from paths bouncing more than once, in RGB or spectral.
+
 ## Decisions
 
 **[Learn] What is the fewest bounces that lights the ceiling?** Two. The light faces down and sits just below the ceiling,

@@ -41,6 +41,10 @@ In N-SF11 the recombined stripe came out yellow, with r:g:b $= 1.21 : 1.11 : 0.6
 In crown glass ($n_d = 1.517$) the angles are gentler, every wavelength passes, and the stripe is white,
 $1.004 : 1.001 : 0.995$, with nearly twice the light. Newton's glass was crown-like.
 
+## Free or built?
+- **Colors recombining into white** are tier 1 geometry plus tier 2 transport. Two reversed prisms form a slab, so deviation and dispersion cancel. The white is the sum of single-color paths in one spot, which needs no effect code.
+- **The yellow stripe in N-SF11** is tier 1. Fresnel losses at steep exit angles and the violet missing the second prism remove blue. Nothing special was built.
+
 ## Decisions
 
 **[Learn] How does a second prism put white back together?** Many one-color paths land in one place. The answer given was that

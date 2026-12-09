@@ -66,6 +66,11 @@ Light trapped by total internal reflection keeps bouncing, so a bounce cap loses
 a uniform white sky, which must read 1), the error halves each time the cap doubles: 2.3% at 8 bounces, 1.3% at 16, 0.6% at
 32 and 0.17% at 64. Roulette doesn't end these paths early, since lossless glass keeps their throughput at 1.
 
+## Free or built?
+- **Brilliance** (diamond brighter than glass) is tier 1. A high index gives a small critical angle, so light bounces inside the stone many times.
+- **Colored fire** is tier 3. We gave the diamond $n(\lambda)$ from an Abbe number and the fire falls out.
+- **Gem shape** is tier 4 machinery, a convex solid from 73 planes. It creates no effect itself.
+
 ## Decisions
 
 **[Learn] Light inside diamond and inside glass at 30 degrees?** Diamond reflects it all and glass lets it out. Right. 30 degrees

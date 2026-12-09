@@ -58,6 +58,11 @@ $r = b/(2\sqrt3)$ and $(\pm\cos 30^\circ, \sin 30^\circ, 0)$, the equilateral pl
 $n(450) = 1.60 + 0.012/0.2025 = 1.659$ and $n(650) = 1.60 + 0.012/0.4225 = 1.628$: three times crown glass's spread, close
 to a dense flint's. cp-48 replaces it with catalog Sellmeier data.
 
+## Free or built?
+- **Rainbow fringes through the wedge** are tier 3. cp-46's $n(\lambda)$ does all the work, and no renderer code changed in this checkpoint.
+- **White bars in the RGB half** come from a missing model. RGB glass has one index, so all three channels travel one path and there is nothing to split.
+- **The faint ghost reflection near the wedge's top** is tier 1. It is Fresnel reflection off the back face, and real wedges show it too.
+
 ## Decisions
 
 All in scene-craft mode, each with the recommended option chosen.

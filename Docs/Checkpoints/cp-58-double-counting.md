@@ -56,6 +56,9 @@ path bouncing off the mirror would also have to hit the pinhole exactly, which h
 $E[I_{light}] = 0$, and the light-traced image shows black balls. It's correct behavior for that estimator, and the reason
 strategies need per-path weights.
 
+## Free or built?
+- **Sum, Average and Path Tracing views** make no new effect. They are tier 4 machinery that shows why two estimators cannot just be added, which MIS fixes in cp-59.
+
 ## Decisions
 
 **[Learn] Why does path tracing plus light tracing come out 2x too bright in the Cornell box?** Each is already the full

@@ -87,6 +87,9 @@ $$p_{img}(\omega) = \frac{1}{A\cos^3\theta} = W_e \cos\theta .$$
 As an area pdf at a vertex, $p_{cam,A} = p_{img}\,|\cos\theta_v|/d^2$. At 960 by 540, $N = 518{,}400$, the factor a per-pixel
 pdf would be off by.
 
+## Free or built?
+- **Caustics and lamp light found with less noise** is tier 4. MIS makes no new effect. It weights each strategy by how well it finds a path, so the caustic from tier 1 stops being speckle.
+
 ## Decisions
 
 ### Round 1

@@ -23,6 +23,9 @@ its spectrum. A texture goes in a material's Albedo Texture slot and needs Read/
 4. Also: the texture size and the UV mappings are generated enums, `Cie.D65Scale` is cached, and a style pass rewrote
    26 comments that joined clauses with colons or semicolons.
 
+## Free or built?
+- **ColorChecker and textured spectral materials** are tier 2, free from spectral transport. We loaded measured reflectances and fit a spectrum per texel, and the colors under any lamp follow from the products.
+
 ## Decisions
 
 **[Learn] Why can't the GPU's bilinear filter blend sigmoid coefficients between texels?** Blended coefficients aren't

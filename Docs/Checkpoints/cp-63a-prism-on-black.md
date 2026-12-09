@@ -80,6 +80,10 @@ by rare camera paths that refracted onto the beam, which showed as colored speck
 They're the prism's Fresnel reflections, off the entry face and from inside the exit face. They don't disperse, so they're
 white, and they stay in the shot because they're physically there.
 
+## Free or built?
+- **Spectrum fanning out of the prism on black** is tier 3 for the colors. The flint glass has $n(\lambda)$ and the rainbow follows.
+- **Visible beams in haze** are tier 4. We built the fog volume and the InGlass flag, and light paths make the haze glow.
+
 ## Decisions
 
 **[Decide] Which glass for the album look?** Flint, about $48^\circ$ (recommended, chosen).

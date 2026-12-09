@@ -70,6 +70,10 @@ Both Cornell box scenes have black skies, and the check masks out delta pixels.
 A camera path with Max Bounces $B$ finds light through at most $B$ surfaces. A light path connects from vertex $k \le$ Max Light
 Vertices. The two estimate the same paths when the limits are equal, so the check uses 4 and 4.
 
+## Free or built?
+- **Light tracing** is tier 4. It adds no physics. Paths that start at the lamp make caustics findable, and on diffuse surfaces it reproduces path tracing to 4 decimals.
+- **MirrorBox's floor caustic** is tier 1 as geometry. Light tracing makes it clean, but it cannot show glass or mirror surfaces themselves, which stay black.
+
 ## Decisions
 
 **[Learn] How does $W_e$ depend on $\theta$?** $1/\cos^4\theta$. The answer given was $1/\cos\theta$, the tilt alone, which would

@@ -18,6 +18,9 @@ spectral image is drawn. For the sodium comparison, switch the scene's light Emi
 3. Box spectra put blue below 490 nm, green to 580 and red above, clamped at 0.
 4. The setting is part of `RenderParams`, so a change restarts, and fills a new row of `FrameConstants` (256 bytes).
 
+## Free or built?
+- **Different colors from different RGB to spectrum methods under sodium** are tier 2, free from spectral transport. The three methods are only different data, and they disagree under a non white light because many spectra share one RGB color, which is metamerism.
+
 ## Decisions
 
 **[Learn] Why do the three methods give the chart different colors under sodium?** Only one wavelength survives.

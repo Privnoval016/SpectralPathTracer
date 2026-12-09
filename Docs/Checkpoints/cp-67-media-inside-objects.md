@@ -51,6 +51,10 @@ The flag flips at every crossing, so it only knows parity. A marble in the water
 It would fill with the room's haze and lose the water's milk. Nested media need priorities or a medium stack (the roadmap's
 "priorities"), which aren't done.
 
+## Free or built?
+- **Milky glow of the Tyndall tank** is tier 3 for its bluish color, since $\sigma(\lambda)$ falls with wavelength. The orange spot follows from the same number.
+- **Fog inside glass** is tier 4 machinery. We built the volume handling that lets haze live inside a refracting object.
+
 ## Decisions
 
 **[Learn] Milk in water glows bluish from the side and transmits orange: why?** Small particles scatter blue more (right). It's

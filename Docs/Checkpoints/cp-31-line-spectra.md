@@ -22,6 +22,10 @@ screen. A lamp of lines is an `Emitter` of the Lines kind pointing to a `LineSpe
 4. Limits that were typed twice are now defined once: the bounce limit (which also sizes the live path stats), the
    blackbody temperature range, the 6 sigma reach of a line, and Locked Wavelength's range.
 
+## Free or built?
+- **Sodium, mercury and laser lamps** are tier 2, free from spectral transport. We wrote only the line shapes as data, and the room losing its hues under sodium falls out of the spectral products.
+- **The 0.02 nm wavelength table** is tier 4, built on purpose. It exists so sharp lines can be sampled without speckle and creates no effect of its own.
+
 ## Decisions
 
 **[Learn] What goes wrong if sodium goes into the 5 nm table?** It smears the lines: interpolating between 585 and

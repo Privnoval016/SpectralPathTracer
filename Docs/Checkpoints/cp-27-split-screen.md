@@ -21,6 +21,9 @@ left mouse button.
 4. The settings inspector hides what doesn't apply: Split Position without split screen, Spectral with it, and each
    render scale while its mode is off.
 
+## Free or built?
+- **The RGB vs spectral split screen** is tier 4, built on purpose. It renders both modes from the same random numbers so every later comparison shows only how color is carried.
+
 ## Decisions
 
 **[Decide] How are the two halves rendered?** Both modes everywhere, into two buffers, with Display choosing per pixel.

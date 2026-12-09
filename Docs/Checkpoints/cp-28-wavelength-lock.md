@@ -23,6 +23,9 @@ Mode; it writes `Recordings/ContactSheets/<scene>.png`.
 5. `ContactSheet` renders 16 locked tiles from 400 to 700 nm in Play Mode, box-filters each capture into its cell, stamps
    a pixel-font label in each corner, and writes one 1920 by 1080 image.
 
+## Free or built?
+- **The single wavelength view and contact sheet** are tier 4, built on purpose. Locking the wavelength adds no physics, it only lets us look at one spectral answer at a time.
+
 ## Decisions
 
 **What is the lock for?** (asked before building it) Seeing one wavelength at a time: the contact sheet, the setup for

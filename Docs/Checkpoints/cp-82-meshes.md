@@ -83,6 +83,10 @@ decided which side a ray is on, a refracted ray could be offset onto the wrong s
   the in-glass flag;
 - the smooth normal only shades.
 
+## Free or built?
+- **Triangle meshes and the BVH** are tier 4 machinery. They create no effect and let the renderer hold complex glass shapes.
+- **Colored caustics under the glass dragon** are tier 3 and tier 4. The $n(\lambda)$ in the glass gives the colors, and light tracing makes the caustic findable.
+
 ## Decisions
 
 **[Learn] The full dragon has about 871,000 triangles. With a good BVH, how many does one ray test?** A few to a few dozen

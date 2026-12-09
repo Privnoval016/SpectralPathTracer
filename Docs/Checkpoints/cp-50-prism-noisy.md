@@ -43,6 +43,10 @@ At minimum deviation an equilateral prism's deviation is $\delta = 2\arcsin(n\si
 $68^\circ$ for SF11's $n = 1.79$ at 550 nm. The colors fan by about 8.6 degrees between 430 and 680 nm, roughly 9 cm on
 the screen.
 
+## Free or built?
+- **The spectrum on the screen** exists in tier 3 and tier 1 physics. Dispersion splits the colors and the lit screen is a caustic. Path tracing barely finds it, so it only becomes visible with tier 4 light tracing (cp-53) and beams (cp-54).
+- **The white stripe beside it** is tier 1. It is Fresnel reflection off the prism's first face, and reflection does not disperse.
+
 ## Decisions
 
 **[Learn] Why is the rainbow on the screen so hard to find?** Only a lucky bounce finds it. Right. The glass doesn't

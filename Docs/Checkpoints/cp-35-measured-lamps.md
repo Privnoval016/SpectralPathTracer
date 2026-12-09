@@ -20,6 +20,9 @@ through them (the name shows in the corner), or animate its Index in a Timeline.
 4. The ColorChecker's light switches between D65, a 2700 K incandescent, F2 (cool white), F7 (broadband), F11
    (tri-band), LED-B3 (phosphor white), LED-RGB1 (three LED chips), sodium and mercury.
 
+## Free or built?
+- **Odd colors under fluorescent and LED lamps (F11)** are tier 2, free from spectral transport. We loaded measured lamp spectra, and the strange surface colors fall out of the products with three narrow bands.
+
 ## Decisions
 
 **[Learn] Why does F11 look white but light surfaces strangely?** Its light is in three bands. Right. F11 puts nearly

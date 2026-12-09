@@ -20,6 +20,9 @@ Scene: `Assets/SpectralPathTracer/Scenes/Canvas.unity` (sky set to black). Setti
 - Fixes: `[Header]` on auto-properties became `[field: Header]` (the Inspector draws the backing field, so the headers
   never showed).
 
+## Free or built?
+- **Diffuse lighting from an emitting panel** is tier 1, free from path tracing. We wrote a Lambert bounce and an emission term, and light reaching surfaces from the ceiling panel follows from tracing paths.
+
 ## Decisions
 
 **[Learn] What does the Lambertian estimator simplify to?** $a \cdot L_\text{in}$. The answer given was $a\,L_\text{in}\cos\theta$. With

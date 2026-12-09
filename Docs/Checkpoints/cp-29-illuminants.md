@@ -22,6 +22,9 @@ real time; enabling `MovieMode` films it to `Recordings/BlackbodySweep/`. Any tr
    mireds, and writes it to the emitter in `LateUpdate`.
 5. Spectrum Check adds the 6504 K color, Wien's peak at 1800 K and the luminance of the GPU table at three temperatures.
 
+## Free or built?
+- **Blackbody lamp color** is tier 2, free from spectral transport. We load Planck's law as a per wavelength spectrum, and the room's color following the temperature falls out of the spectral products.
+
 ## Decisions
 
 **[Learn] An 1800 K blackbody peaks near 1600 nm, in the infrared. Why does it look orange rather than dark?** Its

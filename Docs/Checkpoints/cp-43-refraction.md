@@ -76,6 +76,10 @@ The offset that keeps a new ray from hitting the surface it starts on used to pu
 from. A refracted ray leaves on the other side, so it would start just outside the glass heading in and hit the same
 face again. The offset now pushes toward the side the new direction goes, which is unchanged for every reflection.
 
+## Free or built?
+- **Refraction and total internal reflection** are tier 1. Snell's law and the critical angle are what a refracting BSDF does, in RGB or spectral.
+- **The glass ball's caustic on the floor** is tier 1 as geometry. Light focused by glass is just paths, but camera paths find it only by luck, so a clean image needs tier 4 light tracing (cp-53).
+
 ## Decisions
 
 **[Learn] Why does light bend?** The wavefront slows and pivots. Right. Nothing attracts it (the bend reverses going

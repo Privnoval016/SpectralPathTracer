@@ -116,6 +116,9 @@ NEE runs only while $k <$ `MaxBounces`, which keeps the same path lengths as bef
   $|\det M|\,|M^{-\top} n|$, which changes with $n$. Uniform points on the sphere bunch up where the stretch is
   small, so $1/\text{Area}$ would be the wrong pdf. Such a sphere stays out of the table and is found by bounces.
 
+## Free or built?
+- **Quick, clean light from small lamps** is tier 4. NEE adds no effect. The image it converges to is the same, and the shadow rays only make a small lamp findable in far fewer samples.
+
 ## Decisions
 
 **[Learn] Without NEE, why is the Cornell box so much noisier than a scene lit by a big sky?** Small target for a

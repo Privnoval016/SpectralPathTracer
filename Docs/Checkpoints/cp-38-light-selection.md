@@ -81,6 +81,9 @@ $$P(j) = \frac1N\Big(T_j + \sum_{c\,:\,\text{alias}_c = j}(1 - T_c)\Big) = P_j ,
 
 which is what NEE divides by.
 
+## Free or built?
+- **Clean light with many lamps** is tier 4. Picking lights by power changes no color or shadow. It only spends shadow rays where the light is.
+
 ## Decisions
 
 **[Learn] A room has one lamp at 91% of the light and nine LEDs at 1% each. What goes wrong with a uniform pick?**

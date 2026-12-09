@@ -83,6 +83,9 @@ $$1 - \cos\theta_{\max} = \frac{\sin^2\theta_{\max}}{1 + \cos\theta_{\max}}, \qq
 NEE's sample is $\beta f L_e \cos\theta_x / (p_\omega P(\ell))\,V$ as in cp-37. Now every light hands back
 $p_\omega$ directly: $1/\Omega$ from the cone, or $p_A d^2/\cos\theta_y$ from the area path.
 
+## Free or built?
+- **Sphere lamp lighting** is tier 4. Cone sampling changes no look. It only stops shadow rays from landing on the half of the sphere that cannot light the point.
+
 ## Decisions
 
 **[Learn] What fraction of a sphere can a point at distance $d$ see?** $(1 - r/d)/2$. The answer given was $r/d$,

@@ -41,6 +41,12 @@ is why the spectrum is compact from red to green and long from blue to violet.
 Left of the rainbow, a sharp white line and a faint one: the beam reflected off the prism's faces by Fresnel's equations. They
 don't disperse, so they're the same in RGB. cp-50 saw the same ghost as a speckled stripe, and real prisms show it.
 
+## Free or built?
+- **The prism's colors** are tier 3. SF11's $n(\lambda)$ fans the wavelengths apart, and no renderer code changed in this checkpoint.
+- **Seeing the rainbow on the screen** is tier 4. It needs the beam (cp-54), light tracing (cp-53) and gamut mapping (cp-55). Path tracing alone left only speckle.
+- **The single white line in RGB** comes from a missing model. RGB glass has one index, so the channels bend together.
+- **The two thin white lines beside the rainbow** are tier 1. They are Fresnel reflections off the prism's faces.
+
 ## Decisions
 
 **[Learn] Is path tracing plus light tracing double counted here?** No: each light is found by exactly one estimator. The answer

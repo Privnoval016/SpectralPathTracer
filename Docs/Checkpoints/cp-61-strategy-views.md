@@ -60,6 +60,9 @@ $$\sum_{s,t} \text{view}_{s,t} = \text{MIS image}.$$
 An unweighted view (weight 1) is one strategy's own estimate of all the light of its path length that it can make,
 unbiased but often noisy.
 
+## Free or built?
+- **Strategy views and StrategyGrid** are a debugging view, tier 4 machinery, creating no effect. They show what each $(s, t)$ split contributes.
+
 ## Decisions
 
 **[Learn] NEE at the camera's first hit in the Cornell box is which $(s, t)$?** $(1, 2)$. The answer given was $(0, 2)$.

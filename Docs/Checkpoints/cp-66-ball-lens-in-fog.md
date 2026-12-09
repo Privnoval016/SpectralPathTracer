@@ -47,6 +47,10 @@ paths scattering in the haze (cp-63's fog light vertices) and joining the camera
 RGB glass has one index for all three channels, so every channel focuses at the same point. The cone is white, with no fringes
 and no swap.
 
+## Free or built?
+- **Chromatic aberration of the ball lens** is tier 3. The flint glass has $n(\lambda)$, so each color focuses at its own depth with no new code.
+- **Visible cones of light** are tier 4. The haze volume and BDPT only make the converging beam findable.
+
 ## Decisions
 
 **Questions during the checkpoint:**

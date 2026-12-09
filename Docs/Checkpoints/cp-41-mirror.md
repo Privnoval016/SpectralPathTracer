@@ -64,6 +64,10 @@ counted the light. At a mirror it counted nothing, so the bounce is the only tec
 mirror vertex therefore leaves `SampledLights` off, and the next hit counts the lamp like depth 0 does. Without this,
 the lamp's reflection in a mirror would be black.
 
+## Free or built?
+- **Mirror reflection** is tier 1. Any path tracer follows the law of reflection, and the mirror BSDF only sends each ray one way.
+- **The mirror ball's caustic speckle on the walls** is tier 1 physics that path tracing finds only by luck. Making it clean needs the tier 4 light tracing of cp-53.
+
 ## Decisions
 
 **[Learn] Why can't a mirror be an ordinary $f$?** Its light all leaves in one direction. Right. One direction has zero

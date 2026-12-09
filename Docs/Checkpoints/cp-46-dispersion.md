@@ -62,6 +62,10 @@ Each wavelength alone sees a lossless closed object in a uniform white sky, whic
 and white. Dispersion moves light between directions that all look the same, and passive optics can't make radiance
 higher than its source anywhere.
 
+## Free or built?
+- **Prism colors and diamond fire** are tier 3. We gave glass an index that depends on wavelength, and the colors fall out of refraction bending each wavelength by a different amount.
+- **Hero-only lane termination** is tier 4. Four wavelengths leave dispersive glass in four directions, so the path keeps one. This is transport machinery we built to stay unbiased, not an effect.
+
 ## Decisions
 
 **[Learn] What does the dispersive furnace show?** Still flat 1. The answer given was bluer in the middle, but blue

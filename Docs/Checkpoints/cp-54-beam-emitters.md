@@ -64,6 +64,9 @@ The floor, of albedo $\rho = 0.5$, is lit only by the beam (a lone plane gets no
 
 $$L = \frac{\rho}{\pi} E\cos\theta = \frac{0.5}{\pi} \cdot 1 \cdot 0.8660 = 0.13783 .$$
 
+## Free or built?
+- **Collimated beams** are tier 4. A beam is a delta in direction, so camera bounces never hit it. We built exact NEE for it and beam light paths.
+
 ## Decisions
 
 **[Learn] How often does a floor bounce find the beam?** Never. The answer given was often, for a narrow beam. But narrow is the
