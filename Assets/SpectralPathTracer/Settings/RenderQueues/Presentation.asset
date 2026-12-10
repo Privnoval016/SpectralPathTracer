@@ -1,0 +1,190 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1787baafdd8c84698b8a45cc699e942c, type: 3}
+  m_Name: Presentation
+  m_EditorClassIdentifier: SpectralPathTracer.Tools.Editor::SpectralPathTracer.RenderQueue
+  <Jobs>k__BackingField:
+  - <Enabled>k__BackingField: 1
+    <Name>k__BackingField: 01-prism-on-black
+    <Scene>k__BackingField: {fileID: 102900000, guid: 6e437c2b480ff49faa4379d1006cb15a, type: 3}
+    <Preset>k__BackingField: {fileID: 2655988077585873504, guid: 6dbc2582c222a4017a9a78d71f3acb2f, type: 2}
+    <Kind>k__BackingField: 0
+    <Samples>k__BackingField: 4096
+    <TimeoutMinutes>k__BackingField: 60
+  - <Enabled>k__BackingField: 1
+    <Name>k__BackingField: 02-prism-on-black-rgb
+    <Scene>k__BackingField: {fileID: 102900000, guid: 6e437c2b480ff49faa4379d1006cb15a, type: 3}
+    <Preset>k__BackingField: {fileID: 2655988077585873504, guid: 5e1a86426385847b581e315f3a804f32, type: 2}
+    <Kind>k__BackingField: 0
+    <Samples>k__BackingField: 4096
+    <TimeoutMinutes>k__BackingField: 60
+  - <Enabled>k__BackingField: 1
+    <Name>k__BackingField: 03-diamond-vs-glass
+    <Scene>k__BackingField: {fileID: 102900000, guid: 110a87c83fbfa48ea8c070055b89d779, type: 3}
+    <Preset>k__BackingField: {fileID: 2655988077585873504, guid: 1e093ab916c2c421aad0b510396b1522, type: 2}
+    <Kind>k__BackingField: 0
+    <Samples>k__BackingField: 4096
+    <TimeoutMinutes>k__BackingField: 90
+  - <Enabled>k__BackingField: 1
+    <Name>k__BackingField: 03-soap-bubble
+    <Scene>k__BackingField: {fileID: 102900000, guid: 4d5e62ab847bd45fc95b3b71409db6f2, type: 3}
+    <Preset>k__BackingField: {fileID: 2655988077585873504, guid: 250b1797a54614d7f829abac0c289f7a, type: 2}
+    <Kind>k__BackingField: 0
+    <Samples>k__BackingField: 4096
+    <TimeoutMinutes>k__BackingField: 60
+  - <Enabled>k__BackingField: 1
+    <Name>k__BackingField: 03-compact-disc
+    <Scene>k__BackingField: {fileID: 102900000, guid: 8fee777671fc6403995170ebd48f6e19, type: 3}
+    <Preset>k__BackingField: {fileID: 2655988077585873504, guid: 8c110cea5ed844b1ab64031b93619715, type: 2}
+    <Kind>k__BackingField: 0
+    <Samples>k__BackingField: 4096
+    <TimeoutMinutes>k__BackingField: 60
+  - <Enabled>k__BackingField: 1
+    <Name>k__BackingField: 03-still-life
+    <Scene>k__BackingField: {fileID: 102900000, guid: 928640ebfc37b4b9b8b29c260490f593, type: 3}
+    <Preset>k__BackingField: {fileID: 2655988077585873504, guid: ab0c6c1455c804679a89d2f79b51e934, type: 2}
+    <Kind>k__BackingField: 0
+    <Samples>k__BackingField: 4096
+    <TimeoutMinutes>k__BackingField: 60
+  - <Enabled>k__BackingField: 1
+    <Name>k__BackingField: 03-glass-dragon
+    <Scene>k__BackingField: {fileID: 102900000, guid: c4f11140a42944bb3b85109d2cf242c9, type: 3}
+    <Preset>k__BackingField: {fileID: 2655988077585873504, guid: c5e4a7b8544bf44b8a744c205a2e84d7, type: 2}
+    <Kind>k__BackingField: 0
+    <Samples>k__BackingField: 4096
+    <TimeoutMinutes>k__BackingField: 90
+  - <Enabled>k__BackingField: 1
+    <Name>k__BackingField: 05-veach-egg-path-tracing
+    <Scene>k__BackingField: {fileID: 102900000, guid: c03c10aac3b5644acbab0c36699a1533, type: 3}
+    <Preset>k__BackingField: {fileID: 2655988077585873504, guid: 13dca21de89424374bc8cc9d119f728a, type: 2}
+    <Kind>k__BackingField: 0
+    <Samples>k__BackingField: 256
+    <TimeoutMinutes>k__BackingField: 30
+  - <Enabled>k__BackingField: 1
+    <Name>k__BackingField: 05-veach-egg-mis
+    <Scene>k__BackingField: {fileID: 102900000, guid: c03c10aac3b5644acbab0c36699a1533, type: 3}
+    <Preset>k__BackingField: {fileID: 2655988077585873504, guid: e2558381486e04d3fb786182abe3a620, type: 2}
+    <Kind>k__BackingField: 0
+    <Samples>k__BackingField: 256
+    <TimeoutMinutes>k__BackingField: 30
+  - <Enabled>k__BackingField: 1
+    <Name>k__BackingField: 21-gem-cluster
+    <Scene>k__BackingField: {fileID: 102900000, guid: 2778fadbc87e947ddb4a59ab19c87180, type: 3}
+    <Preset>k__BackingField: {fileID: 2655988077585873504, guid: a702e64ddc9354cc78bd36a869100dbd, type: 2}
+    <Kind>k__BackingField: 0
+    <Samples>k__BackingField: 4096
+    <TimeoutMinutes>k__BackingField: 120
+  - <Enabled>k__BackingField: 1
+    <Name>k__BackingField: 31-grating-projection
+    <Scene>k__BackingField: {fileID: 102900000, guid: 437a3123b2e214d51b6371258dd3b475, type: 3}
+    <Preset>k__BackingField: {fileID: 2655988077585873504, guid: b0c184a7ce0a74fcca8db135cc3abc2b, type: 2}
+    <Kind>k__BackingField: 0
+    <Samples>k__BackingField: 4096
+    <TimeoutMinutes>k__BackingField: 60
+  - <Enabled>k__BackingField: 1
+    <Name>k__BackingField: 37-prism-on-black-staged
+    <Scene>k__BackingField: {fileID: 102900000, guid: ab5edaa3fd2dd40e09b460eced2d305d, type: 3}
+    <Preset>k__BackingField: {fileID: 2655988077585873504, guid: 6dbc2582c222a4017a9a78d71f3acb2f, type: 2}
+    <Kind>k__BackingField: 0
+    <Samples>k__BackingField: 4096
+    <TimeoutMinutes>k__BackingField: 60
+  - <Enabled>k__BackingField: 1
+    <Name>k__BackingField: classic-jensen-caustic-box
+    <Scene>k__BackingField: {fileID: 102900000, guid: 4bed7c13b9449485bb34099d46f2c881, type: 3}
+    <Preset>k__BackingField: {fileID: 2655988077585873504, guid: 579c59881c30443d09733b255f759053, type: 2}
+    <Kind>k__BackingField: 0
+    <Samples>k__BackingField: 4096
+    <TimeoutMinutes>k__BackingField: 60
+  - <Enabled>k__BackingField: 1
+    <Name>k__BackingField: classic-glass-of-water
+    <Scene>k__BackingField: {fileID: 102900000, guid: 4d1fcb48800644c47b5959dd69ebfda1, type: 3}
+    <Preset>k__BackingField: {fileID: 2655988077585873504, guid: b0b0717e020374b869b03834e79d8761, type: 2}
+    <Kind>k__BackingField: 0
+    <Samples>k__BackingField: 4096
+    <TimeoutMinutes>k__BackingField: 60
+  - <Enabled>k__BackingField: 1
+    <Name>k__BackingField: 02-prism-wipe
+    <Scene>k__BackingField: {fileID: 102900000, guid: 6e437c2b480ff49faa4379d1006cb15a, type: 3}
+    <Preset>k__BackingField: {fileID: 2655988077585873504, guid: eb5410e198c93429ab19c92db7a6c35a, type: 2}
+    <Kind>k__BackingField: 2
+    <Samples>k__BackingField: 4096
+    <TimeoutMinutes>k__BackingField: 90
+  - <Enabled>k__BackingField: 1
+    <Name>k__BackingField: 21-gem-wipe
+    <Scene>k__BackingField: {fileID: 102900000, guid: 2778fadbc87e947ddb4a59ab19c87180, type: 3}
+    <Preset>k__BackingField: {fileID: 2655988077585873504, guid: 4b302f555aa36404ea6006c75f9b3c2b, type: 2}
+    <Kind>k__BackingField: 2
+    <Samples>k__BackingField: 4096
+    <TimeoutMinutes>k__BackingField: 150
+  - <Enabled>k__BackingField: 1
+    <Name>k__BackingField: 29-bubble-wipe
+    <Scene>k__BackingField: {fileID: 102900000, guid: 4d5e62ab847bd45fc95b3b71409db6f2, type: 3}
+    <Preset>k__BackingField: {fileID: 2655988077585873504, guid: 47b030846279e4a8e9007680050f40c5, type: 2}
+    <Kind>k__BackingField: 2
+    <Samples>k__BackingField: 4096
+    <TimeoutMinutes>k__BackingField: 90
+  - <Enabled>k__BackingField: 1
+    <Name>k__BackingField: 30-cd-wipe
+    <Scene>k__BackingField: {fileID: 102900000, guid: 8fee777671fc6403995170ebd48f6e19, type: 3}
+    <Preset>k__BackingField: {fileID: 2655988077585873504, guid: cfc1454aa1382459eb26bdd6b9009273, type: 2}
+    <Kind>k__BackingField: 2
+    <Samples>k__BackingField: 4096
+    <TimeoutMinutes>k__BackingField: 90
+  - <Enabled>k__BackingField: 1
+    <Name>k__BackingField: 32-slow-motion-race
+    <Scene>k__BackingField: {fileID: 102900000, guid: 508fa547b1d294cd68fa7e157263d44a, type: 3}
+    <Preset>k__BackingField: {fileID: 2655988077585873504, guid: cca39279c825c437ab2376ded04c27ae, type: 2}
+    <Kind>k__BackingField: 1
+    <Samples>k__BackingField: 256
+    <TimeoutMinutes>k__BackingField: 600
+  - <Enabled>k__BackingField: 1
+    <Name>k__BackingField: 28-diamond-turntable
+    <Scene>k__BackingField: {fileID: 102900000, guid: 110a87c83fbfa48ea8c070055b89d779, type: 3}
+    <Preset>k__BackingField: {fileID: 2655988077585873504, guid: 1e093ab916c2c421aad0b510396b1522, type: 2}
+    <Kind>k__BackingField: 1
+    <Samples>k__BackingField: 256
+    <TimeoutMinutes>k__BackingField: 900
+  - <Enabled>k__BackingField: 1
+    <Name>k__BackingField: 25-beam-sweep
+    <Scene>k__BackingField: {fileID: 102900000, guid: 6e437c2b480ff49faa4379d1006cb15a, type: 3}
+    <Preset>k__BackingField: {fileID: 2655988077585873504, guid: 6dbc2582c222a4017a9a78d71f3acb2f, type: 2}
+    <Kind>k__BackingField: 1
+    <Samples>k__BackingField: 256
+    <TimeoutMinutes>k__BackingField: 600
+  - <Enabled>k__BackingField: 1
+    <Name>k__BackingField: 27-lamp-cycle
+    <Scene>k__BackingField: {fileID: 102900000, guid: 928640ebfc37b4b9b8b29c260490f593, type: 3}
+    <Preset>k__BackingField: {fileID: 2655988077585873504, guid: ab0c6c1455c804679a89d2f79b51e934, type: 2}
+    <Kind>k__BackingField: 1
+    <Samples>k__BackingField: 256
+    <TimeoutMinutes>k__BackingField: 600
+  - <Enabled>k__BackingField: 1
+    <Name>k__BackingField: 21-gem-turntable
+    <Scene>k__BackingField: {fileID: 102900000, guid: 2778fadbc87e947ddb4a59ab19c87180, type: 3}
+    <Preset>k__BackingField: {fileID: 2655988077585873504, guid: a702e64ddc9354cc78bd36a869100dbd, type: 2}
+    <Kind>k__BackingField: 1
+    <Samples>k__BackingField: 256
+    <TimeoutMinutes>k__BackingField: 900
+  - <Enabled>k__BackingField: 1
+    <Name>k__BackingField: 14-dragon-turntable
+    <Scene>k__BackingField: {fileID: 102900000, guid: c4f11140a42944bb3b85109d2cf242c9, type: 3}
+    <Preset>k__BackingField: {fileID: 2655988077585873504, guid: c5e4a7b8544bf44b8a744c205a2e84d7, type: 2}
+    <Kind>k__BackingField: 1
+    <Samples>k__BackingField: 256
+    <TimeoutMinutes>k__BackingField: 600
+  - <Enabled>k__BackingField: 1
+    <Name>k__BackingField: 37-beam-sweep-staged
+    <Scene>k__BackingField: {fileID: 102900000, guid: ab5edaa3fd2dd40e09b460eced2d305d, type: 3}
+    <Preset>k__BackingField: {fileID: 2655988077585873504, guid: 6dbc2582c222a4017a9a78d71f3acb2f, type: 2}
+    <Kind>k__BackingField: 1
+    <Samples>k__BackingField: 256
+    <TimeoutMinutes>k__BackingField: 600
