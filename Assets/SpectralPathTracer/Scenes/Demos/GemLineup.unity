@@ -546,13 +546,13 @@ PlayableDirector:
   m_GameObject: {fileID: 554537818}
   m_Enabled: 1
   serializedVersion: 3
-  m_PlayableAsset: {fileID: 11400000, guid: c3ee5a3350b8f44d2a27cdeecb4f9f37, type: 2}
+  m_PlayableAsset: {fileID: 11400000, guid: 375951ebd065a43bf95bdc1e3a3acff4, type: 2}
   m_InitialState: 0
   m_WrapMode: 2
   m_DirectorUpdateMode: 1
   m_InitialTime: 0
   m_SceneBindings:
-  - key: {fileID: -6422963654943641108, guid: c3ee5a3350b8f44d2a27cdeecb4f9f37, type: 2}
+  - key: {fileID: 1627822277399457833, guid: 375951ebd065a43bf95bdc1e3a3acff4, type: 2}
     value: {fileID: 554537820}
   m_ExposedReferences:
     m_References: []
