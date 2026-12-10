@@ -26,7 +26,7 @@ MonoBehaviour:
     <Preset>k__BackingField: {fileID: 2655988077585873504, guid: 5e1a86426385847b581e315f3a804f32, type: 2}
     <Kind>k__BackingField: 0
     <Samples>k__BackingField: 4096
-    <TimeoutMinutes>k__BackingField: 60
+    <TimeoutMinutes>k__BackingField: 120
   - <Enabled>k__BackingField: 1
     <Name>k__BackingField: 03-diamond-vs-glass
     <Scene>k__BackingField: {fileID: 102900000, guid: 110a87c83fbfa48ea8c070055b89d779, type: 3}
@@ -153,7 +153,7 @@ MonoBehaviour:
     <Kind>k__BackingField: 1
     <Samples>k__BackingField: 256
     <TimeoutMinutes>k__BackingField: 900
-  - <Enabled>k__BackingField: 1
+  - <Enabled>k__BackingField: 0
     <Name>k__BackingField: 25-beam-sweep
     <Scene>k__BackingField: {fileID: 102900000, guid: 6e437c2b480ff49faa4379d1006cb15a, type: 3}
     <Preset>k__BackingField: {fileID: 2655988077585873504, guid: 6dbc2582c222a4017a9a78d71f3acb2f, type: 2}
@@ -167,7 +167,7 @@ MonoBehaviour:
     <Kind>k__BackingField: 1
     <Samples>k__BackingField: 256
     <TimeoutMinutes>k__BackingField: 600
-  - <Enabled>k__BackingField: 1
+  - <Enabled>k__BackingField: 0
     <Name>k__BackingField: 21-gem-turntable
     <Scene>k__BackingField: {fileID: 102900000, guid: 2778fadbc87e947ddb4a59ab19c87180, type: 3}
     <Preset>k__BackingField: {fileID: 2655988077585873504, guid: a702e64ddc9354cc78bd36a869100dbd, type: 2}
@@ -181,7 +181,7 @@ MonoBehaviour:
     <Kind>k__BackingField: 1
     <Samples>k__BackingField: 256
     <TimeoutMinutes>k__BackingField: 600
-  - <Enabled>k__BackingField: 1
+  - <Enabled>k__BackingField: 0
     <Name>k__BackingField: 37-beam-sweep-staged
     <Scene>k__BackingField: {fileID: 102900000, guid: ab5edaa3fd2dd40e09b460eced2d305d, type: 3}
     <Preset>k__BackingField: {fileID: 2655988077585873504, guid: 6dbc2582c222a4017a9a78d71f3acb2f, type: 2}

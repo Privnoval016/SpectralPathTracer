@@ -260,6 +260,9 @@ namespace SpectralPathTracer
             if (!live.SplitScreen)
                 return false;
 
+            // the wipe converges once before it moves, and at 33 ms a cheap scene never got there overnight
+            PathTracerOverrides.FrameBudgetMs = StillBudgetMs;
+
             var holder = new GameObject("Render Queue Wipe");
             holder.SetActive(false);
             var wipe = holder.AddComponent<SplitWipe>();
@@ -287,6 +290,7 @@ namespace SpectralPathTracer
             if (Elapsed > job.TimeoutMinutes * 60f)
             {
                 Log($"{job.Name}: timed out after {job.TimeoutMinutes} minutes");
+                SessionState.SetString(FramesKey, ""); // half a movie would count as done on the next run
                 CurrentPhase = Phase.Finish;
                 return;
             }
