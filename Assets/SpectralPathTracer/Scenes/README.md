@@ -4,7 +4,7 @@ Every scene, grouped by what it's for. Open a scene, set the settings listed for
 let it accumulate. Each scene's checkpoint devlog in `Docs/Checkpoints/` has the full story. Timeline assets (`.playable`
 and `.anim`) live beside the scenes they animate, and `Prefabs/CornellBox.prefab` holds the Cornell box (cp-10).
 
-The last column says what is free and what we built. `Docs/Study/free-vs-built.md` has the full list. Tier 1 is free from path
+The last column says what is free and what we built. Tier 1 is free from path
 tracing. Tier 2 is free from spectral transport, using data alone. Tier 3 is one wavelength-dependent number in a material,
 such as $n(\lambda)$ or $\sigma(\lambda)$, and the effect then appears on its own. Tier 4 is built on purpose, either wave
 physics rays don't carry or machinery that makes an effect findable or viewable.
