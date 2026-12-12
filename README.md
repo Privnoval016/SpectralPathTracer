@@ -1,4 +1,4 @@
-# Spectral Path Tracer
+# Coruscus Renderer
 
 ![A white beam split into a rainbow by a prism, with a staged outline of the prism](Docs/Media/cover.jpg)
 
