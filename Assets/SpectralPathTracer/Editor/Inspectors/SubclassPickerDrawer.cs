@@ -28,16 +28,51 @@ namespace SpectralPathTracer
                     current = i + 1;
             }
 
-            EditorGUI.PropertyField(position, property, label, true);
+            EditorGUI.BeginProperty(position, label, property);
 
-            // drawn last over where the value would be so it stays on top and the field's children still fold out below
-            var popup = new Rect(position.x + EditorGUIUtility.labelWidth, position.y, position.width - EditorGUIUtility.labelWidth, EditorGUIUtility.singleLineHeight);
+            // the popup goes first since imgui hands a click to the first control that wants it, and a default
+            // property field's foldout header spans the whole row so it would eat the click meant for the popup
+            float line = EditorGUIUtility.singleLineHeight;
+            var popup = new Rect(position.x + EditorGUIUtility.labelWidth, position.y, position.width - EditorGUIUtility.labelWidth, line);
             int picked = EditorGUI.Popup(popup, current, names);
             if (picked != current)
                 property.managedReferenceValue = picked == 0 ? null : Activator.CreateInstance(types[picked - 1]);
+
+            // the foldout only gets the label's width so it never overlaps the popup
+            var foldout = new Rect(position.x, position.y, EditorGUIUtility.labelWidth, line);
+            bool hasValue = property.managedReferenceValue != null;
+            if (hasValue)
+                property.isExpanded = EditorGUI.Foldout(foldout, property.isExpanded, label, true);
+            else
+                EditorGUI.LabelField(foldout, label);
+
+            if (hasValue && property.isExpanded)
+                DrawChildren(position, property);
+
+            EditorGUI.EndProperty();
         }
 
         #region Helpers
+
+        // the picked subclass's own fields, one indent in under the header, nested pickers draw themselves
+        private static void DrawChildren(Rect position, SerializedProperty property)
+        {
+            float spacing = EditorGUIUtility.standardVerticalSpacing;
+            float y = position.y + EditorGUIUtility.singleLineHeight + spacing;
+
+            EditorGUI.indentLevel++;
+            SerializedProperty child = property.Copy();
+            SerializedProperty end = property.GetEndProperty();
+            bool enterChildren = true;
+            while (child.NextVisible(enterChildren) && !SerializedProperty.EqualContents(child, end))
+            {
+                enterChildren = false;
+                float height = EditorGUI.GetPropertyHeight(child, true);
+                EditorGUI.PropertyField(new Rect(position.x, y, position.width, height), child, true);
+                y += height + spacing;
+            }
+            EditorGUI.indentLevel--;
+        }
 
         private static List<Type> Subclasses(Type baseType)
         {

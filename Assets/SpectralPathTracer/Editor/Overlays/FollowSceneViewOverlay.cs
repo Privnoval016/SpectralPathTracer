@@ -1,5 +1,6 @@
 using UnityEditor;
 using UnityEditor.Overlays;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -43,8 +44,13 @@ namespace SpectralPathTracer
 
         #region Helpers
 
-        private static void OnSceneGui(SceneView sceneView)
+        private void OnSceneGui(SceneView sceneView)
         {
+            // every Scene view gets its own overlay instance, so only ours moves the camera and only while it's showing,
+            // otherwise a hidden overlay with Follow saved on would keep moving the camera with nothing on screen saying why
+            if (!displayed || sceneView != containerWindow)
+                return;
+
             Camera gameCamera = Camera.main;
             if (!FollowSceneViewSettings.instance.Follow || Application.isPlaying || gameCamera == null)
                 return;
@@ -56,6 +62,9 @@ namespace SpectralPathTracer
             // only writes when something changed so a still Scene view doesn't restart accumulation every repaint
             gameCamera.transform.SetPositionAndRotation(view.position, view.rotation);
             gameCamera.fieldOfView = sceneView.camera.fieldOfView;
+
+            // a script move isn't a scene edit to unity, so without this the new framing could close unsaved
+            EditorSceneManager.MarkSceneDirty(gameCamera.gameObject.scene);
         }
 
         #endregion
