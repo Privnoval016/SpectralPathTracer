@@ -71,7 +71,7 @@ One feature per scene, in the order the renderer gained them.
 | Scene | What it shows | Checkpoint | Free or built |
 |---|---|---|---|
 | `Showcases/Waves/SoapBubble` | A soap bubble floating in a real photographed studio (the Studio Small 09 HDRI turned 90 degrees, look-dev 2026-12-09), its film reflecting the softboxes with interference colors, thinnest at the top where it drains. Raise the `SoapFilm` material's Drainage to 3000 nm and the spectral film turns white below while RGB keeps fake rainbow stripes. Max Bounces 16, exposure +1, Gamut Mapping on | cp-72 | Tier 4: thin-film BSDF |
-| `Showcases/Waves/CompactDisc` | A CD (circular grooves 1.6 $\mu$m apart) on the wooden tabletop under the photographed studio (look-dev 2026-12-09). Every softbox throws a broad rainbow sector and the small lamps throw streaks through the center, while RGB shows separate red, green and blue dots instead. Strategy MIS, Max Bounces 8, exposure +1, Gamut Mapping on | cp-74 | Tier 4: grating BSDF |
+| `Showcases/Waves/CompactDisc` | A CD (circular grooves 1.6 $\mu$m apart) on the wooden tabletop under the photographed studio (look-dev 2026-12-09). Every softbox throws a broad rainbow sector and the small lamps throw streaks through the center, while RGB shows separate red, green and blue dots instead. Strategy MIS, Max Bounces 8, exposure +1, Gamut Mapping on The inactive `Movie Mode` object films `CDOrbit.playable`, the camera swinging 60 degrees around the disc and back in 10 s on a `Camera Orbit` pivot. Turn off the camera's `FlyCamera` before filming, because it resets the camera's rotation every frame and cancels the pivot's turn. | cp-74 | Tier 4: grating BSDF |
 
 ### Classics
 
